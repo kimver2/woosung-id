@@ -7127,6 +7127,303 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     );
   })();
 
+  // ========================================================
+  // [전 구성원 '현장 정산 보기' 버튼 노출·모달 데이터 로딩 & '재무·원장' 탭 권한 격리 런타임 QA]
+  // ========================================================
+  pendingAsyncTests.push((async () => {
+    const idxHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const marker = '<script src="data/dashboard_data.js"></script>';
+    const mPos = idxHtml.indexOf(marker);
+    const sStart = idxHtml.indexOf('<script>', mPos) + '<script>'.length;
+    const sEnd = idxHtml.lastIndexOf('</script>');
+    const mainScript = idxHtml.slice(sStart, sEnd);
+    const dashDataScript = fs.readFileSync(path.join(__dirname, '..', 'data', 'dashboard_data.js'), 'utf8');
+
+    const makeClassList = () => {
+      const s = new Set();
+      return {
+        add: (...cs) => cs.forEach((c) => s.add(c)),
+        remove: (...cs) => cs.forEach((c) => s.delete(c)),
+        toggle: (c, f) => (f === undefined ? (s.has(c) ? (s.delete(c), false) : (s.add(c), true)) : (f ? (s.add(c), true) : (s.delete(c), false))),
+        contains: (c) => s.has(c)
+      };
+    };
+    const makeEl = (id, attrs = {}) => ({
+      id,
+      attrs: Object.assign({}, attrs),
+      dataset: {},
+      style: { setProperty: () => {} },
+      value: '',
+      innerHTML: '',
+      textContent: '',
+      onclick: null,
+      classList: makeClassList(),
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+      addEventListener: () => {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      contains: () => false,
+      closest: () => null,
+      focus: () => {}
+    });
+
+    const els = new Map();
+    [
+      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile',
+      'pcCalSidebar', 'pcSiteSidebar', 'pcQuoteSidebar', 'pcCalMain', 'pcSiteMain', 'pcQuoteMain',
+      'pcHomeMain', 'pcTodoMain', 'pcFinanceMain', 'pcPartnersMain',
+      'mHomeMain', 'mCalMain', 'mSitesMain', 'mQuoteMain', 'mTodoMain', 'mobileFinanceMain', 'mPartnersMain',
+      'page-home', 'page-todo', 'page-calendar', 'page-sites', 'page-quote', 'page-finance', 'page-partners',
+      'm-page-home', 'm-page-todo', 'm-page-calendar', 'm-page-sites', 'm-page-quote', 'm-page-finance', 'm-page-partners',
+      'topAccessLockOverlay', 'topAccessPinInput', 'topAccessPinError', 'wsMembersAuthDl',
+      'userSelector', 'mUserSelector', 'pcUserBadge', 'mUserBadge', 'toastBanner', 'perfBadge',
+      'siteFinanceDetailModal', 'siteFinanceDetailModalTitle', 'siteFinanceDetailModalBody', 'btnGoToCollectionEdit'
+    ].forEach((id) => els.set(id, makeEl(id)));
+
+    const pcFinNavBtn = makeEl('pcFinNavBtn', { 'data-tab': 'finance' });
+    const pcPartnerNavBtn = makeEl('pcPartnerNavBtn', { 'data-tab': 'partners' });
+    const mobFinNavBtn = makeEl('mobFinNavBtn', { 'data-mtab': 'finance' });
+    const mobPartnerNavBtn = makeEl('mobPartnerNavBtn', { 'data-mtab': 'partners' });
+    const jumpFinBtn = makeEl('jumpFinBtn');
+    const jumpPartnerBtn = makeEl('jumpPartnerBtn');
+
+    const mockFinanceDbPayload = {
+      collection: [{
+        id: 'COL-TEST-1',
+        siteName: '정산노출 테스트현장',
+        clientName: '홍길동',
+        manager: '송지은',
+        contractAmount: 50000000,
+        changeAmount: 0,
+        totalAmount: 50000000,
+        downPayment: 30000000,
+        collectedAmount: 30000000,
+        uncollectedAmount: 20000000,
+        stageMeta: { downPayment: { paid: true }, finalPayment: { paid: false } },
+        status: '진행중',
+        taxInvoice: '세금계산서'
+      }],
+      expense: [{
+        id: 'EXP-TEST-1',
+        settleMonth: '2026-11',
+        item: '외주',
+        category: '목공',
+        vendor: '목공_김반장',
+        siteName: '정산노출 테스트현장',
+        claimAmount: 12000000,
+        paidAmount: 7000000,
+        balance: 5000000,
+        payDate: '2026-11-20',
+        note: ''
+      }],
+      fixedMaster: [],
+      updatedAt: '2026-11-30T00:00:00Z'
+    };
+
+    const storageMap = new Map();
+    storageMap.set('ws_dashboard_pin_hash_v1', 'mock_shared_pin_hash');
+
+    let finRpcFetchCount = 0;
+    const sb = {
+      console, Math, Date, Number, String, Array, Object, Set, Map, JSON, RegExp, Promise, Error, TypeError,
+      parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent, URL, URLSearchParams,
+      fetch: (url) => {
+        if (String(url).includes('ws_rpc_select_states')) {
+          finRpcFetchCount++;
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: () => Promise.resolve(JSON.stringify([
+              { key: 'finance_db', payload: mockFinanceDbPayload, updated_at: '2026-11-30T00:00:00Z' }
+            ]))
+          });
+        }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]), text: () => Promise.resolve('[]') });
+      },
+      setTimeout: (fn) => { if (typeof fn === 'function') fn(); return 0; },
+      clearTimeout: () => {},
+      requestAnimationFrame: (fn) => { if (typeof fn === 'function') fn(); return 0; },
+      performance: { now: () => 100 },
+      navigator: { maxTouchPoints: 0, userAgent: 'node-qa' },
+      innerWidth: 1440,
+      scrollTo: () => {},
+      confirm: () => false,
+      close: () => {},
+      location: { protocol: 'https:', hostname: 'kimver2.github.io', pathname: '/woosung-id/index.html', search: '', hash: '', href: 'https://kimver2.github.io/woosung-id/index.html' },
+      localStorage: {
+        getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+        setItem: (k, v) => storageMap.set(k, String(v)),
+        removeItem: (k) => storageMap.delete(k)
+      },
+      sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      history: { state: null, length: 1, pushState: () => {}, replaceState: () => {} },
+      document: {
+        body: makeEl('body'),
+        documentElement: makeEl('html'),
+        activeElement: null,
+        cookie: '',
+        getElementById: (id) => els.get(id) || null,
+        querySelector: (sel) => {
+          if (sel === '.header-nav-tabs .nav-tab-item[data-tab="finance"]') return pcFinNavBtn;
+          if (sel === '.header-nav-tabs .nav-tab-item[data-tab="partners"]') return pcPartnerNavBtn;
+          if (sel === '.m-bottom-nav .m-bottom-btn[data-mtab="finance"]') return mobFinNavBtn;
+          if (sel === '.m-bottom-nav .m-bottom-btn[data-mtab="partners"]') return mobPartnerNavBtn;
+          if (sel === '.preview-global-bar .pg-jump-btn[onclick*="finance"]') return jumpFinBtn;
+          if (sel === '.preview-global-bar .pg-jump-btn[onclick*="partners"]') return jumpPartnerBtn;
+          return null;
+        },
+        querySelectorAll: (sel) => {
+          if (sel === '.nav-tab-item') return [pcFinNavBtn, pcPartnerNavBtn];
+          if (sel === '.m-bottom-btn') return [mobFinNavBtn, mobPartnerNavBtn];
+          if (sel === '.page-container') return ['home', 'calendar', 'sites', 'todo', 'quote', 'partners', 'finance'].map((t) => els.get('page-' + t));
+          if (sel === '.m-page-pane') return ['home', 'calendar', 'sites', 'todo', 'quote', 'partners', 'finance'].map((t) => els.get('m-page-' + t));
+          return [];
+        },
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      },
+      getSelection: () => ({ removeAllRanges: () => {} }),
+      getComputedStyle: () => ({ zIndex: '0' }),
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    };
+    sb.window = sb;
+    sb.global = sb;
+    sb.globalThis = sb;
+    sb.__WS_TEST_BYPASS_AUTH__ = true;
+    vm.createContext(sb);
+    vm.runInContext(dashDataScript, sb);
+    vm.runInContext(mainScript, sb);
+
+    sb.WSSupabaseV3.init();
+    sb.state.dashData = {
+      generatedAt: '2026-11-30',
+      members: ['조항만', '송지은', '전예린', '한송이', '차정률'],
+      holidays: {},
+      scopeCounts: { site: 1, single: 0, as: 0, newSite: 0 },
+      siteInfoMap: {},
+      sites: [{
+        siteKey: '정산노출 테스트현장',
+        siteName: '정산노출 테스트현장',
+        scope: 'site',
+        colorHex: '#2563eb',
+        progressRate: 50,
+        totalTasksCount: 1,
+        completedTasksCount: 0,
+        tasks: [{
+          id: 't_settle_1',
+          taskId: 't_settle_1',
+          taskName: '목공',
+          partner: '목공_김반장',
+          manager: '송지은',
+          startDateStr: '2026-11-20',
+          endDateStr: '2026-11-20',
+          status: '진행중',
+          scope: 'site'
+        }]
+      }]
+    };
+    sb.state.settingsData = {
+      members: [
+        { name: '조항만', role: '대표' },
+        { name: '송지은', role: '과장' },
+        { name: '전예린', role: '대리' },
+        { name: '한송이', role: '주임' },
+        { name: '차정률', role: '현장소장' }
+      ],
+      partners: [],
+      tasks: []
+    };
+
+    // 1) 일반 구성원(송지은) 로그인 상태: 재무·원장 탭/진입 차단 유지 + 현장 정산 보기 버튼 PC/모바일 모두 노출 + 모달 정상 로딩
+    sb.state.financeLoaded = false;
+    sb.state.financeLoading = false;
+    sb.state.financeDbData = { collection: [], expense: [], fixedMaster: [], updatedAt: '' };
+    sb.applyAuthenticatedUser('송지은');
+
+    const memberCanViewFin = sb.canViewFinance();
+    const memberNavHiddenOk = Boolean(
+      pcFinNavBtn.style.display === 'none' &&
+      mobFinNavBtn.style.display === 'none' &&
+      jumpFinBtn.style.display === 'none'
+    );
+
+    sb.switchMainTab('finance');
+    const memberPcFinBlocked = sb.state.pcTab === 'partners';
+    sb.switchMobileTab('finance');
+    const memberMobFinBlocked = sb.state.mobileTab === 'partners';
+
+    sb.switchMainTab('home');
+    const memberHomeHtml = els.get('page-home').innerHTML;
+    const memberHomeNoFinance = !memberHomeHtml.includes('재무 대시보드') && !memberHomeHtml.includes('거래처 미지급 잔액');
+
+    sb.switchMainTab('sites');
+    const memberPcSitesHtml = els.get('pcSiteMain').innerHTML;
+    const memberPcShortcutVisible = memberPcSitesHtml.includes('현장 정산 보기') && memberPcSitesHtml.includes("openSiteFinanceDetailModal('정산노출 테스트현장')");
+
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('sites', { expandSiteKey: '정산노출 테스트현장' });
+    const memberMobSitesHtml = els.get('m-page-sites').innerHTML;
+    const memberMobShortcutVisible = memberMobSitesHtml.includes('현장 정산 보기') && memberMobSitesHtml.includes("openSiteFinanceDetailModal('정산노출 테스트현장')");
+    sb.switchDeviceMode('pc');
+
+    sb.openSiteFinanceDetailModal('정산노출 테스트현장');
+    const modalOpenedImmediately = els.get('siteFinanceDetailModal').classList.contains('open');
+    await new Promise((r) => setTimeout(r, 25));
+    const memberModalHtml = els.get('siteFinanceDetailModalBody').innerHTML;
+    const memberModalLoadedOk = Boolean(
+      finRpcFetchCount >= 1 &&
+      sb.state.financeLoaded === true &&
+      !memberModalHtml.includes('재무·원장 조회 권한이 없습니다') &&
+      !memberModalHtml.includes('siteFinanceDetailLoadingNotice') &&
+      memberModalHtml.includes('50,000,000 원') &&
+      memberModalHtml.includes('30,000,000 원') &&
+      memberModalHtml.includes('12,000,000 원') &&
+      memberModalHtml.includes('38,000,000 원') &&
+      memberModalHtml.includes('마진율 76%') &&
+      memberModalHtml.includes('목공_김반장')
+    );
+    sb.closeSiteFinanceDetailModal();
+
+    // 2) 조항만 및 admin 로그인 상태: 재무·원장 탭 정상 노출 + 현장 정산 보기 노출 유지
+    sb.applyAuthenticatedUser('조항만');
+    const ownerCanViewFin = sb.canViewFinance() === true;
+    const ownerNavVisibleOk = Boolean(
+      pcFinNavBtn.style.display === '' &&
+      mobFinNavBtn.style.display === '' &&
+      jumpFinBtn.style.display === ''
+    );
+    sb.switchMainTab('finance');
+    const ownerPcFinAllowed = sb.state.pcTab === 'finance' && !els.get('pcFinanceMain').innerHTML.includes('재무·원장 조회 권한이 없습니다');
+    sb.switchMainTab('sites');
+    const ownerPcShortcutVisible = els.get('pcSiteMain').innerHTML.includes('현장 정산 보기');
+
+    sb.applyAuthenticatedUser('admin');
+    const adminCanViewFin = sb.canViewFinance() === true && pcFinNavBtn.style.display === '';
+
+    assertTest(
+      "전 구성원 '현장 정산 보기' 버튼(PC/모바일) 노출·정산 상세 데이터 로딩 및 '재무·원장' 탭 권한 격리(조항만/admin 전용) 런타임 검증",
+      Boolean(
+        !memberCanViewFin &&
+        memberNavHiddenOk &&
+        memberPcFinBlocked &&
+        memberMobFinBlocked &&
+        memberHomeNoFinance &&
+        memberPcShortcutVisible &&
+        memberMobShortcutVisible &&
+        modalOpenedImmediately &&
+        memberModalLoadedOk &&
+        ownerCanViewFin &&
+        ownerNavVisibleOk &&
+        ownerPcFinAllowed &&
+        ownerPcShortcutVisible &&
+        adminCanViewFin
+      ),
+      `memberCanViewFin=${memberCanViewFin}, navHidden=${memberNavHiddenOk}, pcFinBlk=${memberPcFinBlocked}, mobFinBlk=${memberMobFinBlocked}, homeNoFin=${memberHomeNoFinance}, pcBtn=${memberPcShortcutVisible}, mobBtn=${memberMobShortcutVisible}, modalOpen=${modalOpenedImmediately}, modalLoaded=${memberModalLoadedOk}, ownerCan=${ownerCanViewFin}, ownerNav=${ownerNavVisibleOk}, ownerFin=${ownerPcFinAllowed}, ownerBtn=${ownerPcShortcutVisible}, adminCan=${adminCanViewFin}`
+    );
+  })());
+
 Promise.all(pendingAsyncTests).then(() => {
 if (isVerbose) {
   rawConsoleLog('\n========================================================');

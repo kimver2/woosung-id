@@ -3690,6 +3690,7 @@ end $$;`;
         financeLoaded: false,
         financeLoading: false,
         financeLastFetchedAt: 0,
+        financeLoadError: "",
         financeSubTab: "dashboard",
         financeSearchQuery: "",
         financeStatusFilter: "all",
@@ -7859,7 +7860,7 @@ end $$;`;
                   <div class="dcp-meta-text">담당자: <strong>${escHtml(mgrs)}</strong> &nbsp;•&nbsp; 공정 기간: <strong>${escHtml(periodStr)}</strong>${(isSiteCompleted(selectedSite) && selectedSite.scope !== "newSite" && selectedSite.scope !== "as") ? (() => { const dw = computeSiteAsWarranty(selectedSite, state.asWarrantyDays || 365); return dw.isConsultationOnly ? ` &nbsp;•&nbsp; A/S 보증: <strong style="color:#64748b;">해당 없음 (상담 단독 · 미착공)</strong>` : ` &nbsp;•&nbsp; A/S 보증만료: <strong>${escHtml(dw.expiryDisplay)}</strong>`; })() : ""}</div>
                 </div>
                 <div class="dcp-actions">
-                  ${(FINANCE_EXT_FLAGS.siteDetailShortcut && canViewFinance()) ? `
+                  ${FINANCE_EXT_FLAGS.siteDetailShortcut ? `
                     <button type="button" class="btn-act-blue" style="background:#059669;color:#ffffff;font-weight:700;display:inline-flex;align-items:center;gap:4px;" onclick="window.openSiteFinanceDetailModal('${escJs(selectedSite.siteName)}')">
                       💰 현장 정산 보기
                     </button>
@@ -8895,6 +8896,7 @@ end $$;`;
           state.financeLoaded = true;
           state.financeLastFetchedAt = Date.now();
           if (res && res.success) {
+            state.financeLoadError = "";
             const rawFin = {
               collection: Array.isArray(res.collection) ? res.collection : [],
               expense: Array.isArray(res.expense) ? res.expense : [],
@@ -8907,6 +8909,7 @@ end $$;`;
               : rawFin;
             if (ds.saveFinanceCache) ds.saveFinanceCache(state.financeDbData);
           } else {
+            state.financeLoadError = (res && res.error) ? String(res.error) : "정산 데이터를 불러오지 못했습니다.";
             console.warn("getFinanceDbData warning:", res);
             if (!state.financeDbData) {
               state.financeDbData = { collection: [], expense: [], fixedMaster: [], updatedAt: "" };
@@ -8921,6 +8924,8 @@ end $$;`;
         }).catch((err) => {
           state.financeLoading = false;
           state.financeLoaded = true;
+          state.financeLastFetchedAt = Date.now();
+          state.financeLoadError = (err && err.message) ? String(err.message) : "정산 데이터 통신 오류";
           console.error("ensureFinanceDbDataLoaded error:", err);
           if (!state.financeDbData) {
             state.financeDbData = { collection: [], expense: [], fixedMaster: [], updatedAt: "" };
@@ -14163,7 +14168,7 @@ end $$;`;
               <table style="${tblStyle}">
                 <thead><tr><th style="${thStyle}width:165px;">버튼</th><th style="${thStyle}">동작 및 활용</th></tr></thead>
                 <tbody>
-                  <tr><td style="${tdStyle}"><b>💰 현장 정산 보기</b></td><td style="${tdStyle}">해당 현장의 계약금액, 수금 진행 내역, 공정별 외주·자재 지출 및 실질 마진율을 한눈에 보는 정산 상세 모달을 엽니다. (재무 열람 권한자 노출)</td></tr>
+                  <tr><td style="${tdStyle}"><b>💰 현장 정산 보기</b></td><td style="${tdStyle}">해당 현장의 계약금액, 수금 진행 내역, 공정별 외주·자재 지출 및 실질 마진율을 한눈에 보는 정산 상세 모달을 엽니다. (전 구성원 노출)</td></tr>
                   <tr><td style="${tdStyle}"><b>📄 견적서</b></td><td style="${tdStyle}">현장 공정을 불러와 <b>A4 2페이지 견적서(갑지 + 세부내역서)</b>를 작성하고 <code>👁️ 미리보기</code> · <code>📥 PDF</code> · <code>🖨️ 인쇄</code>로 출력합니다.</td></tr>
                   <tr><td style="${tdStyle}"><b>+ 새 공정 추가</b></td><td style="${tdStyle}">현재 선택된 현장이 자동 지정된 상태로 새 공정·일정 등록 모달을 엽니다.</td></tr>
                   <tr><td style="${tdStyle}"><b>현장 삭제</b></td><td style="${tdStyle}">선택한 현장과 하위 공정을 삭제합니다. (확인 모달을 거쳐 안전하게 처리)</td></tr>
@@ -15260,9 +15265,33 @@ end $$;`;
       }
       window.pickPrimaryTaskExpense = pickPrimaryTaskExpense;
 
-      window.openSiteFinanceDetailModal = function(siteName, colId) {
+      window.openSiteFinanceDetailModal = function(siteName, colId, opts) {
+        opts = opts || {};
         window.currentDetailSiteName = siteName;
         window.currentDetailColId = colId;
+
+        const modalEl = document.getElementById("siteFinanceDetailModal");
+        const isModalAlreadyOpen = Boolean(modalEl && modalEl.classList && modalEl.classList.contains("open"));
+        const hasRemoteLoader = Boolean(window.WSDataService && typeof window.WSDataService.getFinanceDbData === "function");
+        const isSbActive = Boolean(
+          typeof window.WSSupabaseV3 === "object" &&
+          window.WSSupabaseV3 &&
+          typeof window.WSSupabaseV3.isSupabaseActive === "function" &&
+          window.WSSupabaseV3.isSupabaseActive()
+        );
+        const shouldRefreshRemote = Boolean(
+          !opts.skipRemoteRefresh &&
+          hasRemoteLoader &&
+          typeof ensureFinanceDbDataLoaded === "function" &&
+          (
+            !state.financeLoaded ||
+            (!isModalAlreadyOpen && (state.financeLoadError || (isSbActive && (Date.now() - (Number(state.financeLastFetchedAt) || 0) > 15000))))
+          )
+        );
+        let loadPromise = null;
+        if (shouldRefreshRemote) {
+          loadPromise = ensureFinanceDbDataLoaded(Boolean(state.financeLoaded));
+        }
 
         const normSiteKeyFn = (val) => (typeof normalizeFinanceSiteMatchKey === "function"
           ? normalizeFinanceSiteMatchKey(val)
@@ -15557,13 +15586,30 @@ end $$;`;
           </div>
         `;
 
+        const statusNoticeHtml = (state.financeLoading && !state.financeLoaded)
+          ? `<div id="siteFinanceDetailLoadingNotice" style="padding:9px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:12px;font-weight:700;">⏳ 최신 현장 정산 데이터를 불러오는 중입니다...</div>`
+          : ((!state.financeLoading && state.financeLoadError)
+            ? `<div id="siteFinanceDetailErrorNotice" style="padding:9px 12px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:700;">⚠️ ${escHtml(state.financeLoadError)}</div>`
+            : "");
+
         bodyEl.innerHTML = `
+          ${statusNoticeHtml}
           ${kpiSectionHtml}
           ${tasksSectionHtml}
           ${expensesSectionHtml}
         `;
 
         openModal("siteFinanceDetailModal");
+
+        if (loadPromise && typeof loadPromise.then === "function") {
+          loadPromise.then(() => {
+            const curModal = document.getElementById("siteFinanceDetailModal");
+            const isStillOpen = Boolean(curModal && curModal.classList && curModal.classList.contains("open"));
+            if (isStillOpen && window.currentDetailSiteName === siteName) {
+              window.openSiteFinanceDetailModal(siteName, colId, { skipRemoteRefresh: true });
+            }
+          }).catch(() => {});
+        }
       };
 
       window.closeSiteFinanceDetailModal = function() {
@@ -18695,7 +18741,7 @@ end $$;`;
             bodyHtml = `
               <div class="m-site-acc-body">
                 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-                  ${(FINANCE_EXT_FLAGS.siteDetailShortcut && canViewFinance()) ? `
+                  ${FINANCE_EXT_FLAGS.siteDetailShortcut ? `
                     <button type="button" class="btn-tool-tag" style="background:#ecfdf5;color:#059669;border-color:#a7f3d0;font-weight:800;" onclick="window.openSiteFinanceDetailModal('${escJs(s.siteName)}')">
                       💰 현장 정산 보기
                     </button>
@@ -35391,7 +35437,7 @@ end $$;`;
 
         const user = state.authUser || state.currentUser || state.user || "조항만";
         const syncOpts = {
-          syncFinance: canViewFinance(),
+          syncFinance: canViewFinance() || (useSb && Boolean(state.financeLoaded)),
           authUser: user
         };
 
