@@ -6161,7 +6161,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     });
     const elements = new Map();
     [
-      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile',
+      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile', 'mFilterBar', 'mSearchWrap', 'mHeaderAddBtn',
       'pcCalSidebar', 'pcSiteSidebar', 'pcQuoteSidebar', 'pcCalMain', 'pcSiteMain', 'pcQuoteMain',
       'pcHomeMain', 'pcTodoMain', 'pcFinanceMain', 'pcPartnersMain',
       'mHomeMain', 'mCalMain', 'mSitesMain', 'mQuoteMain', 'mTodoMain', 'mobileFinanceMain', 'mPartnersMain',
@@ -6252,11 +6252,31 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
 
     const initMonthOk = sb.state.calViewMode === 'month' && sb.state.mobileCalMode === 'month';
 
-    // 캘린더 진입 시 기본 월간 뷰 + 📂 현장 선택 버튼 노출 + 팝오버 현장/단건/AS 교차 선택 + 주간 타임라인 전환 검증
+    // 캘린더 진입 시 기본 월간 뷰 + 전체(현장·단건·AS) 3종 모두 노출 + 주간 뷰 + 팝오버/사이드바 교차 선택 + 주간 타임라인 전환 검증
     sb.selectCalDay('2026-11-19');
     sb.switchMainTab('calendar');
     const calHtmlMonth = elements.get('pcCalMain').innerHTML;
-    const monthChipShownOk = sb.state.calViewMode === 'month' && calHtmlMonth.includes('📂 <b>현장</b>') && calHtmlMonth.includes('toggleCalSitePickerPopover');
+    const calSideMonth = elements.get('pcCalSidebar').innerHTML;
+    const monthChipShownOk = (
+      sb.state.calViewMode === 'month' &&
+      calHtmlMonth.includes('📂 <b>전체 (현장·단건·AS)</b>') &&
+      calHtmlMonth.includes('toggleCalSitePickerPopover') &&
+      calHtmlMonth.includes('목공') &&
+      calHtmlMonth.includes('중문') &&
+      calHtmlMonth.includes('목공AS') &&
+      !calHtmlMonth.includes('1차상담') &&
+      calSideMonth.includes('전체 3')
+    );
+    sb.setCalViewMode('week');
+    const calHtmlWeek = elements.get('pcCalMain').innerHTML;
+    const weekAllScopesOk = (
+      calHtmlWeek.includes('📂 <b>전체 (현장·단건·AS)</b>') &&
+      calHtmlWeek.includes('강남 현장') &&
+      calHtmlWeek.includes('판교 중문 단건') &&
+      calHtmlWeek.includes('서초 AS') &&
+      !calHtmlWeek.includes('잠실 신규견적')
+    );
+    sb.setCalViewMode('month');
     sb.toggleCalSitePickerPopover();
     const pickerOpenHtml = elements.get('pcCalMain').innerHTML;
     const pickerPopoverGroupsOk = pickerOpenHtml.includes('pcCalSitePickerPopover') && pickerOpenHtml.includes('🏗️ 현장') && pickerOpenHtml.includes('⚡ 단건') && pickerOpenHtml.includes('🔧 AS');
@@ -6291,8 +6311,26 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     );
     const pcWeekMonStartOk = calHtmlGantt.includes('11.16 (월)') && calHtmlGantt.includes('(11.16 ~ 11.22)');
 
+    // 캘린더 좌측 사이드바 단건 버튼 필터 + 초기화 + 현장 목록 탭 전환 후 재진입 시 전체 복원 검증
     sb.setCalViewMode('month');
+    sb.onCategoryClicked('single');
+    const pcSideSingleHtml = elements.get('pcCalMain').innerHTML;
+    const pcSideSingleOk = pcSideSingleHtml.includes('📂 <b>단건 (1)</b>') && pcSideSingleHtml.includes('중문') && !pcSideSingleHtml.includes('>목공<') && !pcSideSingleHtml.includes('목공AS');
+    sb.resetAllFilters();
+    const pcResetAllOk = elements.get('pcCalMain').innerHTML.includes('📂 <b>전체 (현장·단건·AS)</b>') && elements.get('pcCalMain').innerHTML.includes('목공') && elements.get('pcCalMain').innerHTML.includes('중문') && elements.get('pcCalMain').innerHTML.includes('목공AS');
+
     sb.switchMainTab('sites');
+    sb.onCategoryClicked('as');
+    const sitesAsOk = sb.state.scope === 'as' && elements.get('pcSiteMain').innerHTML.includes('서초 AS');
+    sb.switchMainTab('calendar');
+    const reenterCalFromAsSitesOk = (
+      elements.get('pcCalMain').innerHTML.includes('📂 <b>전체 (현장·단건·AS)</b>') &&
+      elements.get('pcCalMain').innerHTML.includes('목공') &&
+      elements.get('pcCalMain').innerHTML.includes('중문') &&
+      elements.get('pcCalMain').innerHTML.includes('목공AS')
+    );
+    sb.switchMainTab('sites');
+    sb.onCategoryClicked('site');
     const pcSitesHtml = elements.get('pcSiteMain').innerHTML;
     const pcSitesSidebarHtml = elements.get('pcSiteSidebar').innerHTML;
     const delayedLabelOk = pcSitesHtml.includes('공정지연 1건') && !pcSitesHtml.includes('정상 진행');
@@ -6375,7 +6413,39 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     sb.switchDeviceMode('mobile');
     sb.selectCalDay('2026-11-19');
     sb.switchMobileTab('calendar');
-    const mobDefaultMonthOk = sb.state.mobileCalMode === 'month';
+    const mobMonthHtml = mPageCalNode.innerHTML;
+    const mobFilterBarHtml = elements.get('mFilterBar').innerHTML;
+    const mobDefaultMonthOk = (
+      sb.state.mobileCalMode === 'month' &&
+      mobMonthHtml.includes('📂 전체 (현장·단건·AS) ▾') &&
+      mobMonthHtml.includes('목공') &&
+      mobMonthHtml.includes('중문') &&
+      mobMonthHtml.includes('목공AS') &&
+      !mobMonthHtml.includes('1차상담') &&
+      mobFilterBarHtml.includes('🌐 전체')
+    );
+    sb.setMobileCalMode('week');
+    const mobWeekHtml = mPageCalNode.innerHTML;
+    const mobWeekAllScopesOk = (
+      mobWeekHtml.includes('📂 전체 (현장·단건·AS) ▾') &&
+      mobWeekHtml.includes('강남 현장') &&
+      mobWeekHtml.includes('판교 중문 단건') &&
+      mobWeekHtml.includes('서초 AS')
+    );
+    sb.onMScopeClick('single');
+    const mobSingleFilterOk = (
+      mPageCalNode.innerHTML.includes('판교 중문 단건') &&
+      !mPageCalNode.innerHTML.includes('강남 현장') &&
+      !mPageCalNode.innerHTML.includes('서초 AS') &&
+      mPageCalNode.innerHTML.includes('📂 단건 (1) ▾')
+    );
+    sb.resetAndApplyAllSitesFilter();
+    const mobResetAllSitesOk = (
+      mPageCalNode.innerHTML.includes('📂 전체 (현장·단건·AS) ▾') &&
+      mPageCalNode.innerHTML.includes('강남 현장') &&
+      mPageCalNode.innerHTML.includes('판교 중문 단건') &&
+      mPageCalNode.innerHTML.includes('서초 AS')
+    );
     sb.setMobileCalMode('gantt');
     const mobCalHtml = mPageCalNode.innerHTML;
     const mobileIntegratedOk = (
@@ -6435,9 +6505,9 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     const mobResetTodayOk = mPageCalNode.innerHTML.includes(`(${curWeekRange.monShort} ~ ${curWeekRange.sunShort})`) && mockGanttWrap.scrollLeft === expectedTodayScroll;
 
     assertTest(
-      '캘린더 기본 월간(month)·좌측 뷰전환 툴바·현장/단건/AS 선택 팝오버·주간 타임라인(gantt)·공정진행/착공일 배지·모바일 월~일 주간 검증',
-      initMonthOk && switchInLeftOk && ganttPickerBtnOk && integratedRowsOk && barScopeBadgesOk && pcWeekMonStartOk && monthChipShownOk && pickerPopoverGroupsOk && crossScopeMonthOk && crossScopeGanttOk && progressLabelOk && startBadgeOk && modePersistedAcrossTabsOk && selectCalDayOk && resetToMonthOk && mobDefaultMonthOk && mobileIntegratedOk && mobMonSunWeekOk && mobNextWeekOk && mobPrevWeekOk && mobResetTodayOk,
-      `initMonth=${initMonthOk}, switchLeft=${switchInLeftOk}, pickerBtn=${ganttPickerBtnOk}, integrated=${integratedRowsOk}, barBadges=${barScopeBadgesOk}, pcMon=${pcWeekMonStartOk}, monthChip=${monthChipShownOk}, pickerPop=${pickerPopoverGroupsOk}, crossMonth=${crossScopeMonthOk}, crossGantt=${crossScopeGanttOk}, progLabel=${progressLabelOk}, startBadge=${startBadgeOk}, persist=${modePersistedAcrossTabsOk}, selDay=${selectCalDayOk}, reset=${resetToMonthOk}, mobDef=${mobDefaultMonthOk}, mob=${mobileIntegratedOk}, mobMonSun=${mobMonSunWeekOk}, mobNext=${mobNextWeekOk}, mobPrev=${mobPrevWeekOk}, mobReset=${mobResetTodayOk}`
+      '캘린더 기본 월간(month)·주간(week)·좌측 뷰전환 툴바·현장/단건/AS 전체 기본 노출 및 선택 팝오버·주간 타임라인(gantt)·공정진행/착공일 배지·모바일 월~일 주간 검증',
+      initMonthOk && switchInLeftOk && ganttPickerBtnOk && integratedRowsOk && barScopeBadgesOk && pcWeekMonStartOk && monthChipShownOk && weekAllScopesOk && pickerPopoverGroupsOk && crossScopeMonthOk && crossScopeGanttOk && pcSideSingleOk && pcResetAllOk && sitesAsOk && reenterCalFromAsSitesOk && progressLabelOk && startBadgeOk && modePersistedAcrossTabsOk && selectCalDayOk && resetToMonthOk && mobDefaultMonthOk && mobWeekAllScopesOk && mobSingleFilterOk && mobResetAllSitesOk && mobileIntegratedOk && mobMonSunWeekOk && mobNextWeekOk && mobPrevWeekOk && mobResetTodayOk,
+      `initMonth=${initMonthOk}, switchLeft=${switchInLeftOk}, pickerBtn=${ganttPickerBtnOk}, integrated=${integratedRowsOk}, barBadges=${barScopeBadgesOk}, pcMon=${pcWeekMonStartOk}, monthChip=${monthChipShownOk}, weekAll=${weekAllScopesOk}, pickerPop=${pickerPopoverGroupsOk}, crossMonth=${crossScopeMonthOk}, crossGantt=${crossScopeGanttOk}, pcSideSingle=${pcSideSingleOk}, pcReset=${pcResetAllOk}, sitesAs=${sitesAsOk}, reenterCal=${reenterCalFromAsSitesOk}, progLabel=${progressLabelOk}, startBadge=${startBadgeOk}, persist=${modePersistedAcrossTabsOk}, selDay=${selectCalDayOk}, reset=${resetToMonthOk}, mobDef=${mobDefaultMonthOk}, mobWeek=${mobWeekAllScopesOk}, mobSingle=${mobSingleFilterOk}, mobResetAll=${mobResetAllSitesOk}, mob=${mobileIntegratedOk}, mobMonSun=${mobMonSunWeekOk}, mobNext=${mobNextWeekOk}, mobPrev=${mobPrevWeekOk}, mobReset=${mobResetTodayOk}`
     );
   })());
 
@@ -7170,7 +7240,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
 
     const els = new Map();
     [
-      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile',
+      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile', 'mFilterBar', 'mSearchWrap', 'mHeaderAddBtn',
       'pcCalSidebar', 'pcSiteSidebar', 'pcQuoteSidebar', 'pcCalMain', 'pcSiteMain', 'pcQuoteMain',
       'pcHomeMain', 'pcTodoMain', 'pcFinanceMain', 'pcPartnersMain',
       'mHomeMain', 'mCalMain', 'mSitesMain', 'mQuoteMain', 'mTodoMain', 'mobileFinanceMain', 'mPartnersMain',
