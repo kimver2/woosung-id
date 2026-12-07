@@ -3283,6 +3283,193 @@
     .mobile-screen-inner .ws-mat-item-actions { width: 100%; justify-content: flex-end; }
     .mobile-screen-inner .cal-mat-alert-banner { padding: 7px 9px; margin-bottom: 8px; border-radius: 8px; }
     .mobile-screen-inner .cal-mat-alert-chip { font-size: 11px; padding: 2px 7px; }
+
+    /* ================= 추가·변경 공사(Change Order) 관리 ================= */
+    .ws-co-card {
+      background: #ffffff;
+      border: 1px solid #ddd6fe;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .ws-co-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 13px;
+      background: linear-gradient(90deg, #f8fafc 0%, #f5f3ff 100%);
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .ws-co-card.is-collapsed .ws-co-header { border-bottom: none; }
+    .ws-co-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .ws-co-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ws-co-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .ws-co-sum-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .ws-co-sum-badge.approved { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .ws-co-sum-badge.approved.minus { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .ws-co-sum-badge.approved.zero { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
+    .ws-co-sum-badge.pending { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .ws-co-sum-badge.pending.zero { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
+    .ws-co-head-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ws-co-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #ffffff;
+    }
+    .ws-co-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border: 1px solid #e2e8f0;
+      border-left: 3.5px solid #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .ws-co-item.status-pending { border-left-color: #f59e0b; background: #fffdf7; }
+    .ws-co-item.status-approved { border-left-color: #10b981; background: #f8fefb; }
+    .ws-co-item.status-rejected { border-left-color: #94a3b8; background: #f8fafc; opacity: 0.78; }
+    .ws-co-item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ws-co-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ws-co-item-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .ws-co-item.status-rejected .ws-co-item-name {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    .ws-co-amt {
+      font-size: 12.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .ws-co-amt.plus { color: #1d4ed8; }
+    .ws-co-amt.minus { color: #dc2626; }
+    .ws-co-status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ws-co-status-badge.status-pending { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .ws-co-status-badge.status-approved { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .ws-co-status-badge.status-rejected { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+    .ws-co-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #475569;
+    }
+    .ws-co-memo {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .ws-co-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .ws-co-quick-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .ws-co-quick-btn.approve { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .ws-co-quick-btn.approve:hover { background: #bbf7d0; }
+    .ws-co-quick-btn.pending { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .ws-co-quick-btn.pending:hover { background: #fde68a; }
+    .ws-co-preset-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .ws-co-preset-chip:hover { border-color: #7c3aed; color: #6d28d9; background: #f5f3ff; }
+    .ws-co-preset-chip.active { background: #7c3aed; border-color: #7c3aed; color: #ffffff; }
+    .ws-co-notice-box {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .mobile-screen-inner .ws-co-header { padding: 8px 10px; }
+    .mobile-screen-inner .ws-co-body { padding: 8px 9px; }
+    .mobile-screen-inner .ws-co-item { flex-direction: column; gap: 7px; padding: 8px 9px; }
+    .mobile-screen-inner .ws-co-item-actions { width: 100%; justify-content: flex-end; }
   </style>
 </head>
 <body>
@@ -3746,6 +3933,18 @@
     </div>
   </div>
 
+  <!-- 9.8. 추가·변경 공사 등록 / 수정 모달 -->
+  <div class="ws-modal-backdrop" id="changeOrderModal">
+    <div class="ws-modal-card" style="max-width: 560px; width: 95%;">
+      <div class="ws-modal-header">
+        <div class="ws-modal-title" id="changeOrderModalTitle">📝 추가·변경 공사 등록</div>
+        <button type="button" class="ws-modal-close" onclick="closeChangeOrderModal()">✕</button>
+      </div>
+      <div class="ws-modal-body" id="changeOrderModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="ws-modal-footer" id="changeOrderModalFooter"></div>
+    </div>
+  </div>
+
   <!-- 11. 화면 캡쳐 및 이미지 저장 모달 -->
   <div class="ws-modal-backdrop" id="captureModal">
     <div class="ws-modal-card" style="max-width:680px;max-height:90vh;">
@@ -4115,7 +4314,10 @@ end $$;`;
         materialSectionCollapsed: {},
         _materialOrderCtx: null,
         _pendingScrollToMaterial: null,
-        _pendingDeleteMaterialCtx: null
+        _pendingDeleteMaterialCtx: null,
+        changeOrderSectionCollapsed: {},
+        _changeOrderCtx: null,
+        _pendingDeleteChangeOrderCtx: null
       };
 
       // ================= 공통 유틸 =================
@@ -5457,6 +5659,220 @@ end $$;`;
       window.getSiteMaterialOrderState = getSiteMaterialOrderState;
       window.getUrgentMaterialOrders = getUrgentMaterialOrders;
       window.computeMaterialDeadlineMeta = computeMaterialDeadlineMeta;
+
+      // ================= [추가·변경 공사(Change Order) 공용 헬퍼] =================
+      const CHANGE_ORDER_PRESETS = ["콘센트·전기 증설", "간접조명 추가", "추가 철거", "도배·필름 추가", "가구 변경", "설비·배관 추가", "차감 항목"];
+      const CHANGE_ORDER_STATUS_META = {
+        pending: { label: "고객 확인 대기" },
+        approved: { label: "승인완료" },
+        rejected: { label: "보류·취소" }
+      };
+
+      function normalizeChangeOrderStatus(rawStatus) {
+        const s = String(rawStatus || "").trim().toLowerCase();
+        if (s === "approved" || rawStatus === "승인완료" || rawStatus === "승인") return "approved";
+        if (s === "rejected" || rawStatus === "보류·취소" || rawStatus === "보류" || rawStatus === "취소") return "rejected";
+        return "pending";
+      }
+
+      function getChangeOrderStatusLabel(status) {
+        const st = normalizeChangeOrderStatus(status);
+        return (CHANGE_ORDER_STATUS_META[st] && CHANGE_ORDER_STATUS_META[st].label) || "고객 확인 대기";
+      }
+
+      function formatChangeOrderSignedKrw(amount) {
+        const n = Math.round(Number(amount) || 0);
+        const sign = n > 0 ? "+" : (n < 0 ? "-" : "");
+        return sign + formatExactKrw(Math.abs(n));
+      }
+
+      function formatCoApprovedAt(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        const d = new Date(s);
+        if (isNaN(d.getTime())) return s.slice(0, 16);
+        try {
+          const parts = new Intl.DateTimeFormat("sv-SE", {
+            timeZone: "Asia/Seoul",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+          }).format(d);
+          return parts.replace("T", " ").slice(0, 16);
+        } catch (_) {
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, "0");
+          const day = String(d.getDate()).padStart(2, "0");
+          const hh = String(d.getHours()).padStart(2, "0");
+          const mm = String(d.getMinutes()).padStart(2, "0");
+          return `${y}-${m}-${day} ${hh}:${mm}`;
+        }
+      }
+
+      function normalizeChangeOrderItem(item) {
+        if (!item || typeof item !== "object") return null;
+        const id = String(item.id || "").trim();
+        if (!id) return null;
+        const st = normalizeChangeOrderStatus(item.status);
+        const amt = Math.round(Number(item.amount) || 0);
+        const ch = item.approvedChannel === "client" ? "client" : (item.approvedChannel === "manager" ? "manager" : "");
+        return {
+          id,
+          title: String(item.title || "").trim(),
+          reason: String(item.reason || "").trim(),
+          amount: amt,
+          dateStr: normalizeYmdStr(item.dateStr) || "",
+          memo: String(item.memo || "").trim(),
+          status: st,
+          approvedAt: st === "approved" ? String(item.approvedAt || "").trim() : "",
+          approvedBy: st === "approved" ? String(item.approvedBy || "").trim() : "",
+          approvedChannel: st === "approved" ? ch : "",
+          createdAtMs: Number(item.createdAtMs) || 0,
+          updatedAtMs: Number(item.updatedAtMs) || 0
+        };
+      }
+
+      function getSiteChangeOrderState(siteName, dashDataOpt) {
+        const dash = dashDataOpt || (typeof state !== "undefined" ? state.dashData : null) || {};
+        const cleanName = String(siteName || "").trim();
+        const infoMap = (dash.siteInfoMap && typeof dash.siteInfoMap === "object") ? dash.siteInfoMap : {};
+        const legacyMap = (dash.siteInfos && typeof dash.siteInfos === "object") ? dash.siteInfos : {};
+        const mapKey = resolveSiteInfoMapEntryKey(cleanName, infoMap);
+        const legKey = resolveSiteInfoMapEntryKey(cleanName, legacyMap);
+        const primary = infoMap[mapKey] || null;
+        const legacy = legacyMap[legKey] || null;
+
+        const deletedIds = {};
+        [primary && primary.deletedChangeOrderIds, legacy && legacy.deletedChangeOrderIds].forEach((src) => {
+          if (!src || typeof src !== "object") return;
+          Object.keys(src).forEach((id) => {
+            const cid = String(id || "").trim();
+            if (!cid) return;
+            const ts = Number(src[id]) || 0;
+            if (!Object.prototype.hasOwnProperty.call(deletedIds, cid) || ts > deletedIds[cid]) {
+              deletedIds[cid] = ts;
+            }
+          });
+        });
+
+        const rawList = (primary && Array.isArray(primary.changeOrders))
+          ? primary.changeOrders
+          : ((legacy && Array.isArray(legacy.changeOrders)) ? legacy.changeOrders : []);
+
+        const byId = new Map();
+        rawList.forEach((raw) => {
+          const norm = normalizeChangeOrderItem(raw);
+          if (!norm || Object.prototype.hasOwnProperty.call(deletedIds, norm.id)) return;
+          const prev = byId.get(norm.id);
+          if (!prev || norm.updatedAtMs >= prev.updatedAtMs) {
+            byId.set(norm.id, norm);
+          }
+        });
+        return { siteName: mapKey || cleanName, orders: Array.from(byId.values()), deletedIds };
+      }
+
+      function buildChangeOrdersSummaryDesc(approvedOrders) {
+        const list = (Array.isArray(approvedOrders) ? approvedOrders : []).filter((o) => o && normalizeChangeOrderStatus(o.status) === "approved");
+        if (list.length === 0) return "";
+        const parts = list.map((o) => {
+          const amt = Math.round(Number(o.amount) || 0);
+          const sign = amt >= 0 ? "+" : "-";
+          return `${String(o.title || "추가공사").trim()}(${sign}${Math.abs(amt).toLocaleString("ko-KR")}원)`;
+        });
+        return "[추가공사] " + parts.join(", ");
+      }
+
+      function sortChangeOrdersForDisplay(orders) {
+        const rank = { pending: 0, approved: 1, rejected: 2 };
+        return (Array.isArray(orders) ? orders.slice() : []).sort((a, b) => {
+          const ra = rank[normalizeChangeOrderStatus(a.status)] ?? 9;
+          const rb = rank[normalizeChangeOrderStatus(b.status)] ?? 9;
+          if (ra !== rb) return ra - rb;
+          const da = a.dateStr || "";
+          const db = b.dateStr || "";
+          if (da !== db) return db.localeCompare(da);
+          return (Number(b.updatedAtMs) || Number(b.createdAtMs) || 0) - (Number(a.updatedAtMs) || Number(a.createdAtMs) || 0);
+        });
+      }
+
+      function renderSiteChangeOrdersSectionHtml(site, isMobile) {
+        if (!site || !site.siteName) return "";
+        const siteKey = String(site.siteKey || site.siteName);
+        const siteName = String(site.siteName);
+        const coState = getSiteChangeOrderState(siteName);
+        const orders = sortChangeOrdersForDisplay(coState.orders);
+        const approvedList = orders.filter((o) => o.status === "approved");
+        const approvedSum = approvedList.reduce((sum, o) => sum + (Math.round(Number(o.amount) || 0)), 0);
+        const pendingCnt = orders.filter((o) => o.status === "pending").length;
+        const rejectedCnt = orders.filter((o) => o.status === "rejected").length;
+        const collapsed = Boolean(state.changeOrderSectionCollapsed && state.changeOrderSectionCollapsed[siteKey]);
+        const sectionId = isMobile ? `mChangeOrderSection_${siteKey}` : "pcChangeOrderSection";
+        const sumCls = approvedSum < 0 ? "minus" : (approvedSum === 0 ? "zero" : "");
+
+        const itemsHtml = orders.map((o) => {
+          const st = normalizeChangeOrderStatus(o.status);
+          const amt = Math.round(Number(o.amount) || 0);
+          const amtCls = amt < 0 ? "minus" : "plus";
+          const appMeta = [o.approvedBy || (o.approvedChannel === "client" ? "고객" : "담당자"), formatCoApprovedAt(o.approvedAt)].filter(Boolean).join(" · ");
+          const statusBadgeHtml = st === "approved"
+            ? `<span class="ws-co-status-badge status-approved">✓ 승인완료 (${escHtml(appMeta || "-")})${o.approvedChannel === "client" ? " · 고객동의" : ""}</span>`
+            : (st === "rejected"
+                ? `<span class="ws-co-status-badge status-rejected">보류·취소</span>`
+                : `<span class="ws-co-status-badge status-pending">고객 확인 대기</span>`);
+          const quickBtnHtml = st === "approved"
+            ? `<button type="button" class="ws-co-quick-btn pending" onclick="toggleChangeOrderApproval('${escJs(siteName)}', '${escJs(o.id)}')" title="고객 확인 대기로 전환 (수금현황에서 차감)">대기 전환</button>`
+            : `<button type="button" class="ws-co-quick-btn approve" onclick="toggleChangeOrderApproval('${escJs(siteName)}', '${escJs(o.id)}')" title="즉시 승인완료 처리 (수금현황 증감액 자동 반영)">✓ 승인</button>`;
+          return `
+            <div class="ws-co-item status-${st}" data-change-order-id="${escHtml(o.id)}">
+              <div class="ws-co-item-main">
+                <div class="ws-co-item-top">
+                  <span class="ws-co-item-name">${escHtml(o.title || "추가·변경 공사")}</span>
+                  <span class="ws-co-amt ${amtCls}">${escHtml(formatChangeOrderSignedKrw(amt))}</span>
+                  ${statusBadgeHtml}
+                </div>
+                <div class="ws-co-meta-row">
+                  <span>📅 발생일: <strong>${escHtml(o.dateStr || "미정")}</strong></span>
+                  ${o.reason ? `<span>💬 사유: <strong>${escHtml(o.reason)}</strong></span>` : ""}
+                </div>
+                ${o.memo ? `<div class="ws-co-memo">📝 ${escHtml(o.memo)}</div>` : ""}
+              </div>
+              <div class="ws-co-item-actions" onclick="event.stopPropagation();">
+                ${quickBtnHtml}
+                <button type="button" class="btn-tool-tag" style="padding:3px 8px;font-size:11px;" onclick="openChangeOrderModal('${escJs(siteName)}', '${escJs(o.id)}')">수정</button>
+                <button type="button" class="btn-tool-tag" style="padding:3px 8px;font-size:11px;color:#dc2626;border-color:#fecaca;background:#fef2f2;" onclick="confirmDeleteChangeOrder('${escJs(siteName)}', '${escJs(o.id)}')">삭제</button>
+              </div>
+            </div>`;
+        }).join("") || `<div style="padding:12px;text-align:center;color:var(--text-muted);font-size:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">등록된 추가·변경 공사 내역이 없습니다. <strong>+ 추가공사 등록</strong> 버튼으로 고객 확인 및 수금 증감액을 연동하세요.</div>`;
+
+        return `
+          <div class="ws-co-card ${collapsed ? "is-collapsed" : ""}" id="${escHtml(sectionId)}" data-site-key="${escHtml(siteKey)}">
+            <div class="ws-co-header">
+              <div class="ws-co-head-left" onclick="toggleChangeOrderSection('${escJs(siteKey)}')">
+                <span class="ws-co-title">📝 추가·변경 공사</span>
+                <div class="ws-co-badges">
+                  <span class="ws-co-sum-badge approved ${sumCls}">승인 ${approvedList.length}건 (${escHtml(formatChangeOrderSignedKrw(approvedSum))})</span>
+                  <span class="ws-co-sum-badge pending ${pendingCnt === 0 ? "zero" : ""}">확인대기 ${pendingCnt}건</span>
+                  ${rejectedCnt > 0 ? `<span class="ws-co-sum-badge pending zero">보류·취소 ${rejectedCnt}건</span>` : ""}
+                </div>
+              </div>
+              <div class="ws-co-head-actions">
+                <button type="button" class="btn-tool-tag" onclick="toggleChangeOrderSection('${escJs(siteKey)}')" title="섹션 접기/펼치기">${collapsed ? "▸ 펼치기" : "▾ 접기"}</button>
+                <button type="button" class="btn-act-blue" style="padding:4px 10px;font-size:11.5px;background:#7c3aed;border-color:#6d28d9;" onclick="openChangeOrderModal('${escJs(siteName)}')">+ 추가공사 등록</button>
+              </div>
+            </div>
+            ${collapsed ? "" : `<div class="ws-co-body">${itemsHtml}</div>`}
+          </div>`;
+      }
+
+      window.CHANGE_ORDER_PRESETS = CHANGE_ORDER_PRESETS;
+      window.normalizeChangeOrderStatus = normalizeChangeOrderStatus;
+      window.getChangeOrderStatusLabel = getChangeOrderStatusLabel;
+      window.formatChangeOrderSignedKrw = formatChangeOrderSignedKrw;
+      window.getSiteChangeOrderState = getSiteChangeOrderState;
+      window.buildChangeOrdersSummaryDesc = buildChangeOrdersSummaryDesc;
       function getSiteStartStatusBadgeInfo(site) {
         if (!site || site.isArchived) return null;
         const sc = site.scope || "site";
@@ -9137,6 +9553,7 @@ end $$;`;
               </div>
 
               ${renderSiteMaterialOrdersSectionHtml(selectedSite, false)}
+              ${renderSiteChangeOrdersSectionHtml(selectedSite, false)}
 
               <div class="stat-4bar">
                 <button type="button" class="s4-tile btn-task-filter-tile ${state.siteTaskStatusFilter === "all" ? "active" : ""}" data-filter="all" onclick="setSiteTaskFilter('all')" title="전체 공정 필터">
@@ -11829,17 +12246,16 @@ end $$;`;
       function syncExtraItemsToChangeFields() {
         if (!window._colModalState) return;
         const items = window._colModalState.extraItems || [];
+        const coSyncedAmt = Number(window._colModalState._coSyncedAmount) || 0;
+        const coSyncedDesc = String(window._colModalState._coSyncedDesc || "").trim();
         const chgEl = document.getElementById("colChangeAmount");
         const descEl = document.getElementById("colChangeDesc");
-        if (items.length === 0) {
-          if (chgEl) chgEl.value = "0";
-          if (descEl) descEl.value = "";
-          return;
-        }
-        const sumAmt = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
-        if (chgEl) chgEl.value = sumAmt ? sumAmt.toLocaleString("ko-KR") : "0";
-        const descStr = items.map(it => (it && it.desc ? String(it.desc).trim() : "")).filter(Boolean).join(", ");
-        if (descEl) descEl.value = descStr;
+        const manualAmt = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const totalChgAmt = manualAmt + coSyncedAmt;
+        if (chgEl) chgEl.value = totalChgAmt ? totalChgAmt.toLocaleString("ko-KR") : "0";
+        const manualDescStr = items.map(it => (it && it.desc ? String(it.desc).trim() : "")).filter(Boolean).join(", ");
+        const totalDescStr = [manualDescStr, coSyncedDesc].filter(Boolean).join(" / ");
+        if (descEl) descEl.value = totalDescStr;
       }
 
       window.renderCollectionExtraItemsTable = function() {
@@ -12152,16 +12568,26 @@ end $$;`;
         });
 
         const rawExtraItems = Array.isArray(rData.extraItems) ? JSON.parse(JSON.stringify(rData.extraItems)) : [];
+        const coSyncedAmt = Number(rData._coSyncedAmount) || 0;
+        const coSyncedDesc = String(rData._coSyncedDesc || "").trim();
         const legacyChangeAmt = (rData.changeAmount !== undefined && rData.changeAmount !== null && rData.changeAmount !== "")
           ? (Number(rData.changeAmount) || 0)
           : (parseExtraAmountFromNote(rData.note) || 0);
         const legacyChangeDesc = String(rData.changeDesc || "").trim();
-        if (rawExtraItems.length === 0 && legacyChangeAmt !== 0) {
+        const manualLegacyAmt = (rData._coBaseChangeAmount !== undefined && rData._coBaseChangeAmount !== null)
+          ? (Number(rData._coBaseChangeAmount) || 0)
+          : (legacyChangeAmt - coSyncedAmt);
+        const manualLegacyDesc = (rData._coBaseChangeDesc !== undefined && rData._coBaseChangeDesc !== null)
+          ? String(rData._coBaseChangeDesc || "").trim()
+          : (coSyncedDesc && legacyChangeDesc.endsWith(coSyncedDesc)
+              ? legacyChangeDesc.slice(0, legacyChangeDesc.length - coSyncedDesc.length).replace(/[\s/,]+$/, "").trim()
+              : legacyChangeDesc);
+        if (rawExtraItems.length === 0 && manualLegacyAmt !== 0) {
           rawExtraItems.push({
-            desc: legacyChangeDesc,
+            desc: manualLegacyDesc,
             stage: "잔금과 함께",
             dueDate: "",
-            amount: legacyChangeAmt,
+            amount: manualLegacyAmt,
             method: "계좌이체",
             proof: "전자세금계산서",
             paid: false
@@ -12180,8 +12606,14 @@ end $$;`;
             midPayment3: Number(rData.midPayment3) || 0,
             finalPayment: Number(rData.finalPayment) || 0
           },
-          extraItems: rawExtraItems
+          extraItems: rawExtraItems,
+          _coSyncedAmount: coSyncedAmt,
+          _coSyncedDesc: coSyncedDesc
         };
+        const initManualChgAmt = rawExtraItems.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+        const initTotalChgAmt = initManualChgAmt + coSyncedAmt;
+        const initManualChgDesc = rawExtraItems.map(it => (it && it.desc ? String(it.desc).trim() : "")).filter(Boolean).join(", ");
+        const initTotalChgDesc = [initManualChgDesc, coSyncedDesc].filter(Boolean).join(" / ");
         const isIncl = window._colModalState.vatMode === "incl";
 
         bodyEl.innerHTML = `
@@ -12273,13 +12705,13 @@ end $$;`;
               <div style="display:flex;flex-direction:column;gap:8px;justify-content:space-between;">
                 <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px;">
                   <div>
-                    <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;color:#475569;">추가공사 (증감액) <span style="font-weight:500;color:#64748b;">· 하단 자동합산</span></label>
-                    <input type="text" inputmode="numeric" id="colChangeAmount" value="${rawExtraItems.length > 0 ? (rawExtraItems.reduce((s, it) => s + (Number(it.amount) || 0), 0)).toLocaleString('ko-KR') : '0'}" placeholder="0" readonly title="하단 추가비 내역에서 자동 합산됩니다."
+                    <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;color:#475569;">추가공사 (증감액) <span style="font-weight:500;color:#64748b;">· ${coSyncedAmt !== 0 ? "승인 추가공사 포함" : "하단 자동합산"}</span></label>
+                    <input type="text" inputmode="numeric" id="colChangeAmount" value="${initTotalChgAmt ? initTotalChgAmt.toLocaleString('ko-KR') : '0'}" placeholder="0" readonly title="하단 추가비 내역 및 승인 추가공사가 자동 합산됩니다."
                       style="width:100%;height:32px;padding:0 8px;border-radius:6px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;text-align:right;background:#f1f5f9;color:#475569;cursor:not-allowed;" />
                   </div>
                   <div>
                     <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;color:#475569;">증감 사유 <span style="font-weight:500;color:#64748b;">· 하단 자동동기화</span></label>
-                    <input type="text" id="colChangeDesc" value="${escHtml(rawExtraItems.map(it => (it && it.desc ? String(it.desc).trim() : "")).filter(Boolean).join(", "))}" placeholder="하단 추가비 추가 시 자동 반영" readonly title="하단 추가비 내역에서 자동 동기화됩니다."
+                    <input type="text" id="colChangeDesc" value="${escHtml(initTotalChgDesc)}" placeholder="하단 추가비 추가 시 자동 반영" readonly title="하단 추가비 내역 및 승인 추가공사가 자동 동기화됩니다."
                       style="width:100%;height:32px;padding:0 8px;border-radius:6px;border:1px solid #cbd5e1;font-size:12px;background:#f1f5f9;color:#475569;cursor:not-allowed;" />
                   </div>
                 </div>
@@ -12508,6 +12940,8 @@ end $$;`;
         const computedUncollected = computedTotal - computedCollected;
         const normalizedStatus = (computedTotal <= 0 && computedCollected <= 0 && status === "완료") ? "진행중" : status;
 
+        const coSyncedAmt = Number(colState._coSyncedAmount) || 0;
+        const coSyncedDesc = String(colState._coSyncedDesc || "").trim();
         const payload = {
           id: id || "",
           siteName: siteName,
@@ -12535,6 +12969,12 @@ end $$;`;
           stageMeta: normalizedStageMeta,
           extraItems: extraItemsList
         };
+        if (coSyncedAmt !== 0 || coSyncedDesc) {
+          payload._coSyncedAmount = coSyncedAmt;
+          payload._coSyncedDesc = coSyncedDesc;
+          payload._coBaseChangeAmount = changeAmount - coSyncedAmt;
+          payload._coBaseChangeDesc = extraItemsList.map(it => (it && it.desc ? String(it.desc).trim() : "")).filter(Boolean).join(", ");
+        }
 
         const btn = document.getElementById("btnSaveCollectionRow");
         if (btn) {
@@ -12575,6 +13015,9 @@ end $$;`;
             }
 
             if (ds.saveFinanceCache) ds.saveFinanceCache(state.financeDbData);
+            if (!id && typeof window.syncChangeOrdersToFinanceCollection === "function") {
+              window.syncChangeOrdersToFinanceCollection(siteName, { silent: true });
+            }
 
             window.closeCollectionModal();
             showToast("✅ 수금 정보가 성공적으로 저장되었습니다.");
@@ -20153,6 +20596,7 @@ end $$;`;
                 </div>
 
                 ${renderSiteMaterialOrdersSectionHtml(s, true)}
+                ${renderSiteChangeOrdersSectionHtml(s, true)}
 
                 <!-- 모바일 현장 공정 요약 및 필터·검색 영역 -->
                 <div class="m-site-summary-panel" style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:9px 10px;margin-bottom:10px;">
@@ -21724,6 +22168,9 @@ end $$;`;
         }
         if (id === "materialOrderModal") {
           state._materialOrderCtx = null;
+        }
+        if (id === "changeOrderModal") {
+          state._changeOrderCtx = null;
         }
         const openModals = document.querySelectorAll(".ws-modal-backdrop.open");
         if (!openModals || openModals.length === 0) {
@@ -26669,11 +27116,12 @@ end $$;`;
         return Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-6);
       }
 
-      function getClientShareConfig(siteName) {
+      function getClientShareConfig(siteName, dashDataOpt) {
         if (!siteName) return null;
-        const infoMap = (state.dashData && state.dashData.siteInfoMap) || {};
-        const directMap = infoMap[siteName] || getSiteInfo(siteName) || null;
-        const legacyMap = (state.dashData && state.dashData.siteInfos) || {};
+        const dash = dashDataOpt || (state && state.dashData) || {};
+        const infoMap = dash.siteInfoMap || {};
+        const directMap = infoMap[siteName] || (!dashDataOpt ? getSiteInfo(siteName) : null) || null;
+        const legacyMap = dash.siteInfos || {};
         const directLegacy = legacyMap[siteName] || null;
         const csMap = directMap && directMap.clientShare ? directMap.clientShare : null;
         const csLegacy = directLegacy && directLegacy.clientShare ? directLegacy.clientShare : null;
@@ -26768,9 +27216,11 @@ end $$;`;
         };
       }
 
-      function buildClientSharePayload(siteName, cfg) {
-        const site = getAllSites().find((s) => s && s.siteName === siteName && (s.scope || "site") !== "newSite") || getAllSites().find((s) => s && s.siteName === siteName);
-        const shareCfg = cfg || getClientShareConfig(siteName) || {};
+      function buildClientSharePayload(siteName, cfg, dashDataOpt) {
+        const dashSource = dashDataOpt || (state && state.dashData) || {};
+        const sitePool = (dashDataOpt && Array.isArray(dashDataOpt.sites)) ? dashDataOpt.sites : getAllSites();
+        const site = sitePool.find((s) => s && s.siteName === siteName && (s.scope || "site") !== "newSite") || sitePool.find((s) => s && s.siteName === siteName);
+        const shareCfg = cfg || getClientShareConfig(siteName, dashDataOpt) || {};
         const tasksRaw = (site && Array.isArray(site.tasks)) ? site.tasks : [];
         const metrics = site ? getSiteDateMetrics(site) : { earliest: "", latest: "" };
         const periodText = metrics.earliest ? (metrics.latest && metrics.latest !== metrics.earliest ? `${metrics.earliest} ~ ${metrics.latest}` : metrics.earliest) : "";
@@ -26794,66 +27244,92 @@ end $$;`;
         const progressRate = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : (site ? (site.progressRate || 0) : 0);
 
         let payment = null;
+        let shareClientName = "";
         const showPayment = shareCfg.showPayment !== false;
-        if (showPayment && state.financeDbData && Array.isArray(state.financeDbData.collection)) {
+        if (state.financeDbData && Array.isArray(state.financeDbData.collection)) {
           const normName = (n) => String(n || "").replace(/^\[(단건|AS)\]\s*/i, "").replace(/\s+/g, "").toLowerCase();
           const targetNorm = normName(siteName);
           const colList = state.financeDbData.collection;
           const colRow = colList.find((c) => c && c.siteName === siteName)
             || colList.find((c) => c && c.siteName && normName(c.siteName) === targetNorm);
           if (colRow) {
-            const finShare = extractCollectionExtraForShare(colRow);
-            const stages = [];
-            const sMeta = (colRow.stageMeta && typeof colRow.stageMeta === "object") ? colRow.stageMeta : {};
-            const stageKeysAll = ["downPayment", "startPayment", "midPayment1", "midPayment2", "midPayment3", "finalPayment"];
-            const hasExplicitStagePaid = stageKeysAll.some((k) => sMeta[k] && sMeta[k].paid !== undefined && sMeta[k].paid !== null);
-            const hasZeroCollected = colRow.collectedAmount !== undefined && colRow.collectedAmount !== null && colRow.collectedAmount !== "" && !isNaN(Number(colRow.collectedAmount)) && Number(colRow.collectedAmount) === 0;
-            let hasUnpaidScheduled = false;
-            (Array.isArray(COL_STAGE_DEFS) ? COL_STAGE_DEFS : []).forEach((st) => {
-              const amount = Number(colRow[st.key]) || 0;
-              const meta = sMeta[st.key] || {};
-              const dueYmd = normalizeDateYmd(meta.dueDate || meta.date || "");
-              const paidYmd = normalizeDateYmd(meta.paidDate || "");
-              const isPaid = (meta.paid !== undefined && meta.paid !== null)
-                ? Boolean(meta.paid)
-                : ((hasExplicitStagePaid || hasZeroCollected) ? false : amount > 0);
-              if (isPaid && amount > 0) {
-                stages.push({ label: st.label, amount, paid: true, date: paidYmd || dueYmd || "" });
-              } else if (amount > 0 && finShare.uncollected > 0) {
-                hasUnpaidScheduled = true;
-                stages.push({ label: st.label, amount, paid: false, date: dueYmd });
-              } else if (dueYmd && finShare.uncollected > 0) {
-                const contractBase = finShare.contractAmount || finShare.total || 0;
-                const schedAmt = (Number(meta.pct) || 0) > 0 && contractBase > 0
-                  ? Math.round((contractBase * Number(meta.pct)) / 100)
-                  : (st.key === "finalPayment" ? finShare.uncollected : 0);
-                if (schedAmt > 0) {
+            shareClientName = String(colRow.clientName || "").trim();
+            if (showPayment) {
+              const finShare = extractCollectionExtraForShare(colRow);
+              const stages = [];
+              const sMeta = (colRow.stageMeta && typeof colRow.stageMeta === "object") ? colRow.stageMeta : {};
+              const stageKeysAll = ["downPayment", "startPayment", "midPayment1", "midPayment2", "midPayment3", "finalPayment"];
+              const hasExplicitStagePaid = stageKeysAll.some((k) => sMeta[k] && sMeta[k].paid !== undefined && sMeta[k].paid !== null);
+              const hasZeroCollected = colRow.collectedAmount !== undefined && colRow.collectedAmount !== null && colRow.collectedAmount !== "" && !isNaN(Number(colRow.collectedAmount)) && Number(colRow.collectedAmount) === 0;
+              let hasUnpaidScheduled = false;
+              (Array.isArray(COL_STAGE_DEFS) ? COL_STAGE_DEFS : []).forEach((st) => {
+                const amount = Number(colRow[st.key]) || 0;
+                const meta = sMeta[st.key] || {};
+                const dueYmd = normalizeDateYmd(meta.dueDate || meta.date || "");
+                const paidYmd = normalizeDateYmd(meta.paidDate || "");
+                const isPaid = (meta.paid !== undefined && meta.paid !== null)
+                  ? Boolean(meta.paid)
+                  : ((hasExplicitStagePaid || hasZeroCollected) ? false : amount > 0);
+                if (isPaid && amount > 0) {
+                  stages.push({ label: st.label, amount, paid: true, date: paidYmd || dueYmd || "" });
+                } else if (amount > 0 && finShare.uncollected > 0) {
                   hasUnpaidScheduled = true;
-                  stages.push({ label: st.label, amount: schedAmt, paid: false, date: dueYmd });
+                  stages.push({ label: st.label, amount, paid: false, date: dueYmd });
+                } else if (dueYmd && finShare.uncollected > 0) {
+                  const contractBase = finShare.contractAmount || finShare.total || 0;
+                  const schedAmt = (Number(meta.pct) || 0) > 0 && contractBase > 0
+                    ? Math.round((contractBase * Number(meta.pct)) / 100)
+                    : (st.key === "finalPayment" ? finShare.uncollected : 0);
+                  if (schedAmt > 0) {
+                    hasUnpaidScheduled = true;
+                    stages.push({ label: st.label, amount: schedAmt, paid: false, date: dueYmd });
+                  }
                 }
+              });
+              if (finShare.uncollected > 0 && !hasUnpaidScheduled) {
+                const fallbackDue = normalizeDateYmd(colRow.nextDueDate || "") || (metrics.latest || "");
+                stages.push({ label: "남은 잔금", amount: finShare.uncollected, paid: false, date: fallbackDue });
               }
-            });
-            if (finShare.uncollected > 0 && !hasUnpaidScheduled) {
-              const fallbackDue = normalizeDateYmd(colRow.nextDueDate || "") || (metrics.latest || "");
-              stages.push({ label: "남은 잔금", amount: finShare.uncollected, paid: false, date: fallbackDue });
+              payment = {
+                total: finShare.total,
+                contractAmount: finShare.contractAmount,
+                extraAmount: finShare.extraAmount,
+                extraReason: finShare.extraReason,
+                collected: finShare.collected,
+                uncollected: finShare.uncollected,
+                stages
+              };
             }
-            payment = {
-              total: finShare.total,
-              contractAmount: finShare.contractAmount,
-              extraAmount: finShare.extraAmount,
-              extraReason: finShare.extraReason,
-              collected: finShare.collected,
-              uncollected: finShare.uncollected,
-              stages
-            };
           }
         }
 
-        const info = getSiteInfo(siteName) || {};
+        const coState = (typeof getSiteChangeOrderState === "function")
+          ? getSiteChangeOrderState(siteName, dashSource)
+          : { orders: [] };
+        const clientChangeOrders = (coState.orders || [])
+          .filter((o) => o && (o.status === "pending" || o.status === "approved"))
+          .map((o) => ({
+            id: o.id,
+            title: o.title,
+            reason: o.reason || "",
+            amount: Math.round(Number(o.amount) || 0),
+            dateStr: o.dateStr || "",
+            status: o.status,
+            approvedAt: o.approvedAt || "",
+            approvedBy: o.approvedBy || "",
+            approvedChannel: o.approvedChannel || "",
+            updatedAtMs: Number(o.updatedAtMs) || 0
+          }));
+
+        const info = (dashDataOpt && dashDataOpt.siteInfoMap && dashDataOpt.siteInfoMap[siteName])
+          ? dashDataOpt.siteInfoMap[siteName]
+          : (getSiteInfo(siteName) || {});
         const { contacts, managerText, phone: managerPhone } = getClientShareManagerContact(siteName);
         return {
+          token: String(shareCfg.token || ""),
           enabled: shareCfg.enabled !== false,
           siteName: String(siteName || ""),
+          clientName: shareClientName,
           address: String(info.address || ""),
           manager: managerText,
           managerPhone: String(managerPhone || ""),
@@ -26862,6 +27338,7 @@ end $$;`;
           noticeText: String(shareCfg.noticeText !== undefined ? shareCfg.noticeText : buildDefaultClientShareNotice(siteName)),
           showPayment,
           payment,
+          changeOrders: clientChangeOrders,
           progressRate,
           totalTasksCount,
           completedTasksCount,
@@ -26870,9 +27347,9 @@ end $$;`;
         };
       }
 
-      window.syncActiveClientShareForSite = function (siteName) {
+      window.syncActiveClientShareForSite = function (siteName, dashDataOpt) {
         if (!siteName || !window.WSSupabaseV3 || typeof window.WSSupabaseV3.persistSnapshot !== "function") return;
-        const cs = getClientShareConfig(siteName);
+        const cs = getClientShareConfig(siteName, dashDataOpt);
         if (!cs || !cs.enabled || !cs.token) return;
         const needFinanceSync = cs.showPayment !== false
           && !state.financeLoaded
@@ -26880,12 +27357,12 @@ end $$;`;
           && window.WSDataService && typeof window.WSDataService.getFinanceDbData === "function";
         if (needFinanceSync) {
           ensureClientShareFinanceLoaded().then(() => {
-            const payload = buildClientSharePayload(siteName, cs);
+            const payload = buildClientSharePayload(siteName, cs, dashDataOpt);
             return window.WSSupabaseV3.persistSnapshot("client_share::" + cs.token, payload);
           }).catch(() => {});
           return;
         }
-        const payload = buildClientSharePayload(siteName, cs);
+        const payload = buildClientSharePayload(siteName, cs, dashDataOpt);
         Promise.resolve(window.WSSupabaseV3.persistSnapshot("client_share::" + cs.token, payload)).catch(() => {});
       };
 
@@ -28462,6 +28939,586 @@ end $$;`;
         markAllDirty();
         renderActiveViews();
         showToast(`🗑️ [${cleanName}] '${removed.itemName}' 자재가 삭제되었습니다.`);
+      };
+
+      // ================= 모달 5.7: 추가·변경 공사(Change Order) 모달 · CRUD · 수금현황 자동 연동 =================
+      function ensureWritableSiteChangeOrderEntry(siteName) {
+        if (!state.dashData || typeof state.dashData !== "object") {
+          state.dashData = { kpi: {}, scopeCounts: {}, sites: [], siteInfoMap: {}, holidays: {} };
+        }
+        if (!state.dashData.siteInfoMap || typeof state.dashData.siteInfoMap !== "object") {
+          state.dashData.siteInfoMap = {};
+        }
+        const rawClean = String(siteName || "").trim();
+        const cleanName = resolveSiteInfoMapEntryKey(rawClean, state.dashData.siteInfoMap) || rawClean;
+        const legacyMap = (state.dashData.siteInfos && typeof state.dashData.siteInfos === "object") ? state.dashData.siteInfos : null;
+        const legacyKey = legacyMap ? resolveSiteInfoMapEntryKey(rawClean, legacyMap) : "";
+        const legacyEntry = (legacyMap && legacyKey && legacyMap[legacyKey]) ? legacyMap[legacyKey] : null;
+
+        if (!state.dashData.siteInfoMap[cleanName] || typeof state.dashData.siteInfoMap[cleanName] !== "object") {
+          state.dashData.siteInfoMap[cleanName] = Object.assign({
+            address: "",
+            doorPassword: "",
+            officePhone: "",
+            memo: "",
+            driveUrl: "",
+            consentDone: false,
+            elevatorCoverDone: false,
+            officeNoticeDone: false
+          }, legacyEntry ? JSON.parse(JSON.stringify(legacyEntry)) : {});
+        }
+        const entry = state.dashData.siteInfoMap[cleanName];
+        const coState = getSiteChangeOrderState(cleanName, state.dashData);
+        entry.changeOrders = coState.orders.map((o) => Object.assign({}, o));
+        entry.deletedChangeOrderIds = Object.assign({}, coState.deletedIds);
+        return { cleanName, entry };
+      }
+
+      function syncSiteChangeOrderEntryToSiteInfos(cleanName, entry) {
+        if (!state.dashData || !state.dashData.siteInfos || typeof state.dashData.siteInfos !== "object") return;
+        const legKey = resolveSiteInfoMapEntryKey(cleanName, state.dashData.siteInfos) || cleanName;
+        const prevLeg = (state.dashData.siteInfos[legKey] && typeof state.dashData.siteInfos[legKey] === "object")
+          ? state.dashData.siteInfos[legKey]
+          : {};
+        state.dashData.siteInfos[legKey] = Object.assign({}, prevLeg, {
+          changeOrders: Array.isArray(entry.changeOrders) ? entry.changeOrders.map((o) => Object.assign({}, o)) : [],
+          deletedChangeOrderIds: entry.deletedChangeOrderIds ? Object.assign({}, entry.deletedChangeOrderIds) : {},
+          updatedAtMs: entry.updatedAtMs || Date.now()
+        });
+      }
+
+      function stripSyncedChangeOrderSummaryFromDesc(rawDesc, prevSyncedDesc) {
+        let s = String(rawDesc || "").trim();
+        if (!s) return "";
+        const prev = String(prevSyncedDesc || "").trim();
+        if (prev && s.includes(prev)) {
+          s = s.replace(prev, "").replace(/^[\s/,]+|[\s/,]+$/g, "").trim();
+        }
+        s = s.replace(/(?:^|\s*\/\s*|\s*,\s*)\[추가공사\]\s*[^/\n]*$/g, "").trim();
+        s = s.replace(/^\[추가공사\]\s*.*$/g, "").trim();
+        return s.replace(/^[\s/,]+|[\s/,]+$/g, "").trim();
+      }
+
+      window.syncChangeOrdersToFinanceCollection = function (siteName, opts) {
+        opts = opts || {};
+        const cleanName = String(siteName || "").trim();
+        if (!cleanName) return { updated: false, reason: "empty_site" };
+        const finDb = (opts.financeData && Array.isArray(opts.financeData.collection))
+          ? opts.financeData
+          : (state.financeDbData && Array.isArray(state.financeDbData.collection) ? state.financeDbData : null);
+        if (!finDb || !Array.isArray(finDb.collection) || (!state.financeLoaded && finDb.collection.length === 0)) {
+          if (!opts._afterFinanceLoad && !state.financeLoaded && (typeof canViewFinance !== "function" || canViewFinance()) && typeof ensureClientShareFinanceLoaded === "function") {
+            ensureClientShareFinanceLoaded().then((loadedFin) => {
+              if (loadedFin && Array.isArray(loadedFin.collection) && loadedFin.collection.length > 0) {
+                const res = window.syncChangeOrdersToFinanceCollection(cleanName, Object.assign({}, opts, { _afterFinanceLoad: true }));
+                if (res && res.updated) {
+                  if (typeof markAllDirty === "function") markAllDirty();
+                  if (typeof renderActiveViews === "function") renderActiveViews();
+                }
+              }
+            }).catch(() => {});
+          }
+          if (!finDb || !Array.isArray(finDb.collection)) {
+            return { updated: false, reason: "no_finance_data" };
+          }
+        }
+        const targetKey = normalizeCollectionSiteDupKey(cleanName);
+        if (!targetKey) return { updated: false, reason: "empty_key" };
+        const rowIdx = finDb.collection.findIndex((r) =>
+          r && !r._optimisticPending && !String(r.id || "").startsWith("temp_col_") && normalizeCollectionSiteDupKey(r.siteName) === targetKey
+        );
+        if (rowIdx < 0) {
+          return { updated: false, reason: "no_matching_collection_row" };
+        }
+
+        const row = finDb.collection[rowIdx];
+        const dashSource = opts.dashData || state.dashData;
+        const coState = getSiteChangeOrderState(cleanName, dashSource);
+        const approvedOrders = (coState.orders || []).filter((o) => o && normalizeChangeOrderStatus(o.status) === "approved");
+        const approvedSum = approvedOrders.reduce((sum, o) => sum + (Math.round(Number(o.amount) || 0)), 0);
+        const coDesc = buildChangeOrdersSummaryDesc(approvedOrders);
+
+        const prevSyncedAmt = Number(row._coSyncedAmount) || 0;
+        const prevSyncedDesc = String(row._coSyncedDesc || "");
+        if (row._coBaseChangeAmount === undefined || row._coBaseChangeAmount === null || isNaN(Number(row._coBaseChangeAmount))) {
+          row._coBaseChangeAmount = (Number(row.changeAmount) || 0) - prevSyncedAmt;
+        }
+        if (row._coBaseChangeDesc === undefined || row._coBaseChangeDesc === null) {
+          row._coBaseChangeDesc = stripSyncedChangeOrderSummaryFromDesc(row.changeDesc, prevSyncedDesc);
+        }
+
+        const baseAmount = Number(row._coBaseChangeAmount) || 0;
+        const baseDesc = String(row._coBaseChangeDesc || "").trim();
+        const nextChangeAmt = baseAmount + approvedSum;
+        const nextChangeDesc = [baseDesc, coDesc].filter(Boolean).join(" / ");
+        const contractAmt = Number(row.contractAmount) || 0;
+        const nextTotalAmt = contractAmt + nextChangeAmt;
+
+        const finSnapshot = typeof getCollectionRowFinancials === "function"
+          ? getCollectionRowFinancials(Object.assign({}, row, { changeAmount: nextChangeAmt, totalAmount: nextTotalAmt }))
+          : { collected: Number(row.collectedAmount) || 0 };
+        const collected = Number(finSnapshot.collected) || 0;
+        const nextUncolAmt = nextTotalAmt - collected;
+
+        const rawStatus = String(row.status || "진행중").trim() || "진행중";
+        let nextStatus = rawStatus;
+        if (rawStatus !== "마감중") {
+          if (nextTotalAmt <= 0 && collected <= 0) {
+            nextStatus = "진행중";
+          } else if (nextTotalAmt > 0 && nextUncolAmt <= 0) {
+            nextStatus = "완료";
+          } else {
+            nextStatus = "진행중";
+          }
+        }
+
+        const nextNote = (typeof buildCollectionNoteWithExtra === "function" && window.FINANCE_EXT_FLAGS && window.FINANCE_EXT_FLAGS.extraContractAmount)
+          ? buildCollectionNoteWithExtra(row.note, nextChangeAmt)
+          : row.note;
+
+        const changed = (
+          Number(row.changeAmount || 0) !== nextChangeAmt ||
+          String(row.changeDesc || "") !== nextChangeDesc ||
+          Number(row.totalAmount || 0) !== nextTotalAmt ||
+          Number(row.uncollectedAmount || 0) !== nextUncolAmt ||
+          String(row.status || "") !== nextStatus ||
+          Number(row._coSyncedAmount || 0) !== approvedSum ||
+          String(row._coSyncedDesc || "") !== coDesc ||
+          String(row.note || "") !== String(nextNote || "")
+        );
+
+        if (!changed) {
+          return { updated: false, reason: "no_change", row, approvedSum };
+        }
+
+        const prevTs = Math.max(Date.parse(row.updatedAt || 0) || 0, Number(row.updatedAtMs) || 0);
+        const nowMs = Math.max(Date.now(), prevTs + 1);
+        const nowIso = new Date(nowMs).toISOString();
+
+        const updatedRow = Object.assign({}, row, {
+          _coBaseChangeAmount: baseAmount,
+          _coBaseChangeDesc: baseDesc,
+          _coSyncedAmount: approvedSum,
+          _coSyncedDesc: coDesc,
+          changeAmount: nextChangeAmt,
+          changeDesc: nextChangeDesc,
+          totalAmount: nextTotalAmt,
+          collectedAmount: collected,
+          uncollectedAmount: nextUncolAmt,
+          status: nextStatus,
+          note: nextNote,
+          updatedAt: nowIso,
+          updatedAtMs: nowMs
+        });
+        finDb.collection[rowIdx] = updatedRow;
+        finDb.updatedAt = nowIso;
+        if (state.financeDbData && state.financeDbData !== finDb && Array.isArray(state.financeDbData.collection)) {
+          const sIdx = state.financeDbData.collection.findIndex((r) => r && r.id === updatedRow.id);
+          if (sIdx >= 0) state.financeDbData.collection[sIdx] = updatedRow;
+          state.financeDbData.updatedAt = nowIso;
+        }
+        if (state.dirtyPcTabs) state.dirtyPcTabs.finance = true;
+        if (state.dirtyMobileTabs) state.dirtyMobileTabs.finance = true;
+
+        if (window.WSDataService && typeof window.WSDataService.saveFinanceCache === "function") {
+          window.WSDataService.saveFinanceCache(finDb);
+        }
+        if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.syncCollectionRowToStores === "function") {
+          window.WSSupabaseV3.syncCollectionRowToStores(updatedRow, finDb, { skipShareSync: Boolean(opts.skipShareSync) });
+        } else if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.persistSnapshot === "function") {
+          Promise.resolve(window.WSSupabaseV3.persistSnapshot("finance_db", finDb, { skipShareSync: Boolean(opts.skipShareSync) })).catch(() => {});
+        }
+        return { updated: true, row: updatedRow, approvedSum, changeAmount: nextChangeAmt, totalAmount: nextTotalAmt, uncollectedAmount: nextUncolAmt };
+      };
+
+      function persistChangeOrderChange(cleanName, auditAction, auditTarget, diffInput, snapshotObj) {
+        if (window.WSDataService && typeof window.WSDataService.saveDashboardCache === "function") {
+          window.WSDataService.saveDashboardCache(state.dashData);
+        }
+        if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.markLocalDashMutation === "function") {
+          window.WSSupabaseV3.markLocalDashMutation({ siteName: cleanName, isInfo: true });
+        }
+        if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.saveChangeOrdersSync === "function") {
+          window.WSSupabaseV3.saveChangeOrdersSync(cleanName, state.dashData);
+        } else {
+          if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.persistSnapshot === "function") {
+            Promise.resolve(window.WSSupabaseV3.persistSnapshot("dashboard_main", state.dashData))
+              .then(() => {
+                if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.syncNormalizedForSite === "function") {
+                  return window.WSSupabaseV3.syncNormalizedForSite(cleanName, state.dashData);
+                }
+              })
+              .catch(() => {});
+          }
+          if (typeof window.syncActiveClientShareForSite === "function") {
+            window.syncActiveClientShareForSite(cleanName);
+          }
+        }
+        if (typeof window.recordAuditLog === "function") {
+          window.recordAuditLog("추가공사", auditAction, auditTarget, diffInput, snapshotObj);
+        }
+      }
+
+      window.toggleChangeOrderSection = function (siteKey) {
+        const key = String(siteKey || "").trim();
+        if (!key) return;
+        if (!state.changeOrderSectionCollapsed || typeof state.changeOrderSectionCollapsed !== "object") {
+          state.changeOrderSectionCollapsed = {};
+        }
+        state.changeOrderSectionCollapsed[key] = !Boolean(state.changeOrderSectionCollapsed[key]);
+        state.dirtyPcTabs.sites = true;
+        state.dirtyMobileTabs.sites = true;
+        renderActiveViews();
+      };
+
+      window.selectChangeOrderPreset = function (presetName) {
+        const val = String(presetName || "");
+        const inp = document.getElementById("coTitle");
+        if (inp) inp.value = val;
+        const signEl = document.getElementById("coSign");
+        if (signEl && val.includes("차감")) {
+          signEl.value = "minus";
+        }
+        window.syncChangeOrderPresetChipHighlight(val);
+      };
+
+      window.syncChangeOrderPresetChipHighlight = function (val) {
+        const clean = String(val || "").trim();
+        const bodyEl = document.getElementById("changeOrderModalBody");
+        if (bodyEl && typeof bodyEl.querySelectorAll === "function") {
+          bodyEl.querySelectorAll(".ws-co-preset-chip").forEach((btn) => {
+            const p = btn.getAttribute("data-preset") || btn.textContent || "";
+            if (btn.classList) btn.classList.toggle("active", p === clean);
+          });
+        }
+      };
+
+      window.closeChangeOrderModal = function () {
+        closeModal("changeOrderModal");
+      };
+
+      window.openChangeOrderModal = function (siteName, coId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const cleanSiteName = String(siteName || "").trim();
+        if (!cleanSiteName) return;
+        const coState = getSiteChangeOrderState(cleanSiteName);
+        const existing = coId ? coState.orders.find((o) => o && o.id === coId) : null;
+        state._changeOrderCtx = {
+          siteName: coState.siteName || cleanSiteName,
+          coId: existing ? existing.id : null,
+          isEdit: Boolean(existing)
+        };
+        const d = existing || {
+          id: "",
+          title: "",
+          reason: "",
+          amount: 0,
+          dateStr: typeof getTodayYmd === "function" ? getTodayYmd() : "",
+          memo: "",
+          status: "pending"
+        };
+        const isMinus = Number(d.amount) < 0;
+        const absAmt = Math.abs(Math.round(Number(d.amount) || 0));
+        const presetHtml = CHANGE_ORDER_PRESETS.map((p) => {
+          const isAct = String(d.title || "").trim() === p;
+          return `<button type="button" class="ws-co-preset-chip ${isAct ? "active" : ""}" data-preset="${escHtml(p)}" onclick="selectChangeOrderPreset('${escJs(p)}')">${escHtml(p)}</button>`;
+        }).join("");
+
+        const titleEl = document.getElementById("changeOrderModalTitle");
+        const bodyEl = document.getElementById("changeOrderModalBody");
+        const footEl = document.getElementById("changeOrderModalFooter");
+        if (!titleEl || !bodyEl || !footEl) return;
+
+        titleEl.textContent = `📝 [${cleanSiteName}] ${existing ? "추가·변경 공사 수정" : "추가·변경 공사 등록"}`;
+        bodyEl.innerHTML = `
+          <div class="fg" style="margin:0;">
+            <label>빠른 선택</label>
+            <div class="ws-mat-preset-row">${presetHtml}</div>
+          </div>
+          <div class="fg" style="margin:0;">
+            <label>항목명 <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="coTitle" class="ws-input" value="${escHtml(d.title || "")}" placeholder="예: 콘센트·전기 증설, 간접조명 추가 등" oninput="syncChangeOrderPresetChipHighlight(this.value)">
+          </div>
+          <div class="form-grid-2">
+            <div class="fg" style="margin:0;">
+              <label>구분</label>
+              <select id="coSign" class="ws-select">
+                <option value="plus" ${!isMinus ? "selected" : ""}>추가 (+)</option>
+                <option value="minus" ${isMinus ? "selected" : ""}>차감 (-)</option>
+              </select>
+            </div>
+            <div class="fg" style="margin:0;">
+              <label>금액(원) <span style="color:#ef4444;">*</span></label>
+              <input type="text" inputmode="numeric" id="coAmount" class="ws-input" value="${absAmt > 0 ? absAmt.toLocaleString("ko-KR") : ""}" placeholder="예: 500,000" oninput="formatNumberInputWithCommas(this)">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="fg" style="margin:0;">
+              <label>발생일</label>
+              <input type="date" id="coDateStr" class="ws-input" value="${escHtml(normalizeYmdStr(d.dateStr) || (typeof getTodayYmd === "function" ? getTodayYmd() : ""))}">
+            </div>
+            <div class="fg" style="margin:0;">
+              <label>상태</label>
+              <select id="coStatus" class="ws-select">
+                <option value="pending" ${normalizeChangeOrderStatus(d.status) === "pending" ? "selected" : ""}>고객 확인 대기</option>
+                <option value="approved" ${normalizeChangeOrderStatus(d.status) === "approved" ? "selected" : ""}>승인완료</option>
+                <option value="rejected" ${normalizeChangeOrderStatus(d.status) === "rejected" ? "selected" : ""}>보류·취소</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg" style="margin:0;">
+            <label>사유 / 상세 <span style="font-weight:500;color:#64748b;">(고객 공유 페이지에도 표시됨)</span></label>
+            <textarea id="coReason" class="ws-textarea" rows="2" placeholder="고객 요청 사항, 변경 범위 및 산출 내역">${escHtml(d.reason || "")}</textarea>
+          </div>
+          <div class="fg" style="margin:0;">
+            <label>내부 메모 <span style="font-weight:500;color:#64748b;">(내부 전용 · 고객 미노출)</span></label>
+            <input type="text" id="coMemo" class="ws-input" value="${escHtml(d.memo || "")}" placeholder="원가·협력업체 확인 등 내부 참고 메모">
+          </div>
+          <div class="ws-co-notice-box">
+            💡 승인완료 상태의 추가·변경 공사 금액은 재무·원장 [수금현황]의 증감액·추가삭제내역에 자동 반영됩니다.
+          </div>
+        `;
+        footEl.innerHTML = `
+          ${existing ? `<button type="button" class="btn-act-danger" style="margin-right:auto;" onclick="confirmDeleteChangeOrder('${escJs(cleanSiteName)}', '${escJs(existing.id)}')">🗑️ 삭제</button>` : ""}
+          <button type="button" class="btn-act-white" onclick="closeChangeOrderModal()">취소</button>
+          <button type="button" class="btn-act-blue" style="background:#7c3aed;border-color:#6d28d9;" onclick="saveChangeOrderModal()">💾 저장</button>
+        `;
+        openModal("changeOrderModal");
+      };
+
+      window.saveChangeOrderModal = function () {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const ctx = state._changeOrderCtx;
+        if (!ctx || !ctx.siteName) return;
+
+        const titleEl = document.getElementById("coTitle");
+        const signEl = document.getElementById("coSign");
+        const amountEl = document.getElementById("coAmount");
+        const dateEl = document.getElementById("coDateStr");
+        const statusEl = document.getElementById("coStatus");
+        const reasonEl = document.getElementById("coReason");
+        const memoEl = document.getElementById("coMemo");
+
+        const title = String((titleEl && titleEl.value) || "").trim();
+        if (!title) {
+          showToast("⚠️ 항목명을 입력해 주세요.");
+          if (titleEl && typeof titleEl.focus === "function") titleEl.focus();
+          return;
+        }
+
+        const rawAmtStr = String((amountEl && amountEl.value) || "").replace(/,/g, "").trim();
+        const rawAmtNum = Number(rawAmtStr);
+        if (!rawAmtStr || isNaN(rawAmtNum) || Math.round(Math.abs(rawAmtNum)) <= 0) {
+          showToast("⚠️ 0원보다 큰 금액(원)을 입력해 주세요.");
+          if (amountEl && typeof amountEl.focus === "function") amountEl.focus();
+          return;
+        }
+
+        const signVal = String((signEl && signEl.value) || "plus");
+        const effectiveMinus = (signVal === "minus" || signVal === "-") || (signVal !== "plus" && rawAmtNum < 0);
+        const absInt = Math.round(Math.abs(rawAmtNum));
+        const amount = effectiveMinus ? -absInt : absInt;
+
+        const dateStr = normalizeYmdStr((dateEl && dateEl.value) || "") || (typeof getTodayYmd === "function" ? getTodayYmd() : "");
+        const status = normalizeChangeOrderStatus((statusEl && statusEl.value) || "pending");
+        const reason = String((reasonEl && reasonEl.value) || "").trim();
+        const memo = String((memoEl && memoEl.value) || "").trim();
+
+        const { cleanName, entry } = ensureWritableSiteChangeOrderEntry(ctx.siteName);
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+        const actor = (typeof getActualAuthUser === "function" ? getActualAuthUser() : "") || state.authUser || state.currentUser || state.user || "담당자";
+
+        let beforeItem = null;
+        let nextItem = null;
+        const isEdit = Boolean(ctx.isEdit && ctx.coId);
+        if (isEdit) {
+          const idx = entry.changeOrders.findIndex((o) => o && o.id === ctx.coId);
+          if (idx >= 0) {
+            beforeItem = Object.assign({}, entry.changeOrders[idx]);
+            const wasApproved = normalizeChangeOrderStatus(beforeItem.status) === "approved";
+            nextItem = {
+              id: beforeItem.id,
+              title,
+              reason,
+              amount,
+              dateStr,
+              memo,
+              status,
+              approvedAt: status === "approved" ? (wasApproved && beforeItem.approvedAt ? beforeItem.approvedAt : nowIso) : "",
+              approvedBy: status === "approved" ? (wasApproved && beforeItem.approvedBy ? beforeItem.approvedBy : actor) : "",
+              approvedChannel: status === "approved" ? (wasApproved && beforeItem.approvedChannel ? beforeItem.approvedChannel : "manager") : "",
+              createdAtMs: Number(beforeItem.createdAtMs) || nowMs,
+              updatedAtMs: nowMs
+            };
+            entry.changeOrders[idx] = nextItem;
+          }
+        }
+        if (!nextItem) {
+          const newId = "co_" + nowMs + "_" + Math.random().toString(36).slice(2, 7);
+          nextItem = {
+            id: newId,
+            title,
+            reason,
+            amount,
+            dateStr,
+            memo,
+            status,
+            approvedAt: status === "approved" ? nowIso : "",
+            approvedBy: status === "approved" ? actor : "",
+            approvedChannel: status === "approved" ? "manager" : "",
+            createdAtMs: nowMs,
+            updatedAtMs: nowMs
+          };
+          entry.changeOrders.push(nextItem);
+        }
+        if (entry.deletedChangeOrderIds && Object.prototype.hasOwnProperty.call(entry.deletedChangeOrderIds, nextItem.id)) {
+          delete entry.deletedChangeOrderIds[nextItem.id];
+        }
+        entry.updatedAtMs = nowMs;
+        syncSiteChangeOrderEntryToSiteInfos(cleanName, entry);
+
+        const siteMatches = getAllSites().filter((s) => s && s.siteName === cleanName);
+        if (!state.changeOrderSectionCollapsed || typeof state.changeOrderSectionCollapsed !== "object") {
+          state.changeOrderSectionCollapsed = {};
+        }
+        siteMatches.forEach((s) => { state.changeOrderSectionCollapsed[s.siteKey] = false; });
+
+        const specDefs = window.AUDIT_FIELD_SPECS && window.AUDIT_FIELD_SPECS.changeOrder;
+        const fallbackDesc = [formatChangeOrderSignedKrw(nextItem.amount), getChangeOrderStatusLabel(nextItem.status), nextItem.dateStr].filter(Boolean).join(" · ");
+        const diffInput = (typeof window.computeAuditDiff === "function" && specDefs)
+          ? window.computeAuditDiff(beforeItem, nextItem, specDefs, fallbackDesc)
+          : fallbackDesc;
+
+        window.syncChangeOrdersToFinanceCollection(cleanName, { skipShareSync: true });
+        persistChangeOrderChange(
+          cleanName,
+          beforeItem ? "수정" : "등록",
+          `[${cleanName}] ${nextItem.title}`,
+          diffInput
+        );
+
+        closeChangeOrderModal();
+        markAllDirty();
+        renderActiveViews();
+        showToast(`✅ [${cleanName}] '${nextItem.title}' 추가·변경 공사가 저장되었습니다.`);
+      };
+
+      window.toggleChangeOrderApproval = function (siteName, coId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const { cleanName, entry } = ensureWritableSiteChangeOrderEntry(siteName);
+        const idx = entry.changeOrders.findIndex((o) => o && o.id === coId);
+        if (idx < 0) return showToast("⚠️ 해당 추가·변경 공사 항목을 찾을 수 없습니다.");
+
+        const beforeItem = Object.assign({}, entry.changeOrders[idx]);
+        const prevStatus = normalizeChangeOrderStatus(beforeItem.status);
+        const nextStatus = prevStatus === "approved" ? "pending" : "approved";
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+        const actor = (typeof getActualAuthUser === "function" ? getActualAuthUser() : "") || state.authUser || state.currentUser || state.user || "담당자";
+
+        const nextItem = Object.assign({}, beforeItem, {
+          status: nextStatus,
+          approvedAt: nextStatus === "approved" ? nowIso : "",
+          approvedBy: nextStatus === "approved" ? actor : "",
+          approvedChannel: nextStatus === "approved" ? "manager" : "",
+          updatedAtMs: nowMs
+        });
+        entry.changeOrders[idx] = nextItem;
+        entry.updatedAtMs = nowMs;
+        syncSiteChangeOrderEntryToSiteInfos(cleanName, entry);
+
+        const prevLabel = getChangeOrderStatusLabel(prevStatus);
+        const nextLabel = getChangeOrderStatusLabel(nextStatus);
+        const statusSpec = [{ key: "statusLabel", label: "상태", getValue: (o) => (o ? getChangeOrderStatusLabel(o.status) : "") }];
+        const diffInput = (typeof window.computeAuditDiff === "function")
+          ? window.computeAuditDiff(beforeItem, nextItem, statusSpec, `${prevLabel} → ${nextLabel} (${formatChangeOrderSignedKrw(nextItem.amount)})`)
+          : `${prevLabel} → ${nextLabel}`;
+
+        window.syncChangeOrdersToFinanceCollection(cleanName, { skipShareSync: true });
+        persistChangeOrderChange(
+          cleanName,
+          nextStatus === "approved" ? "승인" : "대기 전환",
+          `[${cleanName}] ${nextItem.title}`,
+          diffInput
+        );
+
+        markAllDirty();
+        renderActiveViews();
+        showToast(`📝 [${nextItem.title}] ${prevLabel} → ${nextLabel}`);
+      };
+
+      window.confirmDeleteChangeOrder = function (siteName, coId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const coState = getSiteChangeOrderState(siteName);
+        const item = coState.orders.find((o) => o && o.id === coId);
+        if (!item) return;
+        state._pendingDeleteChangeOrderCtx = { siteName: coState.siteName || siteName, coId: item.id };
+        const tEl = document.getElementById("deleteConfirmTitle");
+        const bEl = document.getElementById("deleteConfirmBody");
+        const fEl = document.getElementById("deleteConfirmFooter");
+        if (!tEl || !bEl || !fEl) {
+          return window.deleteChangeOrder(siteName, coId);
+        }
+        tEl.textContent = "🗑️ 추가·변경 공사 삭제";
+        bEl.innerHTML = `<div style="font-size:13.5px;line-height:1.55;color:var(--text-sub);"><strong>[${escHtml(siteName)}] ${escHtml(item.title)}</strong> (${escHtml(formatChangeOrderSignedKrw(item.amount))}) 항목을 삭제할까요?<br><span style="font-size:12px;color:#64748b;">승인완료 상태였던 경우 수금현황 증감액에서도 즉시 차감됩니다.</span></div>`;
+        fEl.innerHTML = `
+          <button type="button" class="btn-act-white" onclick="closeModal('deleteConfirmModal')">취소</button>
+          <button type="button" class="btn-act-danger" onclick="deleteChangeOrder('${escJs(coState.siteName || siteName)}', '${escJs(item.id)}')">네, 삭제합니다</button>
+        `;
+        openModal("deleteConfirmModal");
+      };
+
+      window.deleteChangeOrder = function (siteName, coId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const { cleanName, entry } = ensureWritableSiteChangeOrderEntry(siteName);
+        const idx = entry.changeOrders.findIndex((o) => o && o.id === coId);
+        if (idx < 0) return;
+
+        const removed = entry.changeOrders.splice(idx, 1)[0];
+        const nowMs = Date.now();
+        if (!entry.deletedChangeOrderIds || typeof entry.deletedChangeOrderIds !== "object") {
+          entry.deletedChangeOrderIds = {};
+        }
+        entry.deletedChangeOrderIds[coId] = nowMs;
+        entry.updatedAtMs = nowMs;
+        syncSiteChangeOrderEntryToSiteInfos(cleanName, entry);
+
+        const specDefs = window.AUDIT_FIELD_SPECS && window.AUDIT_FIELD_SPECS.changeOrder;
+        const delSummary = (typeof window.computeAuditDiff === "function" && specDefs)
+          ? window.computeAuditDiff(null, removed, specDefs, `${formatChangeOrderSignedKrw(removed.amount)} · ${removed.dateStr || ""}`)
+          : `${formatChangeOrderSignedKrw(removed.amount)} 삭제`;
+
+        window.syncChangeOrdersToFinanceCollection(cleanName, { skipShareSync: true });
+        persistChangeOrderChange(
+          cleanName,
+          "삭제",
+          `[${cleanName}] ${removed.title}`,
+          delSummary
+        );
+
+        state._pendingDeleteChangeOrderCtx = null;
+        const delModalEl = document.getElementById("deleteConfirmModal");
+        if (delModalEl && delModalEl.classList && delModalEl.classList.contains("open")) {
+          closeModal("deleteConfirmModal", { skipHistoryBack: true });
+        }
+        const coModalEl = document.getElementById("changeOrderModal");
+        if (coModalEl && coModalEl.classList && coModalEl.classList.contains("open")) {
+          closeModal("changeOrderModal", { skipHistoryBack: true });
+        }
+        markAllDirty();
+        renderActiveViews();
+        showToast(`🗑️ [${cleanName}] '${removed.title}' 추가·변경 공사가 삭제되었습니다.`);
       };
 
       // ================= 모달 6: To-Do 업무 추가/수정 모달 & 체크박스 =================
@@ -30494,6 +31551,7 @@ end $$;`;
         ["공정", "현장·공정"],
         ["현장", "현장"],
         ["자재발주", "자재발주"],
+        ["추가공사", "추가공사"],
         ["재무", "재무·원장"],
         ["To-Do", "To-Do"],
         ["시스템", "설정·시스템"]
@@ -30834,6 +31892,14 @@ end $$;`;
           { key: "deliveryDate", label: "입고예정일", type: "date", emptyLabel: "(없음)" },
           { key: "statusLabel", label: "상태", emptyLabel: "미발주", getValue: (obj) => (obj ? getMaterialOrderStatusLabel(obj.status) : "") },
           { key: "memo", label: "비고", emptyLabel: "(없음)", maxLen: 80 }
+        ],
+        changeOrder: [
+          { key: "title", label: "항목명", emptyLabel: "(없음)" },
+          { key: "amount", label: "금액", type: "money", emptyLabel: "0원" },
+          { key: "dateStr", label: "발생일", type: "date", emptyLabel: "(없음)" },
+          { key: "reason", label: "사유/상세", emptyLabel: "(없음)", maxLen: 80 },
+          { key: "statusLabel", label: "상태", emptyLabel: "고객 확인 대기", getValue: (obj) => (obj ? getChangeOrderStatusLabel(obj.status) : "") },
+          { key: "memo", label: "내부메모", emptyLabel: "(없음)", maxLen: 80 }
         ],
         partner: [
           { key: "name", label: "업체명", emptyLabel: "(없음)" },
@@ -31190,6 +32256,7 @@ end $$;`;
         if (d === "공정" || d === "현장·공정") return { key: "공정", label: "현장·공정", bg: "#eff6ff", fg: "#1d4ed8", border: "#bfdbfe" };
         if (d === "현장") return { key: "현장", label: "현장", bg: "#f0fdfa", fg: "#0f766e", border: "#99f6e4" };
         if (d === "자재발주") return { key: "자재발주", label: "자재발주", bg: "#fff7ed", fg: "#c2410c", border: "#fed7aa" };
+        if (d === "추가공사") return { key: "추가공사", label: "추가공사", bg: "#f5f3ff", fg: "#6d28d9", border: "#ddd6fe" };
         if (d === "재무" || d === "재무·원장") return { key: "재무", label: "재무·원장", bg: "#fffbeb", fg: "#b45309", border: "#fde68a" };
         if (d === "To-Do") return { key: "To-Do", label: "To-Do", bg: "#ecfdf5", fg: "#047857", border: "#a7f3d0" };
         if (d === "시스템" || d === "설정" || d === "설정·시스템") return { key: "시스템", label: "설정·시스템", bg: "#f1f5f9", fg: "#475569", border: "#cbd5e1" };
@@ -33307,10 +34374,10 @@ end $$;`;
           return baseSite;
         }
 
-        function sanitizeSiteInfoMaterialOrders(entry, extraDeletedIds) {
+        function sanitizeSiteInfoMaterialOrders(entry, extraDeletedMatIds, extraDeletedCoIds) {
           if (!entry || typeof entry !== "object") return entry;
           const delMap = {};
-          [entry.deletedMaterialOrderIds, extraDeletedIds].forEach((src) => {
+          [entry.deletedMaterialOrderIds, extraDeletedMatIds].forEach((src) => {
             if (!src || typeof src !== "object") return;
             Object.keys(src).forEach((id) => {
               const cid = String(id || "").trim();
@@ -33328,6 +34395,27 @@ end $$;`;
           }
           if (Object.keys(delMap).length > 0 || (entry.deletedMaterialOrderIds && typeof entry.deletedMaterialOrderIds === "object")) {
             entry.deletedMaterialOrderIds = delMap;
+          }
+
+          const coDelMap = {};
+          [entry.deletedChangeOrderIds, extraDeletedCoIds].forEach((src) => {
+            if (!src || typeof src !== "object") return;
+            Object.keys(src).forEach((id) => {
+              const cid = String(id || "").trim();
+              if (!cid) return;
+              const ts = Number(src[id]) || 0;
+              if (!Object.prototype.hasOwnProperty.call(coDelMap, cid) || ts > coDelMap[cid]) {
+                coDelMap[cid] = ts;
+              }
+            });
+          });
+          if (Array.isArray(entry.changeOrders)) {
+            entry.changeOrders = entry.changeOrders
+              .filter((o) => o && typeof o === "object" && o.id && !Object.prototype.hasOwnProperty.call(coDelMap, String(o.id).trim()))
+              .map((o) => cloneJsonSafe(o));
+          }
+          if (Object.keys(coDelMap).length > 0 || (entry.deletedChangeOrderIds && typeof entry.deletedChangeOrderIds === "object")) {
+            entry.deletedChangeOrderIds = coDelMap;
           }
           return entry;
         }
@@ -33388,53 +34476,58 @@ end $$;`;
               }
             });
 
-            const lDel = (lVal.deletedMaterialOrderIds && typeof lVal.deletedMaterialOrderIds === "object") ? lVal.deletedMaterialOrderIds : {};
-            const rDel = (rVal.deletedMaterialOrderIds && typeof rVal.deletedMaterialOrderIds === "object") ? rVal.deletedMaterialOrderIds : {};
-            const mergedDeletedIds = {};
-            [lDel, rDel].forEach((srcDel) => {
-              Object.keys(srcDel).forEach((delId) => {
-                const cleanId = String(delId || "").trim();
-                if (!cleanId) return;
-                const ts = Number(srcDel[delId]) || 0;
-                if (!Object.prototype.hasOwnProperty.call(mergedDeletedIds, cleanId) || ts > mergedDeletedIds[cleanId]) {
-                  mergedDeletedIds[cleanId] = ts;
-                }
-              });
-            });
-
-            const hasMaterialOrders = Array.isArray(lVal.materialOrders) || Array.isArray(rVal.materialOrders);
-            const hasDeletedMap = Object.keys(mergedDeletedIds).length > 0 ||
-              (lVal.deletedMaterialOrderIds && typeof lVal.deletedMaterialOrderIds === "object") ||
-              (rVal.deletedMaterialOrderIds && typeof rVal.deletedMaterialOrderIds === "object");
-
-            if (hasMaterialOrders) {
-              const byId = new Map();
-              const ingestOrder = (item, fromLocal) => {
-                if (!item || typeof item !== "object") return;
-                const id = String(item.id || "").trim();
-                if (!id || Object.prototype.hasOwnProperty.call(mergedDeletedIds, id)) return;
-                const copy = cloneJsonSafe(item);
-                if (!byId.has(id)) {
-                  byId.set(id, { item: copy, fromLocal });
-                } else {
-                  const prev = byId.get(id);
-                  const prevTs = Math.max(Number(prev.item.updatedAtMs) || 0, Number(prev.item.createdAtMs) || 0);
-                  const curTs = Math.max(Number(copy.updatedAtMs) || 0, Number(copy.createdAtMs) || 0);
-                  if (curTs > prevTs) {
-                    byId.set(id, { item: copy, fromLocal });
-                  } else if (curTs === prevTs) {
-                    const pickCur = fromLocal ? preferLocal : !preferLocal;
-                    if (pickCur) byId.set(id, { item: copy, fromLocal });
+            const mergeSiteSubArrayById = (arrField, delField) => {
+              const lDel = (lVal[delField] && typeof lVal[delField] === "object") ? lVal[delField] : {};
+              const rDel = (rVal[delField] && typeof rVal[delField] === "object") ? rVal[delField] : {};
+              const mergedDeletedIds = {};
+              [lDel, rDel].forEach((srcDel) => {
+                Object.keys(srcDel).forEach((delId) => {
+                  const cleanId = String(delId || "").trim();
+                  if (!cleanId) return;
+                  const ts = Number(srcDel[delId]) || 0;
+                  if (!Object.prototype.hasOwnProperty.call(mergedDeletedIds, cleanId) || ts > mergedDeletedIds[cleanId]) {
+                    mergedDeletedIds[cleanId] = ts;
                   }
-                }
-              };
-              (Array.isArray(rVal.materialOrders) ? rVal.materialOrders : []).forEach((o) => ingestOrder(o, false));
-              (Array.isArray(lVal.materialOrders) ? lVal.materialOrders : []).forEach((o) => ingestOrder(o, true));
-              mergedEntry.materialOrders = Array.from(byId.values()).map((x) => x.item);
-            }
-            if (hasDeletedMap) {
-              mergedEntry.deletedMaterialOrderIds = mergedDeletedIds;
-            }
+                });
+              });
+
+              const hasItems = Array.isArray(lVal[arrField]) || Array.isArray(rVal[arrField]);
+              const hasDeletedMap = Object.keys(mergedDeletedIds).length > 0 ||
+                (lVal[delField] && typeof lVal[delField] === "object") ||
+                (rVal[delField] && typeof rVal[delField] === "object");
+
+              if (hasItems) {
+                const byId = new Map();
+                const ingestItem = (item, fromLocal) => {
+                  if (!item || typeof item !== "object") return;
+                  const id = String(item.id || "").trim();
+                  if (!id || Object.prototype.hasOwnProperty.call(mergedDeletedIds, id)) return;
+                  const copy = cloneJsonSafe(item);
+                  if (!byId.has(id)) {
+                    byId.set(id, { item: copy, fromLocal });
+                  } else {
+                    const prev = byId.get(id);
+                    const prevTs = Math.max(Number(prev.item.updatedAtMs) || 0, Number(prev.item.createdAtMs) || 0);
+                    const curTs = Math.max(Number(copy.updatedAtMs) || 0, Number(copy.createdAtMs) || 0);
+                    if (curTs > prevTs) {
+                      byId.set(id, { item: copy, fromLocal });
+                    } else if (curTs === prevTs) {
+                      const pickCur = fromLocal ? preferLocal : !preferLocal;
+                      if (pickCur) byId.set(id, { item: copy, fromLocal });
+                    }
+                  }
+                };
+                (Array.isArray(rVal[arrField]) ? rVal[arrField] : []).forEach((o) => ingestItem(o, false));
+                (Array.isArray(lVal[arrField]) ? lVal[arrField] : []).forEach((o) => ingestItem(o, true));
+                mergedEntry[arrField] = Array.from(byId.values()).map((x) => x.item);
+              }
+              if (hasDeletedMap) {
+                mergedEntry[delField] = mergedDeletedIds;
+              }
+            };
+
+            mergeSiteSubArrayById("materialOrders", "deletedMaterialOrderIds");
+            mergeSiteSubArrayById("changeOrders", "deletedChangeOrderIds");
             out[k] = mergedEntry;
           });
           return out;
@@ -33520,16 +34613,22 @@ end $$;`;
             Object.keys(unifiedInfo).forEach((sn) => {
               const u = unifiedInfo[sn];
               if (!u) return;
-              if (Array.isArray(u.materialOrders) || (u.deletedMaterialOrderIds && typeof u.deletedMaterialOrderIds === "object")) {
+              const hasMat = Array.isArray(u.materialOrders) || (u.deletedMaterialOrderIds && typeof u.deletedMaterialOrderIds === "object");
+              const hasCo = Array.isArray(u.changeOrders) || (u.deletedChangeOrderIds && typeof u.deletedChangeOrderIds === "object");
+              if (hasMat || hasCo) {
                 if (!baseTop.siteInfoMap[sn]) baseTop.siteInfoMap[sn] = cloneJsonSafe(u);
                 else {
                   if (Array.isArray(u.materialOrders)) baseTop.siteInfoMap[sn].materialOrders = cloneJsonSafe(u.materialOrders);
                   if (u.deletedMaterialOrderIds) baseTop.siteInfoMap[sn].deletedMaterialOrderIds = cloneJsonSafe(u.deletedMaterialOrderIds);
+                  if (Array.isArray(u.changeOrders)) baseTop.siteInfoMap[sn].changeOrders = cloneJsonSafe(u.changeOrders);
+                  if (u.deletedChangeOrderIds) baseTop.siteInfoMap[sn].deletedChangeOrderIds = cloneJsonSafe(u.deletedChangeOrderIds);
                 }
                 if (!baseTop.siteInfos[sn]) baseTop.siteInfos[sn] = cloneJsonSafe(u);
                 else {
                   if (Array.isArray(u.materialOrders)) baseTop.siteInfos[sn].materialOrders = cloneJsonSafe(u.materialOrders);
                   if (u.deletedMaterialOrderIds) baseTop.siteInfos[sn].deletedMaterialOrderIds = cloneJsonSafe(u.deletedMaterialOrderIds);
+                  if (Array.isArray(u.changeOrders)) baseTop.siteInfos[sn].changeOrders = cloneJsonSafe(u.changeOrders);
+                  if (u.deletedChangeOrderIds) baseTop.siteInfos[sn].deletedChangeOrderIds = cloneJsonSafe(u.deletedChangeOrderIds);
                 }
               }
             });
@@ -34519,6 +35618,17 @@ end $$;`;
               checkRemoteDashAndRefresh({ force: true, trigger: "realtime_signal" });
               return;
             }
+            if (key.startsWith("co_approval::")) {
+              const tok = key.slice("co_approval::".length).trim();
+              if (tok) {
+                Promise.resolve(absorbClientChangeOrderApprovals({
+                  dashData: state.dashData,
+                  onlyTokens: [tok],
+                  approvalPayloadsByKey: { [key]: data }
+                })).catch(() => {});
+              }
+              return;
+            }
             if (key === "deleted_tombstones") {
               if (typeof mergeRemoteTombstones === "function") mergeRemoteTombstones(data);
               let anyPurged = false;
@@ -34587,6 +35697,7 @@ end $$;`;
               }
               if (typeof sanitizeUnregisteredMembers === "function") sanitizeUnregisteredMembers();
               if (typeof syncUserSelectorOptions === "function") syncUserSelectorOptions();
+              Promise.resolve(absorbClientChangeOrderApprovals({ dashData: state.dashData })).catch(() => {});
               if (typeof markAllDirty === "function") markAllDirty();
               if (typeof renderActiveViews === "function") renderActiveViews();
               label = "현장·공정";
@@ -34767,6 +35878,233 @@ end $$;`;
           return { ok: true, latencyMs, tables: tableStatus, stateKeys };
         }
 
+        function syncCollectionRowToStores(updatedRow, financeDbData, opts) {
+          const finDb = financeDbData || state.financeDbData;
+          if (finDb && window.WSDataService && typeof window.WSDataService.saveFinanceCache === "function") {
+            window.WSDataService.saveFinanceCache(finDb);
+          }
+          if (!isSupabaseActive()) {
+            return Promise.resolve({ ok: true, source: "local" });
+          }
+          return enqueueKeyWrite("finance_db", async () => {
+            await persistDomainSnapshotImpl("finance_db", finDb, { skipShareSync: Boolean(opts && opts.skipShareSync) });
+            if (updatedRow && updatedRow.id) {
+              const nowIso = updatedRow.updatedAt || new Date().toISOString();
+              await upsertRows("ws_finance_store", [{
+                record_key: "collection::" + updatedRow.id,
+                category: "collection",
+                payload: updatedRow,
+                updated_at: nowIso
+              }], "record_key");
+            }
+            return { ok: true, source: "supabase" };
+          }).catch((err) => {
+            console.warn("[Supabase CO Finance Sync] 경고:", err);
+            return { ok: false, error: err && err.message ? err.message : String(err) };
+          });
+        }
+
+        async function absorbClientChangeOrderApprovals(opts) {
+          opts = opts || {};
+          const dash = (opts.dashData && typeof opts.dashData === "object")
+            ? opts.dashData
+            : (state && state.dashData && typeof state.dashData === "object" ? state.dashData : null);
+          if (!dash || typeof dash !== "object") {
+            return { absorbedCount: 0, sites: [], items: [] };
+          }
+          const onlyTokensSet = (Array.isArray(opts.onlyTokens) && opts.onlyTokens.length > 0)
+            ? new Set(opts.onlyTokens.map((t) => String(t || "").trim()).filter(Boolean))
+            : null;
+
+          const tokenSitesMap = new Map();
+          const collectFromMap = (infoMap) => {
+            if (!infoMap || typeof infoMap !== "object") return;
+            Object.keys(infoMap).forEach((sn) => {
+              const entry = infoMap[sn];
+              const cs = entry && entry.clientShare;
+              if (!cs || cs.enabled === false) return;
+              const tok = String(cs.token || "").trim();
+              if (!tok) return;
+              if (onlyTokensSet && !onlyTokensSet.has(tok)) return;
+              if (!tokenSitesMap.has(tok)) tokenSitesMap.set(tok, new Set());
+              tokenSitesMap.get(tok).add(sn);
+            });
+          };
+          collectFromMap(dash.siteInfoMap);
+          collectFromMap(dash.siteInfos);
+
+          if (tokenSitesMap.size === 0) {
+            return { absorbedCount: 0, sites: [], items: [] };
+          }
+
+          const payloadsByKey = {};
+          if (opts.approvalPayloadsByKey && typeof opts.approvalPayloadsByKey === "object") {
+            Object.keys(opts.approvalPayloadsByKey).forEach((k) => {
+              if (opts.approvalPayloadsByKey[k] && typeof opts.approvalPayloadsByKey[k] === "object") {
+                payloadsByKey[k] = opts.approvalPayloadsByKey[k];
+              }
+            });
+          }
+
+          const missingKeys = [];
+          tokenSitesMap.forEach((_, tok) => {
+            const k = "co_approval::" + tok;
+            if (!Object.prototype.hasOwnProperty.call(payloadsByKey, k)) {
+              missingKeys.push(k);
+            }
+          });
+          if (missingKeys.length > 0 && (isSupabaseActive() || opts.forceFetch)) {
+            try {
+              const rows = await selectStateRows(missingKeys);
+              if (Array.isArray(rows)) {
+                rows.forEach((r) => {
+                  if (r && r.key && r.payload && typeof r.payload === "object") {
+                    payloadsByKey[r.key] = r.payload;
+                  }
+                });
+              }
+            } catch (err) {
+              console.warn("[Supabase CO Approval] co_approval 조회 경고:", err);
+            }
+          }
+
+          const absorbedItems = [];
+          const affectedSites = new Set();
+
+          tokenSitesMap.forEach((siteNamesSet, token) => {
+            const appPayload = payloadsByKey["co_approval::" + token];
+            if (!appPayload || typeof appPayload !== "object") return;
+
+            siteNamesSet.forEach((siteName) => {
+              if (!dash.siteInfoMap || typeof dash.siteInfoMap !== "object") dash.siteInfoMap = {};
+              const mapKey = (typeof resolveSiteInfoMapEntryKey === "function" ? resolveSiteInfoMapEntryKey(siteName, dash.siteInfoMap) : "") || siteName;
+              const legacyMap = (dash.siteInfos && typeof dash.siteInfos === "object") ? dash.siteInfos : null;
+              const legKey = (legacyMap && typeof resolveSiteInfoMapEntryKey === "function") ? (resolveSiteInfoMapEntryKey(siteName, legacyMap) || siteName) : siteName;
+              const entry = dash.siteInfoMap[mapKey] || (legacyMap && legacyMap[legKey]) || null;
+              if (!entry || typeof entry !== "object") return;
+              if (!dash.siteInfoMap[mapKey]) {
+                dash.siteInfoMap[mapKey] = cloneJsonSafe(entry);
+              }
+              const targetEntry = dash.siteInfoMap[mapKey];
+              if (!Array.isArray(targetEntry.changeOrders) || targetEntry.changeOrders.length === 0) {
+                if (legacyMap && legacyMap[legKey] && Array.isArray(legacyMap[legKey].changeOrders)) {
+                  targetEntry.changeOrders = cloneJsonSafe(legacyMap[legKey].changeOrders);
+                } else {
+                  return;
+                }
+              }
+
+              const delIds = Object.assign(
+                {},
+                (legacyMap && legacyMap[legKey] && legacyMap[legKey].deletedChangeOrderIds) || {},
+                targetEntry.deletedChangeOrderIds || {}
+              );
+
+              let siteChanged = false;
+              targetEntry.changeOrders.forEach((co) => {
+                if (!co || !co.id) return;
+                const cid = String(co.id).trim();
+                if (!cid || Object.prototype.hasOwnProperty.call(delIds, cid)) return;
+                if (typeof normalizeChangeOrderStatus === "function" && normalizeChangeOrderStatus(co.status) !== "pending") return;
+                else if (typeof normalizeChangeOrderStatus !== "function" && co.status !== "pending") return;
+
+                const app = appPayload[cid];
+                if (!app || typeof app !== "object") return;
+                if (app.token && String(app.token).trim() !== token) return;
+                if (app.siteName && typeof normalizeSiteNameForMatch === "function" && normalizeSiteNameForMatch(app.siteName) !== normalizeSiteNameForMatch(mapKey)) {
+                  return;
+                }
+
+                const nowMs = Math.max(Date.now(), Number(app.updatedAtMs) || 0, Number(co.updatedAtMs) || 0);
+                co.status = "approved";
+                co.approvedAt = String(app.approvedAt || new Date(nowMs).toISOString()).trim();
+                co.approvedBy = String(app.approvedBy || "고객").trim() || "고객";
+                co.approvedChannel = "client";
+                co.updatedAtMs = nowMs;
+                targetEntry.updatedAtMs = Math.max(nowMs, Number(targetEntry.updatedAtMs) || 0);
+                siteChanged = true;
+                absorbedItems.push({ siteName: mapKey, token, co: Object.assign({}, co) });
+              });
+
+              if (siteChanged) {
+                affectedSites.add(mapKey);
+                if (dash.siteInfos && typeof dash.siteInfos === "object") {
+                  const prevLeg = dash.siteInfos[legKey] || {};
+                  dash.siteInfos[legKey] = Object.assign({}, prevLeg, {
+                    changeOrders: cloneJsonSafe(targetEntry.changeOrders),
+                    deletedChangeOrderIds: Object.assign({}, delIds),
+                    updatedAtMs: targetEntry.updatedAtMs
+                  });
+                }
+              }
+            });
+          });
+
+          if (absorbedItems.length === 0) {
+            return { absorbedCount: 0, sites: [], items: [] };
+          }
+
+          if (window.WSDataService && typeof window.WSDataService.saveDashboardCache === "function") {
+            window.WSDataService.saveDashboardCache(dash);
+          }
+          affectedSites.forEach((sn) => markLocalDashMutation({ siteName: sn, isInfo: true }));
+
+          const hasFinDataInOpts = Boolean(opts.financeData && Array.isArray(opts.financeData.collection));
+          const hasFinDataInState = Boolean(state.financeDbData && Array.isArray(state.financeDbData.collection) && state.financeDbData.collection.length > 0);
+          if (!hasFinDataInOpts && (!hasFinDataInState || !state.financeLoaded) && (typeof canViewFinance !== "function" || canViewFinance()) && isSupabaseActive()) {
+            try { await ensureFinanceInMemory(); } catch (_) {}
+          }
+
+          if (typeof window.syncChangeOrdersToFinanceCollection === "function") {
+            affectedSites.forEach((sn) => {
+              window.syncChangeOrdersToFinanceCollection(sn, { dashData: dash, financeData: opts.financeData, skipShareSync: true });
+            });
+          }
+
+          if (isSupabaseActive() && !opts.skipPersistDash) {
+            try {
+              await persistDomainSnapshot("dashboard_main", dash, { skipShareSync: true });
+              for (const sn of affectedSites) {
+                await syncNormalizedForSite(sn, dash);
+              }
+            } catch (err) {
+              console.warn("[Supabase CO Approval] dashboard_main 저장 경고:", err);
+            }
+          }
+          if (typeof window.syncActiveClientShareForSite === "function") {
+            affectedSites.forEach((sn) => window.syncActiveClientShareForSite(sn, dash));
+          }
+
+          if (typeof window.recordAuditLog === "function") {
+            absorbedItems.forEach(({ siteName, co }) => {
+              const amtTxt = typeof formatChangeOrderSignedKrw === "function" ? formatChangeOrderSignedKrw(co.amount) : `${co.amount}원`;
+              window.recordAuditLog(
+                "추가공사",
+                "고객 승인",
+                `[${siteName}] ${co.title}`,
+                `${co.approvedBy} 고객 확인·동의 (${amtTxt})`
+              );
+            });
+          }
+
+          if (dash === state.dashData && !opts.skipRender) {
+            if (typeof markAllDirty === "function") markAllDirty();
+            if (typeof renderActiveViews === "function") renderActiveViews();
+          }
+
+          if (!opts.silent && typeof showToast === "function") {
+            const first = absorbedItems[0];
+            showToast(
+              absorbedItems.length === 1
+                ? `✅ [${first.siteName}] 고객(${first.co.approvedBy})이 '${first.co.title}' 추가·변경 공사를 확인·동의했습니다.`
+                : `✅ 고객 추가·변경 공사 ${absorbedItems.length}건이 확인·동의 처리되어 수금현황에 반영되었습니다.`
+            );
+          }
+
+          return { absorbedCount: absorbedItems.length, sites: Array.from(affectedSites), items: absorbedItems };
+        }
+        window.absorbClientChangeOrderApprovals = absorbClientChangeOrderApprovals;
+
         async function syncLiveFromSupabase(optsOrCb, onUpdated) {
           const opts = (typeof optsOrCb === "object" && optsOrCb !== null) ? optsOrCb : {};
           const cb = (typeof optsOrCb === "function") ? optsOrCb : onUpdated;
@@ -34834,6 +36172,20 @@ end $$;`;
           }
           if (byKey.finance_db && typeof applyDeletedGuardsToFinanceData === "function") {
             byKey.finance_db = applyDeletedGuardsToFinanceData(byKey.finance_db);
+          }
+
+          try {
+            const coAbsRes = await absorbClientChangeOrderApprovals({
+              dashData: byKey.dashboard_main,
+              financeData: byKey.finance_db,
+              skipRender: true
+            });
+            if (coAbsRes && coAbsRes.absorbedCount > 0) {
+              if (typeof recalcDashMeta === "function") recalcDashMeta(byKey.dashboard_main);
+              lastSyncedDashBaseline = buildDashBaseline(byKey.dashboard_main);
+            }
+          } catch (coAbsErr) {
+            console.warn("[Supabase CO Approval] 초기 동기화 흡수 경고:", coAbsErr);
           }
 
           const ds = window.WSDataService;
@@ -34911,7 +36263,13 @@ end $$;`;
               if (remoteMutId && recentLocalMutIds.has(remoteMutId)) {
                 if (remoteUpdMs > lastKnownRemoteDashUpdatedMs) lastKnownRemoteDashUpdatedMs = remoteUpdMs;
                 lastKnownRemoteDashMutId = remoteMutId;
-                return { checked: true, updated: false, reason: "own_mutation" };
+                const coAbsOwn = await absorbClientChangeOrderApprovals({ dashData: state.dashData });
+                return {
+                  checked: true,
+                  updated: Boolean(coAbsOwn && coAbsOwn.absorbedCount > 0),
+                  absorbedCount: coAbsOwn ? coAbsOwn.absorbedCount : 0,
+                  reason: (coAbsOwn && coAbsOwn.absorbedCount > 0) ? "co_approval_absorbed" : "own_mutation"
+                };
               }
               const isRemoteNewer = Boolean(
                 (remoteUpdMs > 0 && remoteUpdMs > lastKnownRemoteDashUpdatedMs) ||
@@ -34919,7 +36277,13 @@ end $$;`;
                 (!lastKnownRemoteDashUpdatedMs && !lastKnownRemoteDashMutId && remoteUpdMs > 0)
               );
               if (!isRemoteNewer) {
-                return { checked: true, updated: false, reason: "up_to_date" };
+                const coAbsUp = await absorbClientChangeOrderApprovals({ dashData: state.dashData });
+                return {
+                  checked: true,
+                  updated: Boolean(coAbsUp && coAbsUp.absorbedCount > 0),
+                  absorbedCount: coAbsUp ? coAbsUp.absorbedCount : 0,
+                  reason: (coAbsUp && coAbsUp.absorbedCount > 0) ? "co_approval_absorbed" : "up_to_date"
+                };
               }
 
               await pullAndMergeTombstonesFromSupabase();
@@ -34964,6 +36328,7 @@ end $$;`;
               }
               if (typeof sanitizeUnregisteredMembers === "function") sanitizeUnregisteredMembers();
               if (typeof syncUserSelectorOptions === "function") syncUserSelectorOptions();
+              await absorbClientChangeOrderApprovals({ dashData: state.dashData, skipRender: true });
               if (typeof markAllDirty === "function") markAllDirty();
               if (typeof renderActiveViews === "function") renderActiveViews();
               updatePerfBadgeText();
@@ -36735,6 +38100,30 @@ end $$;`;
               return { ok: true, success: true, source: "supabase" };
             });
           },
+          saveChangeOrdersSync: function (siteName, dashData) {
+            const d = dashData || state.dashData;
+            const cleanName = String(siteName || "").trim();
+            if (d && window.WSDataService && typeof window.WSDataService.saveDashboardCache === "function") {
+              window.WSDataService.saveDashboardCache(d);
+            }
+            if (cleanName) markLocalDashMutation({ siteName: cleanName, isInfo: true });
+            if (!isSupabaseActive()) {
+              if (cleanName && typeof window.syncActiveClientShareForSite === "function") {
+                window.syncActiveClientShareForSite(cleanName, d);
+              }
+              return Promise.resolve({ ok: true, success: true, source: "local" });
+            }
+            return enqueueKeyWrite("dashboard_main", async () => {
+              await persistDomainSnapshotImpl("dashboard_main", d);
+              if (cleanName) {
+                await syncNormalizedForSite(cleanName, d);
+              }
+              return { ok: true, success: true, source: "supabase" };
+            });
+          },
+          syncCollectionRowToStores,
+          absorbClientChangeOrderApprovals,
+          handleRealtimePayload,
           recoverMissingSitesFromNormalizedTables,
           checkRemoteDashAndRefresh,
           syncTombstones: syncTombstonesToSupabase,

@@ -571,6 +571,128 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .badge-wait { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .co-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .co-item {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #f59e0b;
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: #fffdf7;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .co-item.is-approved {
+      border-left-color: #10b981;
+      background: #f8fefb;
+    }
+    .co-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .co-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .co-amount {
+      font-size: 14px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .co-amount.plus { color: #1d4ed8; }
+    .co-amount.minus { color: #dc2626; }
+    .co-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      font-size: 11.5px;
+      color: #64748b;
+      font-weight: 600;
+    }
+    .co-reason {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.45;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 6px 9px;
+      word-break: break-word;
+    }
+    .co-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .co-approve-btn {
+      border: 1px solid #1d4ed8;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .co-approve-btn:hover { background: #1d4ed8; }
+    .co-approve-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      margin-top: 4px;
+    }
+    .co-approve-input {
+      flex: 1;
+      min-width: 130px;
+      height: 32px;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 0 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    .co-confirm-btn {
+      border: 1px solid #15803d;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .co-confirm-btn:disabled { opacity: 0.6; cursor: wait; }
+    .co-cancel-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
     @media (max-width: 520px) {
       .pay-summary { grid-template-columns: 1fr; }
       .site-title { font-size: 18px; }
@@ -608,13 +730,16 @@
     const SUPABASE_ANON_KEY = "sb_publishable_f8JwxMgpgs6AVSEumSIV2g_KlK6o9GA";
     const clientViewState = {
       mode: "client",
+      token: "",
       payload: null,
       updatedAt: "",
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth() + 1,
       selectedYmd: "",
       showAllTasks: false,
-      showDoneTasks: false
+      showDoneTasks: false,
+      coApprovingId: "",
+      coSubmittingIds: {}
     };
     let toastTimer = null;
 
@@ -690,9 +815,31 @@
         .replace(/'/g, "&#39;");
     }
 
+    function escJs(s) {
+      return String(s == null ? "" : s)
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "\\u0022")
+        .replace(/&/g, "\\u0026")
+        .replace(/</g, "\\u003c")
+        .replace(/>/g, "\\u003e")
+        .replace(/\r/g, "\\r")
+        .replace(/\n/g, "\\n");
+    }
+
     function fmtKrw(n) {
       const num = Number(n) || 0;
       return num.toLocaleString("ko-KR") + "원";
+    }
+
+    function formatExactKrw(n) {
+      return (Number(n) || 0).toLocaleString("ko-KR") + " 원";
+    }
+
+    function formatCoSignedKrw(n) {
+      const num = Math.round(Number(n) || 0);
+      const sign = num > 0 ? "+" : (num < 0 ? "-" : "");
+      return sign + formatExactKrw(Math.abs(num));
     }
 
     function fmtUpdated(iso) {
@@ -805,48 +952,24 @@
       }
     }
 
-    async function loadClientShare() {
-      const params = new URLSearchParams(location.search);
-      const token = (params.get("token") || "").trim();
-      const isPartnerReq = isPartnerRequest();
-      clientViewState.mode = isPartnerReq ? "partner" : "client";
-      applyShareChrome(isPartnerReq);
-      if (!token) {
-        renderError("🔗", "유효하지 않은 공유 링크입니다.", "전달받으신 링크 주소를 다시 확인해 주세요.");
-        return;
-      }
+    async function fetchPublicShareStateRow(key, allowMissing) {
       try {
-        const key = (isPartnerReq ? "partner_share::" : "client_share::") + token;
-        let row = null;
-        try {
-          const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ws_get_public_share`, {
-            method: "POST",
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: "Bearer " + SUPABASE_ANON_KEY,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({ p_share_key: key }),
-            cache: "no-store"
-          });
-          if (rpcRes.ok) {
-            const rpcData = await rpcRes.json();
-            if (rpcData && !Array.isArray(rpcData) && rpcData.payload) {
-              row = rpcData;
-            } else if (Array.isArray(rpcData)) {
-              const url = `${SUPABASE_URL}/rest/v1/ws_state_store?key=eq.${encodeURIComponent(key)}&select=payload,updated_at`;
-              const res = await fetch(url, {
-                headers: {
-                  apikey: SUPABASE_ANON_KEY,
-                  Authorization: "Bearer " + SUPABASE_ANON_KEY
-                },
-                cache: "no-store"
-              });
-              if (!res.ok) throw new Error("HTTP " + res.status);
-              const rows = await res.json();
-              row = Array.isArray(rows) ? rows[0] : null;
-            }
-          } else if (rpcRes.status === 404 || rpcRes.status === 400) {
+        const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ws_get_public_share`, {
+          method: "POST",
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: "Bearer " + SUPABASE_ANON_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ p_share_key: key }),
+          cache: "no-store"
+        });
+        if (rpcRes.ok) {
+          const rpcData = await rpcRes.json();
+          if (rpcData && !Array.isArray(rpcData) && rpcData.payload) {
+            return rpcData;
+          }
+          if (Array.isArray(rpcData)) {
             const url = `${SUPABASE_URL}/rest/v1/ws_state_store?key=eq.${encodeURIComponent(key)}&select=payload,updated_at`;
             const res = await fetch(url, {
               headers: {
@@ -855,15 +978,71 @@
               },
               cache: "no-store"
             });
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.ok) {
+              if (allowMissing) return null;
+              throw new Error("HTTP " + res.status);
+            }
             const rows = await res.json();
-            row = Array.isArray(rows) ? rows[0] : null;
-          } else {
-            throw new Error("HTTP " + rpcRes.status);
+            return Array.isArray(rows) ? rows[0] : null;
           }
-        } catch (rpcErr) {
-          throw rpcErr;
+          return null;
         }
+        if (rpcRes.status === 404 || rpcRes.status === 400) {
+          const url = `${SUPABASE_URL}/rest/v1/ws_state_store?key=eq.${encodeURIComponent(key)}&select=payload,updated_at`;
+          const res = await fetch(url, {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + SUPABASE_ANON_KEY
+            },
+            cache: "no-store"
+          });
+          if (!res.ok) {
+            if (allowMissing) return null;
+            throw new Error("HTTP " + res.status);
+          }
+          const rows = await res.json();
+          return Array.isArray(rows) ? rows[0] : null;
+        }
+        if (allowMissing) return null;
+        throw new Error("HTTP " + rpcRes.status);
+      } catch (err) {
+        if (allowMissing) return null;
+        throw err;
+      }
+    }
+
+    function mergeCoApprovalsIntoPayload(p, approvalMap) {
+      if (!p || !Array.isArray(p.changeOrders) || !approvalMap || typeof approvalMap !== "object") return;
+      p.changeOrders = p.changeOrders.map((co) => {
+        if (!co || !co.id) return co;
+        const app = approvalMap[co.id];
+        if (app && typeof app === "object" && (app.approvedAt || app.approvedBy)) {
+          return Object.assign({}, co, {
+            status: "approved",
+            approvedAt: String(app.approvedAt || co.approvedAt || ""),
+            approvedBy: String(app.approvedBy || co.approvedBy || "고객"),
+            approvedChannel: "client",
+            updatedAtMs: Math.max(Number(co.updatedAtMs) || 0, Number(app.updatedAtMs) || 0)
+          });
+        }
+        return co;
+      });
+    }
+
+    async function loadClientShare() {
+      const params = new URLSearchParams(location.search);
+      const token = (params.get("token") || "").trim();
+      const isPartnerReq = isPartnerRequest();
+      clientViewState.mode = isPartnerReq ? "partner" : "client";
+      clientViewState.token = token;
+      applyShareChrome(isPartnerReq);
+      if (!token) {
+        renderError("🔗", "유효하지 않은 공유 링크입니다.", "전달받으신 링크 주소를 다시 확인해 주세요.");
+        return;
+      }
+      try {
+        const key = (isPartnerReq ? "partner_share::" : "client_share::") + token;
+        const row = await fetchPublicShareStateRow(key, false);
         const p = row && row.payload ? row.payload : null;
         if (!p || p.enabled === false) {
           renderError("🔒", "공유가 종료되었거나 만료된 링크입니다.", "현장 담당자에게 최신 공유 링크를 요청해 주세요.");
@@ -877,11 +1056,18 @@
           renderError("🔗", "유효하지 않은 고객 공유 링크입니다.", "전달받으신 링크 주소를 다시 확인해 주세요.");
           return;
         }
+        if (!isPartnerReq && Array.isArray(p.changeOrders) && p.changeOrders.length > 0) {
+          const appRow = await fetchPublicShareStateRow("co_approval::" + token, true);
+          if (appRow && appRow.payload && typeof appRow.payload === "object") {
+            mergeCoApprovalsIntoPayload(p, appRow.payload);
+          }
+        }
         clientViewState.payload = p;
         clientViewState.updatedAt = row.updated_at || p.updatedAt || "";
         clientViewState.showAllTasks = false;
         clientViewState.showDoneTasks = false;
         clientViewState.selectedYmd = "";
+        clientViewState.coApprovingId = "";
         const kstToday = getKstTodayYmd();
         const curYm = kstToday.slice(0, 7);
         const tasks = isPartnerReq ? getVisiblePartnerTasks(p) : (Array.isArray(p.tasks) ? p.tasks : []);
@@ -1036,6 +1222,238 @@
       `;
     }
 
+    function openClientCoApproveBox(coId) {
+      clientViewState.coApprovingId = String(coId || "").trim();
+      rerenderActiveShareView();
+    }
+
+    function cancelClientCoApproveBox() {
+      clientViewState.coApprovingId = "";
+      rerenderActiveShareView();
+    }
+
+    async function submitClientChangeOrderApproval(coId, overrideName) {
+      const cleanId = String(coId || "").trim();
+      const p = clientViewState.payload;
+      if (!cleanId || !p || !Array.isArray(p.changeOrders)) return;
+      if (clientViewState.coSubmittingIds[cleanId]) return;
+      const targetIdx = p.changeOrders.findIndex((c) => c && c.id === cleanId);
+      if (targetIdx < 0) return;
+
+      const token = String(clientViewState.token || p.token || new URLSearchParams(location.search).get("token") || "").trim();
+      if (!token) {
+        showShareToast("⚠️ 공유 토큰을 확인할 수 없습니다.");
+        return;
+      }
+
+      const inpEl = document.getElementById("coApproveNameInput");
+      const rawName = (overrideName !== undefined && overrideName !== null)
+        ? String(overrideName)
+        : (inpEl && inpEl.value !== undefined ? String(inpEl.value) : String(p.clientName || "고객"));
+      const signer = rawName.trim() || String(p.clientName || "").trim() || "고객";
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      clientViewState.coSubmittingIds[cleanId] = true;
+      rerenderActiveShareView();
+
+      try {
+        let savedViaRpc = false;
+        try {
+          const rpcRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ws_approve_client_change_order`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + SUPABASE_ANON_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              p_token: token,
+              p_co_id: cleanId,
+              p_approved_by: signer,
+              p_approved_at: nowIso
+            }),
+            cache: "no-store"
+          });
+          if (rpcRes.ok) {
+            const rpcJson = await rpcRes.json().catch(() => null);
+            if (rpcJson && rpcJson.ok === false) {
+              throw new Error(rpcJson.error || "APPROVAL_RPC_FAILED");
+            }
+            savedViaRpc = true;
+          } else if (rpcRes.status !== 404 && rpcRes.status !== 400) {
+            throw new Error("HTTP " + rpcRes.status);
+          }
+        } catch (rpcErr) {
+          if (!String((rpcErr && rpcErr.message) || "").includes("404")) {
+            throw rpcErr;
+          }
+        }
+
+        if (!savedViaRpc) {
+          const appKey = "co_approval::" + token;
+          const shareKey = "client_share::" + token;
+          let existingAppMap = {};
+          try {
+            const curAppRes = await fetch(`${SUPABASE_URL}/rest/v1/ws_state_store?key=eq.${encodeURIComponent(appKey)}&select=payload`, {
+              headers: {
+                apikey: SUPABASE_ANON_KEY,
+                Authorization: "Bearer " + SUPABASE_ANON_KEY
+              },
+              cache: "no-store"
+            });
+            if (curAppRes.ok) {
+              const curRows = await curAppRes.json();
+              if (Array.isArray(curRows) && curRows[0] && curRows[0].payload && typeof curRows[0].payload === "object") {
+                existingAppMap = Object.assign({}, curRows[0].payload);
+              }
+            }
+          } catch (_) {}
+
+          existingAppMap[cleanId] = {
+            id: cleanId,
+            siteName: String(p.siteName || ""),
+            token,
+            approvedAt: nowIso,
+            approvedBy: signer,
+            updatedAtMs: nowMs
+          };
+
+          const upsertAppRes = await fetch(`${SUPABASE_URL}/rest/v1/ws_state_store?on_conflict=key`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + SUPABASE_ANON_KEY,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates,return=minimal"
+            },
+            body: JSON.stringify([{
+              key: appKey,
+              payload: existingAppMap,
+              updated_at: nowIso,
+              updated_by: "client_share"
+            }])
+          });
+          if (!upsertAppRes.ok) throw new Error("HTTP " + upsertAppRes.status);
+
+          const updatedOrdersForShare = p.changeOrders.map((c) => {
+            if (!c || c.id !== cleanId) return c;
+            return Object.assign({}, c, {
+              status: "approved",
+              approvedAt: nowIso,
+              approvedBy: signer,
+              approvedChannel: "client",
+              updatedAtMs: nowMs
+            });
+          });
+          const updatedSharePayload = Object.assign({}, p, {
+            changeOrders: updatedOrdersForShare,
+            updatedAt: nowIso
+          });
+          const upsertShareRes = await fetch(`${SUPABASE_URL}/rest/v1/ws_state_store?on_conflict=key`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: "Bearer " + SUPABASE_ANON_KEY,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates,return=minimal"
+            },
+            body: JSON.stringify([{
+              key: shareKey,
+              payload: updatedSharePayload,
+              updated_at: nowIso,
+              updated_by: "client_share"
+            }])
+          });
+          if (!upsertShareRes.ok) throw new Error("HTTP " + upsertShareRes.status);
+        }
+
+        p.changeOrders[targetIdx] = Object.assign({}, p.changeOrders[targetIdx], {
+          status: "approved",
+          approvedAt: nowIso,
+          approvedBy: signer,
+          approvedChannel: "client",
+          updatedAtMs: nowMs
+        });
+        clientViewState.updatedAt = nowIso;
+        clientViewState.coApprovingId = "";
+        delete clientViewState.coSubmittingIds[cleanId];
+        rerenderActiveShareView();
+        showShareToast("✅ 추가·변경 공사 내용에 확인·동의하셨습니다.");
+      } catch (err) {
+        console.error(err);
+        delete clientViewState.coSubmittingIds[cleanId];
+        rerenderActiveShareView();
+        showShareToast("⚠️ 동의 저장 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+      }
+    }
+
+    function buildClientChangeOrdersCardHtml(p) {
+      const rawList = (p && Array.isArray(p.changeOrders)) ? p.changeOrders : [];
+      const list = rawList.filter((c) => c && (c.status === "pending" || c.status === "approved"));
+      if (list.length === 0) return "";
+      const pendingCnt = list.filter((c) => c.status === "pending").length;
+      const approvedList = list.filter((c) => c.status === "approved");
+      const approvedSum = approvedList.reduce((sum, c) => sum + (Math.round(Number(c.amount) || 0)), 0);
+
+      const itemsHtml = list.map((co) => {
+        const isApp = co.status === "approved";
+        const amt = Math.round(Number(co.amount) || 0);
+        const amtCls = amt < 0 ? "minus" : "plus";
+        const isConfirmOpen = !isApp && clientViewState.coApprovingId === co.id;
+        const isSubmitting = Boolean(clientViewState.coSubmittingIds[co.id]);
+        const appMetaText = [co.approvedBy, fmtUpdated(co.approvedAt)].filter(Boolean).join(" · ");
+        const statusBadgeHtml = isApp
+          ? `<span class="badge badge-done">✓ 확인·동의 완료${appMetaText ? ` (${esc(appMetaText)})` : ""}</span>`
+          : `<span class="badge badge-wait">확인 대기</span>`;
+
+        const actionHtml = !isApp
+          ? (isConfirmOpen
+              ? `
+                <div class="co-approve-box" style="width:100%;">
+                  <input type="text" id="coApproveNameInput" class="co-approve-input" value="${esc(p.clientName || "고객")}" placeholder="동의자 성함 (예: 홍길동)">
+                  <button type="button" class="co-confirm-btn" ${isSubmitting ? "disabled" : ""} onclick="submitClientChangeOrderApproval('${escJs(co.id)}')">${isSubmitting ? "처리 중..." : "✓ 동의 확정"}</button>
+                  <button type="button" class="co-cancel-btn" onclick="cancelClientCoApproveBox()">취소</button>
+                </div>`
+              : `<button type="button" class="co-approve-btn" onclick="openClientCoApproveBox('${escJs(co.id)}')">✓ 내용 확인 및 동의</button>`)
+          : "";
+
+        return `
+          <div class="co-item ${isApp ? "is-approved" : ""}" data-co-id="${esc(co.id)}">
+            <div class="co-head">
+              <div style="min-width:0;">
+                <div class="co-title">${esc(co.title || "추가·변경 공사")}</div>
+                <div class="co-meta">
+                  ${co.dateStr ? `<span>📅 ${esc(co.dateStr)}</span>` : ""}
+                  <span>${amt < 0 ? "차감 항목" : "추가 항목"}</span>
+                </div>
+              </div>
+              <div class="co-amount ${amtCls}">${esc(formatCoSignedKrw(amt))}</div>
+            </div>
+            ${co.reason ? `<div class="co-reason">${esc(co.reason)}</div>` : ""}
+            <div class="co-foot">
+              ${statusBadgeHtml}
+              ${!isConfirmOpen ? actionHtml : ""}
+            </div>
+            ${isConfirmOpen ? actionHtml : ""}
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="card" id="clientChangeOrdersCard">
+          <div class="sec-title">
+            <span>📝 추가·변경 공사 내역</span>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              ${pendingCnt > 0 ? `<span class="badge badge-wait">확인대기 ${pendingCnt}건</span>` : ""}
+              <span class="badge badge-done">동의 ${approvedList.length}건${approvedList.length > 0 ? ` (${esc(formatCoSignedKrw(approvedSum))})` : ""}</span>
+            </div>
+          </div>
+          <div class="co-list">${itemsHtml}</div>
+        </div>
+      `;
+    }
+
     function renderShareView(p, updatedAt) {
       const pct = Math.max(0, Math.min(100, Number(p.progressRate) || 0));
       const tasks = Array.isArray(p.tasks) ? p.tasks : [];
@@ -1118,6 +1536,7 @@
       }
 
       const calHtml = buildClientCalendarCardHtml(tasks, todayYmd);
+      const changeOrdersHtml = buildClientChangeOrdersCardHtml(p);
       const remainTasks = tasks.filter((t) => t.status !== "완료");
       const visibleTasks = clientViewState.showAllTasks ? remainTasks : remainTasks.slice(0, 5);
       const hiddenCount = Math.max(0, remainTasks.length - visibleTasks.length);
@@ -1181,6 +1600,8 @@
         </div>
 
         ${paymentHtml}
+
+        ${changeOrdersHtml}
 
         ${calHtml}
 
@@ -1268,6 +1689,7 @@
       `;
 
       const calHtml = buildClientCalendarCardHtml(tasks, todayYmd);
+      const changeOrdersHtml = buildClientChangeOrdersCardHtml(p);
 
       const renderPartnerTaskRow = (t) => {
         const isDone = t.status === "완료";

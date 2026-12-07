@@ -8268,7 +8268,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         toggle: (x, f) => (f === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (f ? (set.add(x), true) : (set.delete(x), false)))
       };
     };
-    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [] };
+    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [] };
     const makeEl = (id) => {
       let _innerHtml = '';
       const el = {
@@ -8294,7 +8294,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         get innerHTML() { return _innerHtml; },
         set innerHTML(html) {
           _innerHtml = String(html || '');
-          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody') {
+          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody') {
             const bucket = bodyChildIds[id];
             while (bucket.length) els.delete(bucket.pop());
             const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
@@ -8385,12 +8385,14 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'pcCalDetailDrawer', 'pcCalDrawerTitle', 'pcCalDrawerBody', 'pcCalDrawerFooter',
       'siteCascadeShiftModal', 'siteCascadeShiftModalTitle', 'siteCascadeShiftModalBody', 'siteCascadeShiftModalFooter',
       'materialOrderModal', 'materialOrderModalTitle', 'materialOrderModalBody', 'materialOrderModalFooter',
+      'changeOrderModal', 'changeOrderModalTitle', 'changeOrderModalBody', 'changeOrderModalFooter',
       'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter'
     ].forEach((id) => els.set(id, makeEl(id)));
 
     const mockStore = new Map();
     const wsTasksUpserts = [];
     const wsSitesUpserts = [];
+    const wsFinanceUpserts = [];
     const pendingFetchPromises = [];
     const trackedFetch = (rawUrl, init = {}) => {
       const p = (async () => {
@@ -8418,11 +8420,19 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
           if (body.p_table === 'ws_sites' && body.p_op === 'upsert' && Array.isArray(body.p_rows)) {
             wsSitesUpserts.push(...JSON.parse(JSON.stringify(body.p_rows)));
           }
+          if (body.p_table === 'ws_finance_store' && body.p_op === 'upsert' && Array.isArray(body.p_rows)) {
+            wsFinanceUpserts.push(...JSON.parse(JSON.stringify(body.p_rows)));
+          }
           return { ok: true, status: 200, text: async () => '[]' };
         }
         if (u.pathname.endsWith('/ws_state_store')) {
           if (method === 'GET') {
-            const rows = Array.from(mockStore.values());
+            const eqParam = u.searchParams.get('key');
+            let rows = Array.from(mockStore.values());
+            if (eqParam && eqParam.startsWith('eq.')) {
+              const targetKey = eqParam.slice(3);
+              rows = rows.filter((r) => r && r.key === targetKey);
+            }
             return { ok: true, status: 200, text: async () => JSON.stringify(JSON.parse(JSON.stringify(rows))) };
           }
           if (method === 'POST') {
@@ -8441,6 +8451,11 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         if (u.pathname.endsWith('/ws_sites') && method === 'POST') {
           const rows = init && init.body ? JSON.parse(init.body) : [];
           wsSitesUpserts.push(...JSON.parse(JSON.stringify(Array.isArray(rows) ? rows : [rows])));
+          return { ok: true, status: 201, text: async () => '[]' };
+        }
+        if (u.pathname.endsWith('/ws_finance_store') && method === 'POST') {
+          const rows = init && init.body ? JSON.parse(init.body) : [];
+          wsFinanceUpserts.push(...JSON.parse(JSON.stringify(Array.isArray(rows) ? rows : [rows])));
           return { ok: true, status: 201, text: async () => '[]' };
         }
         return { ok: true, status: 200, json: async () => ([]), text: async () => '[]' };
@@ -9023,6 +9038,514 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'TOP 2 자재 발주 & 입고 관리 + 미발주 D-Day 경고: CRUD·인증잠금·D-Day 경계값·동시성병합/삭제부활방지·PC/모바일 UI·배너숨김·ws_sites/AuditLog 검증',
       Boolean(matAuthBlockedOk && modalPresetsOk && presetClickOk && matAddAndSyncOk && urgentBoundaryOk && matCrudOpsOk && pcSitesMatOk && pcHomeMatOk && pcCalMatOk && navExpandPcOk && mobUiOk && concurrencyMergeOk && emptyHideOk),
       `auth=${matAuthBlockedOk}, modal=${modalPresetsOk}, preset=${presetClickOk}, addSync=${matAddAndSyncOk}, urgent=${urgentBoundaryOk}, crud=${matCrudOpsOk}, pcSites=${pcSitesMatOk}, pcHome=${pcHomeMatOk}, pcCal=${pcCalMatOk}, navExp=${navExpandPcOk}, mobUi=${mobUiOk}, merge=${concurrencyMergeOk}, emptyHide=${emptyHideOk}`
+    );
+
+    // ================================================================================
+    // [TOP 3: 추가·변경 공사(Change Order) 등록 → 고객 공유 확인·동의 & 수금현황 자동 연동 QA]
+    // ================================================================================
+    sb.state.financeLoaded = true;
+    sb.state.financeDbData = {
+      collection: [
+        {
+          id: 'COL-CO-1',
+          siteName: '보라매우성',
+          clientName: '김고객',
+          manager: '송지은',
+          category: '전체공사',
+          status: '완료',
+          contractAmount: 30000000,
+          changeAmount: 500000,
+          changeDesc: '기존 수동 증액',
+          downPayment: 30500000,
+          collectedAmount: 30500000,
+          totalAmount: 30500000,
+          uncollectedAmount: 0,
+          stageMeta: { downPayment: { paid: true } },
+          note: '기존 수동 메모'
+        }
+      ],
+      expense: [],
+      fixedMaster: [],
+      updatedAt: '2026-12-01T00:00:00.000Z'
+    };
+    mockStore.set('finance_db', {
+      key: 'finance_db',
+      payload: JSON.parse(JSON.stringify(sb.state.financeDbData)),
+      updated_at: '2026-12-01T00:00:00.000Z',
+      updated_by: 'seed'
+    });
+
+    // 1) 인증 잠금 시 추가공사 쓰기 액션 차단 검증
+    els.get('topAccessLockOverlay').classList.add('open');
+    sb.openChangeOrderModal('보라매우성');
+    const coBlockedOpen = !els.get('changeOrderModal').classList.contains('open');
+    sb.state._changeOrderCtx = { siteName: '보라매우성', coId: null, isEdit: false };
+    sb.saveChangeOrderModal();
+    const coBlockedSave = !((sb.state.dashData.siteInfoMap['보라매우성'] || {}).changeOrders || []).length;
+    sb.toggleChangeOrderApproval('보라매우성', 'nonexistent');
+    sb.confirmDeleteChangeOrder('보라매우성', 'nonexistent');
+    const coBlockedDelModal = !els.get('deleteConfirmModal').classList.contains('open');
+    sb.state._changeOrderCtx = null;
+    els.get('topAccessLockOverlay').classList.remove('open');
+    const coAuthBlockedOk = Boolean(coBlockedOpen && coBlockedSave && coBlockedDelModal);
+
+    // 2) 모달 UI(빠른 선택 칩, 안내 문구) + 등록(pending/approved/rejected/차감) + 수금현황·공유·ws_sites·AuditLog 연동
+    wsSitesUpserts.length = 0;
+    wsFinanceUpserts.length = 0;
+    sb.openChangeOrderModal('보라매우성');
+    const coBodyRaw = els.get('changeOrderModalBody').innerHTML;
+    const coModalUiOk = Boolean(
+      els.get('changeOrderModal').classList.contains('open') &&
+      ['콘센트·전기 증설', '간접조명 추가', '추가 철거', '도배·필름 추가', '가구 변경', '설비·배관 추가', '차감 항목'].every((p) => coBodyRaw.includes(p)) &&
+      coBodyRaw.includes('승인완료 상태의 추가·변경 공사 금액은 재무·원장 [수금현황]의 증감액·추가삭제내역에 자동 반영됩니다.')
+    );
+
+    sb.selectChangeOrderPreset('차감 항목');
+    const coPresetMinusOk = els.get('coTitle').value === '차감 항목' && els.get('coSign').value === 'minus';
+    sb.selectChangeOrderPreset('간접조명 추가');
+    els.get('coSign').value = 'plus';
+    els.get('coAmount').value = '1,500,000';
+    els.get('coDateStr').value = ymdToday;
+    els.get('coReason').value = '거실 우물천장 간접조명 신설 요청';
+    els.get('coMemo').value = '내부원가-비공개-80만';
+    els.get('coStatus').value = 'approved';
+    sb.saveChangeOrderModal();
+    await flushAll();
+
+    // 두 번째 항목: 고객 확인 대기(pending) 등록
+    sb.openChangeOrderModal('보라매우성');
+    sb.selectChangeOrderPreset('콘센트·전기 증설');
+    els.get('coSign').value = 'plus';
+    els.get('coAmount').value = '400,000';
+    els.get('coDateStr').value = ymdToday;
+    els.get('coReason').value = '아일랜드 식탁 하부 콘센트 2구 증설';
+    els.get('coMemo').value = '고객확인대기메모';
+    els.get('coStatus').value = 'pending';
+    sb.saveChangeOrderModal();
+    await flushAll();
+
+    // 세 번째 항목: 보류·취소(rejected) 등록 (수금·고객공유 금액 미반영 확인)
+    sb.openChangeOrderModal('보라매우성');
+    els.get('coTitle').value = '보류항목';
+    els.get('coSign').value = 'plus';
+    els.get('coAmount').value = '999,000';
+    els.get('coDateStr').value = ymdToday;
+    els.get('coReason').value = '보류 사유';
+    els.get('coStatus').value = 'rejected';
+    sb.saveChangeOrderModal();
+    await flushAll();
+
+    const coListAfterAdd = (sb.state.dashData.siteInfoMap['보라매우성'] || {}).changeOrders || [];
+    const coLegacyAfterAdd = (sb.state.dashData.siteInfos['보라매우성'] || {}).changeOrders || [];
+    const colRow1 = sb.state.financeDbData.collection[0];
+    const storeDashAfterCo = (mockStore.get('dashboard_main') || {}).payload || {};
+    const storeCsAfterCo = (mockStore.get('client_share::cs_tok_cascade_1') || {}).payload || {};
+    const storeFinAfterCo = (mockStore.get('finance_db') || {}).payload || {};
+    const storeAuditAfterCo = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+
+    const coAddAndFinanceOk = Boolean(
+      !els.get('changeOrderModal').classList.contains('open') &&
+      coListAfterAdd.length === 3 &&
+      coLegacyAfterAdd.length === 3 &&
+      colRow1._coBaseChangeAmount === 500000 &&
+      colRow1._coBaseChangeDesc === '기존 수동 증액' &&
+      colRow1._coSyncedAmount === 1500000 &&
+      colRow1.changeAmount === 2000000 &&
+      colRow1.totalAmount === 32000000 &&
+      colRow1.uncollectedAmount === 1500000 &&
+      colRow1.status === '진행중' &&
+      colRow1.changeDesc.includes('기존 수동 증액') &&
+      colRow1.changeDesc.includes('[추가공사]') &&
+      colRow1.changeDesc.includes('간접조명 추가(+1,500,000원)') &&
+      !colRow1.changeDesc.includes('보류항목') &&
+      wsSitesUpserts.some((r) => r.site_name === '보라매우성' && r.meta && r.meta.siteInfo && Array.isArray(r.meta.siteInfo.changeOrders) && r.meta.siteInfo.changeOrders.length === 3) &&
+      wsFinanceUpserts.some((r) => r.record_key === 'collection::COL-CO-1' && r.payload && r.payload.changeAmount === 2000000) &&
+      storeDashAfterCo.siteInfoMap && storeDashAfterCo.siteInfoMap['보라매우성'].changeOrders.length === 3 &&
+      storeFinAfterCo.collection && storeFinAfterCo.collection[0].changeAmount === 2000000 &&
+      storeCsAfterCo && Array.isArray(storeCsAfterCo.changeOrders) && storeCsAfterCo.changeOrders.length === 2 &&
+      !JSON.stringify(storeCsAfterCo).includes('내부원가-비공개') &&
+      !JSON.stringify(storeCsAfterCo).includes('보류항목') &&
+      storeAuditAfterCo.some((l) => l.domain === '추가공사' && l.action === '등록' && String(l.target || '').includes('간접조명 추가'))
+    );
+
+    // 존재하지 않는 현장 동기화 안전 리턴 검증
+    const missingSiteFinRes = sb.syncChangeOrdersToFinanceCollection('없는현장_테스트');
+    const missingSiteSafeOk = missingSiteFinRes && missingSiteFinRes.updated === false;
+
+    // 3) PC & 모바일 현장 상세 UI 렌더링 및 접기/펼치기 검증
+    sb.switchDeviceMode('pc');
+    sb.state.selectedSiteKey = '보라매우성';
+    sb.switchMainTab('sites');
+    const pcSitesCoHtml = els.get('pcSiteMain').innerHTML;
+    sb.toggleChangeOrderSection('보라매우성');
+    const pcCoCollapsedOk = els.get('pcSiteMain').innerHTML.includes('▸ 펼치기') && !els.get('pcSiteMain').innerHTML.includes('거실 우물천장 간접조명 신설 요청');
+    sb.toggleChangeOrderSection('보라매우성');
+
+    sb.switchDeviceMode('mobile');
+    sb.openSiteDetailMobile('보라매우성');
+    const mobSitesCoHtml = els.get('m-page-sites').innerHTML;
+    sb.switchDeviceMode('pc');
+
+    const coSitesUiOk = Boolean(
+      pcSitesCoHtml.includes('📝 추가·변경 공사') &&
+      pcSitesCoHtml.includes('승인 1건 (+1,500,000 원)') &&
+      pcSitesCoHtml.includes('확인대기 1건') &&
+      pcSitesCoHtml.includes('+ 추가공사 등록') &&
+      pcSitesCoHtml.includes('간접조명 추가') &&
+      pcSitesCoHtml.includes('콘센트·전기 증설') &&
+      pcSitesCoHtml.includes('고객 확인 대기') &&
+      pcSitesCoHtml.includes('✓ 승인완료') &&
+      pcSitesCoHtml.includes('보류·취소') &&
+      pcCoCollapsedOk &&
+      mobSitesCoHtml.includes('📝 추가·변경 공사') &&
+      mobSitesCoHtml.includes('승인 1건 (+1,500,000 원)') &&
+      mobSitesCoHtml.includes('콘센트·전기 증설')
+    );
+
+    // 4) 고객 공유 페이지(client.html) 렌더링 + co_approval::<token> 승인 + 관리자 자동 흡수(absorbClientChangeOrderApprovals) 검증
+    const clientRootHtmlForCo = fs.readFileSync(path.join(__dirname, '..', 'client.html'), 'utf8');
+    const clientCoScript = clientRootHtmlForCo.match(/<script>([\s\S]*?)<\/script>/)[1];
+    const dashBeforeClientClickJson = JSON.stringify(mockStore.get('dashboard_main'));
+    const pendingCo = coListAfterAdd.find((o) => o.title === '콘센트·전기 증설');
+
+    const createClientVm = (searchStr, rpcApproveMode) => {
+      const cDom = {
+        shareBrandSub: { textContent: '' },
+        loadingStatusMsg: { textContent: '' },
+        clientShareRoot: { innerHTML: '' },
+        clientShareFooter: { textContent: '' },
+        clientToast: { textContent: '', classList: { add() {}, remove() {} } },
+        coApproveNameInput: { value: '김고객' }
+      };
+      const fetchedKeys = [];
+      const writtenKeys = [];
+      const cVm = vm.createContext({
+        document: {
+          title: '',
+          getElementById: (id) => cDom[id] || null,
+          createElement: () => ({ style: {}, setAttribute() {}, select() {} }),
+          execCommand: () => true,
+          body: { appendChild() {}, removeChild() {} }
+        },
+        window: { isSecureContext: true },
+        navigator: { clipboard: { writeText: async () => {} } },
+        location: { search: searchStr },
+        URLSearchParams,
+        console,
+        setTimeout,
+        clearTimeout,
+        fetch: async (url, fetchOpts = {}) => {
+          const uStr = String(url);
+          if (uStr.includes('rpc/ws_get_public_share')) {
+            const bodyObj = fetchOpts.body ? JSON.parse(fetchOpts.body) : {};
+            const k = String(bodyObj.p_share_key || '');
+            fetchedKeys.push(k);
+            const row = mockStore.get(k);
+            return {
+              ok: true,
+              status: 200,
+              json: async () => (row ? { payload: JSON.parse(JSON.stringify(row.payload)), updated_at: row.updated_at || '' } : null)
+            };
+          }
+          if (uStr.includes('rpc/ws_approve_client_change_order')) {
+            if (!rpcApproveMode) {
+              return { ok: false, status: 404, json: async () => ({ message: 'not found' }) };
+            }
+            const bodyObj = fetchOpts.body ? JSON.parse(fetchOpts.body) : {};
+            const tok = String(bodyObj.p_token || '');
+            const coId = String(bodyObj.p_co_id || '');
+            const signer = String(bodyObj.p_approved_by || '고객');
+            const appAt = String(bodyObj.p_approved_at || new Date().toISOString());
+            const appKey = 'co_approval::' + tok;
+            const shareKey = 'client_share::' + tok;
+            const curApp = (mockStore.get(appKey) && mockStore.get(appKey).payload) || {};
+            curApp[coId] = { id: coId, siteName: '보라매우성', token: tok, approvedAt: appAt, approvedBy: signer, updatedAtMs: Date.now() };
+            mockStore.set(appKey, { key: appKey, payload: curApp, updated_at: appAt, updated_by: 'client_share' });
+            writtenKeys.push(appKey);
+            const shareRow = mockStore.get(shareKey);
+            if (shareRow && shareRow.payload && Array.isArray(shareRow.payload.changeOrders)) {
+              shareRow.payload.changeOrders = shareRow.payload.changeOrders.map((c) => c.id === coId ? Object.assign({}, c, { status: 'approved', approvedAt: appAt, approvedBy: signer, approvedChannel: 'client' }) : c);
+              mockStore.set(shareKey, shareRow);
+              writtenKeys.push(shareKey);
+            }
+            return { ok: true, status: 200, json: async () => ({ ok: true }) };
+          }
+          if (uStr.includes('/ws_state_store')) {
+            const mMethod = String(fetchOpts.method || 'GET').toUpperCase();
+            if (mMethod === 'GET') {
+              const m = uStr.match(/key=eq\.([^&]+)/);
+              const k = m ? decodeURIComponent(m[1]) : '';
+              fetchedKeys.push(k);
+              const row = mockStore.get(k);
+              return { ok: true, status: 200, json: async () => (row ? [{ payload: JSON.parse(JSON.stringify(row.payload)), updated_at: row.updated_at || '' }] : []) };
+            }
+            if (mMethod === 'POST') {
+              const rows = JSON.parse(fetchOpts.body || '[]');
+              (Array.isArray(rows) ? rows : [rows]).forEach((r) => {
+                if (r && r.key) {
+                  writtenKeys.push(r.key);
+                  mockStore.set(String(r.key), JSON.parse(JSON.stringify(r)));
+                }
+              });
+              return { ok: true, status: 201, json: async () => ([]) };
+            }
+          }
+          return { ok: false, status: 404, json: async () => null };
+        }
+      });
+      vm.runInContext(clientCoScript, cVm);
+      return { cVm, cDom, fetchedKeys, writtenKeys };
+    };
+
+    const clientCoRes = createClientVm('?token=cs_tok_cascade_1', false);
+    await new Promise((r) => setTimeout(r, 20));
+    const clientBeforeClickHtml = clientCoRes.cDom.clientShareRoot.innerHTML;
+    clientCoRes.cVm.openClientCoApproveBox(pendingCo.id);
+    const clientConfirmBoxHtml = clientCoRes.cDom.clientShareRoot.innerHTML;
+    await clientCoRes.cVm.submitClientChangeOrderApproval(pendingCo.id, '김고객');
+    const clientAfterClickHtml = clientCoRes.cDom.clientShareRoot.innerHTML;
+
+    // 반장 공유 모드에서는 추가·변경 공사 금액 미노출 검증
+    const partnerCoRes = createClientVm('?mode=partner&token=ps_tok_cascade_1', false);
+    await new Promise((r) => setTimeout(r, 20));
+    const partnerCoIsolatedOk = !partnerCoRes.cDom.clientShareRoot.innerHTML.includes('추가·변경 공사 내역') && !partnerCoRes.cDom.clientShareRoot.innerHTML.includes('1,500,000');
+
+    // RPC(ws_approve_client_change_order) 경로도 동일 동작 검증
+    mockStore.set('client_share::cs_tok_rpc_test', {
+      key: 'client_share::cs_tok_rpc_test',
+      payload: {
+        token: 'cs_tok_rpc_test',
+        enabled: true,
+        siteName: '보라매우성',
+        changeOrders: [{ id: 'co_rpc_1', title: 'RPC승인항목', reason: '테스트', amount: 100000, dateStr: ymdToday, status: 'pending', approvedAt: '', approvedBy: '', approvedChannel: '' }]
+      },
+      updated_at: new Date().toISOString()
+    });
+    const clientRpcRes = createClientVm('?token=cs_tok_rpc_test', true);
+    await new Promise((r) => setTimeout(r, 20));
+    await clientRpcRes.cVm.submitClientChangeOrderApproval('co_rpc_1', '이고객');
+    const rpcCoApp = (mockStore.get('co_approval::cs_tok_rpc_test') || {}).payload || {};
+    const rpcApproveOk = Boolean(
+      rpcCoApp.co_rpc_1 && rpcCoApp.co_rpc_1.approvedBy === '이고객' &&
+      clientRpcRes.cDom.clientShareRoot.innerHTML.includes('✓ 확인·동의 완료')
+    );
+
+    const coAppRow = mockStore.get('co_approval::cs_tok_cascade_1');
+    const dashNotModifiedByClient = JSON.stringify(mockStore.get('dashboard_main')) === dashBeforeClientClickJson;
+    const clientSharePageOk = Boolean(
+      clientBeforeClickHtml.includes('📝 추가·변경 공사 내역') &&
+      clientBeforeClickHtml.includes('콘센트·전기 증설') &&
+      clientBeforeClickHtml.includes('✓ 내용 확인 및 동의') &&
+      clientConfirmBoxHtml.includes('coApproveNameInput') &&
+      clientAfterClickHtml.includes('✓ 확인·동의 완료') &&
+      clientAfterClickHtml.includes('김고객') &&
+      !clientCoRes.writtenKeys.includes('dashboard_main') &&
+      dashNotModifiedByClient &&
+      coAppRow && coAppRow.payload && coAppRow.payload[pendingCo.id] &&
+      coAppRow.payload[pendingCo.id].approvedBy === '김고객' &&
+      coAppRow.payload[pendingCo.id].siteName === '보라매우성' &&
+      partnerCoIsolatedOk &&
+      rpcApproveOk
+    );
+
+    // 관리자 대시보드 자동 흡수: checkRemoteDashAndRefresh (dashboard_main 변경 없이도 co_approval::<token> 흡수!)
+    const checkAbsRes = await sb.WSSupabaseV3.checkRemoteDashAndRefresh({ force: true, trigger: 'focus' });
+    await flushAll();
+    const promotedCo = (sb.state.dashData.siteInfoMap['보라매우성'].changeOrders || []).find((o) => o.id === pendingCo.id);
+    const colRowAfterAbsorb = sb.state.financeDbData.collection[0];
+    const storeAuditAfterAbsorb = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+    const storeCsAfterAbsorb = (mockStore.get('client_share::cs_tok_cascade_1') || {}).payload || {};
+
+    const absorbClientOk = Boolean(
+      checkAbsRes && checkAbsRes.updated === true && checkAbsRes.absorbedCount === 1 &&
+      promotedCo && promotedCo.status === 'approved' && promotedCo.approvedBy === '김고객' && promotedCo.approvedChannel === 'client' &&
+      colRowAfterAbsorb._coSyncedAmount === 1900000 &&
+      colRowAfterAbsorb.changeAmount === 2400000 &&
+      colRowAfterAbsorb.totalAmount === 32400000 &&
+      colRowAfterAbsorb.uncollectedAmount === 1900000 &&
+      colRowAfterAbsorb.changeDesc.includes('기존 수동 증액') &&
+      colRowAfterAbsorb.changeDesc.includes('콘센트·전기 증설(+400,000원)') &&
+      storeCsAfterAbsorb.changeOrders.every((c) => c.status === 'approved') &&
+      storeAuditAfterAbsorb.some((l) => l.domain === '추가공사' && l.action === '고객 승인' && String(l.target || '').includes('콘센트·전기 증설'))
+    );
+
+    // 5) 차감(-) 추가공사 등록 + 수정 + 승인취소 + 삭제 시 재무 수금현황 즉시 차감/재계산 + AuditLog 검증
+    sb.openChangeOrderModal('보라매우성');
+    sb.selectChangeOrderPreset('차감 항목');
+    els.get('coAmount').value = '300,000';
+    els.get('coDateStr').value = ymdToday;
+    els.get('coReason').value = '신발장 축소 감액';
+    els.get('coStatus').value = 'approved';
+    sb.saveChangeOrderModal();
+    await flushAll();
+    const deductCo = sb.state.dashData.siteInfoMap['보라매우성'].changeOrders.find((o) => o.title === '차감 항목');
+    const colAfterDeduct = sb.state.financeDbData.collection[0];
+    const deductOk = Boolean(
+      deductCo && deductCo.amount === -300000 &&
+      colAfterDeduct._coSyncedAmount === 1600000 &&
+      colAfterDeduct.changeAmount === 2100000 &&
+      colAfterDeduct.totalAmount === 32100000 &&
+      colAfterDeduct.uncollectedAmount === 1600000 &&
+      colAfterDeduct.changeDesc.includes('차감 항목(-300,000원)')
+    );
+
+    // 금액 수정 (400,000 -> 600,000)
+    sb.openChangeOrderModal('보라매우성', pendingCo.id);
+    els.get('coAmount').value = '600,000';
+    sb.saveChangeOrderModal();
+    await flushAll();
+    const colAfterEditAmt = sb.state.financeDbData.collection[0];
+    const editRecalcOk = Boolean(
+      colAfterEditAmt._coSyncedAmount === 1800000 &&
+      colAfterEditAmt.changeAmount === 2300000 &&
+      colAfterEditAmt.totalAmount === 32300000
+    );
+
+    // 승인 -> 대기 전환 (1,500,000원 항목 대기 전환)
+    const lightCo = sb.state.dashData.siteInfoMap['보라매우성'].changeOrders.find((o) => o.title === '간접조명 추가');
+    sb.toggleChangeOrderApproval('보라매우성', lightCo.id);
+    await flushAll();
+    const lightCoAfter = sb.state.dashData.siteInfoMap['보라매우성'].changeOrders.find((o) => o.id === lightCo.id);
+    const colAfterUnapprove = sb.state.financeDbData.collection[0];
+    const unapproveOk = Boolean(
+      lightCoAfter && lightCoAfter.status === 'pending' &&
+      !lightCoAfter.approvedAt && !lightCoAfter.approvedBy &&
+      colAfterUnapprove._coSyncedAmount === 300000 &&
+      colAfterUnapprove.changeAmount === 800000 &&
+      colAfterUnapprove.totalAmount === 30800000 &&
+      !colAfterUnapprove.changeDesc.includes('간접조명 추가')
+    );
+
+    // 승인된 나머지 2건(콘센트 600k, 차감 -300k) 삭제 시 기존 수동 증액(500,000) 및 완료 상태 100% 복원
+    sb.confirmDeleteChangeOrder('보라매우성', pendingCo.id);
+    const delConfirmCoOpened = els.get('deleteConfirmModal').classList.contains('open');
+    sb.deleteChangeOrder('보라매우성', pendingCo.id);
+    await flushAll();
+    sb.deleteChangeOrder('보라매우성', deductCo.id);
+    await flushAll();
+    const colAfterAllDel = sb.state.financeDbData.collection[0];
+    const coDelMapAfterDel = sb.state.dashData.siteInfoMap['보라매우성'].deletedChangeOrderIds || {};
+    const storeAuditAfterCoOps = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+    const deleteRestoreOk = Boolean(
+      delConfirmCoOpened &&
+      colAfterAllDel._coSyncedAmount === 0 &&
+      colAfterAllDel.changeAmount === 500000 &&
+      colAfterAllDel.totalAmount === 30500000 &&
+      colAfterAllDel.uncollectedAmount === 0 &&
+      colAfterAllDel.status === '완료' &&
+      colAfterAllDel.changeDesc === '기존 수동 증액' &&
+      Number(coDelMapAfterDel[pendingCo.id]) > 0 &&
+      Number(coDelMapAfterDel[deductCo.id]) > 0 &&
+      storeAuditAfterCoOps.some((l) => l.domain === '추가공사' && l.action === '수정') &&
+      storeAuditAfterCoOps.some((l) => l.domain === '추가공사' && l.action === '대기 전환') &&
+      storeAuditAfterCoOps.some((l) => l.domain === '추가공사' && l.action === '삭제')
+    );
+
+    // 6) Realtime co_approval::* 직접 수신 및 syncLiveFromSupabase 초기 흡수 검증
+    const rtCo = sb.state.dashData.siteInfoMap['보라매우성'].changeOrders.find((o) => o.title === '간접조명 추가');
+    const rtAppKey = 'co_approval::cs_tok_cascade_1';
+    const rtAppPayload = {
+      [rtCo.id]: { id: rtCo.id, siteName: '보라매우성', token: 'cs_tok_cascade_1', approvedAt: '2026-12-07T09:00:00.000Z', approvedBy: '박실장고객', updatedAtMs: Date.now() }
+    };
+    sb.WSSupabaseV3.handleRealtimePayload({ new: { key: rtAppKey, payload: rtAppPayload } });
+    await flushAll();
+    const rtPromotedOk = Boolean(
+      rtCo.status === 'approved' &&
+      rtCo.approvedBy === '박실장고객' &&
+      rtCo.approvedChannel === 'client' &&
+      sb.state.financeDbData.collection[0].changeAmount === 2000000
+    );
+
+    // syncLiveFromSupabase 호출 시 미흡수 co_approval 자동 흡수 검증
+    const syncCoTarget = {
+      id: 'co_sync_live_1',
+      title: '초기동기화흡수항목',
+      reason: '테스트',
+      amount: 250000,
+      dateStr: ymdToday,
+      memo: '',
+      status: 'pending',
+      approvedAt: '',
+      approvedBy: '',
+      approvedChannel: '',
+      createdAtMs: 1000,
+      updatedAtMs: 1000
+    };
+    const syncDashPayload = JSON.parse(JSON.stringify(sb.state.dashData));
+    syncDashPayload.siteInfoMap['보라매우성'].changeOrders.push(syncCoTarget);
+    syncDashPayload._updatedMs = Date.now() + 5000;
+    syncDashPayload._clientMutId = 'other_device_mut';
+    mockStore.set('dashboard_main', { key: 'dashboard_main', payload: syncDashPayload, updated_at: new Date().toISOString(), updated_by: 'other' });
+    mockStore.set(rtAppKey, {
+      key: rtAppKey,
+      payload: {
+        co_sync_live_1: { id: 'co_sync_live_1', siteName: '보라매우성', token: 'cs_tok_cascade_1', approvedAt: '2026-12-07T10:00:00.000Z', approvedBy: '최고객', updatedAtMs: Date.now() + 6000 }
+      },
+      updated_at: new Date().toISOString(),
+      updated_by: 'client_share'
+    });
+    const syncLiveRes = await sb.WSSupabaseV3.syncLiveFromSupabase({ syncFinance: true });
+    await flushAll();
+    const syncedItem = (((syncLiveRes.dashData || {}).siteInfoMap || {})['보라매우성'].changeOrders || []).find((o) => o.id === 'co_sync_live_1');
+    const syncedFinCol = ((syncLiveRes.financeData || {}).collection || [])[0];
+    const syncLiveAbsorbOk = Boolean(
+      syncedItem && syncedItem.status === 'approved' && syncedItem.approvedBy === '최고객' && syncedItem.approvedChannel === 'client' &&
+      syncedFinCol && syncedFinCol.changeAmount === 2250000
+    );
+
+    // 7) mergeSiteInfoMaps & mergeDashDataSnapshots 동시성 병합 및 deletedChangeOrderIds 삭제 부활 방지 검증
+    const localCoMerge = {
+      '보라매우성': {
+        address: '서울 동작구 101',
+        updatedAtMs: 5000,
+        changeOrders: [
+          { id: 'co_shared', title: '공유항목', amount: 100000, status: 'pending', createdAtMs: 1000, updatedAtMs: 2000 },
+          { id: 'co_local_only', title: '로컬추가', amount: 200000, status: 'approved', createdAtMs: 3000, updatedAtMs: 3500 },
+          { id: 'co_deleted_remote', title: '원격삭제부활금지', amount: 300000, status: 'pending', createdAtMs: 1000, updatedAtMs: 9000 }
+        ],
+        deletedChangeOrderIds: { co_deleted_local: 6000 }
+      }
+    };
+    const remoteCoMerge = {
+      '보라매우성': {
+        address: '서울 동작구 101',
+        updatedAtMs: 4000,
+        changeOrders: [
+          { id: 'co_shared', title: '공유항목', amount: 150000, status: 'approved', approvedBy: '고객', approvedChannel: 'client', createdAtMs: 1000, updatedAtMs: 4500 },
+          { id: 'co_remote_only', title: '원격추가', amount: -50000, status: 'approved', createdAtMs: 3100, updatedAtMs: 3600 },
+          { id: 'co_deleted_local', title: '로컬삭제부활금지', amount: 400000, status: 'pending', createdAtMs: 1000, updatedAtMs: 9500 }
+        ],
+        deletedChangeOrderIds: { co_deleted_remote: 5500 }
+      }
+    };
+    const mergedCoMap = sb.WSSupabaseV3.mergeSiteInfoMaps(localCoMerge, remoteCoMerge, { preferLocal: true, isRemoteNewer: true });
+    const mergedCos = (mergedCoMap['보라매우성'] && mergedCoMap['보라매우성'].changeOrders) || [];
+    const mergedCoDels = (mergedCoMap['보라매우성'] && mergedCoMap['보라매우성'].deletedChangeOrderIds) || {};
+    const mergedCoSnap = sb.WSSupabaseV3.mergeDashDataSnapshots(
+      { sites: JSON.parse(JSON.stringify(sb.state.dashData.sites)), siteInfoMap: localCoMerge, siteInfos: localCoMerge },
+      { sites: JSON.parse(JSON.stringify(sb.state.dashData.sites)), siteInfoMap: remoteCoMerge, siteInfos: remoteCoMerge },
+      { preferLocal: true, remoteUpdatedMs: Date.now() }
+    );
+    const snapCos = ((mergedCoSnap.siteInfoMap || {})['보라매우성'] || {}).changeOrders || [];
+    const snapLegacyCos = ((mergedCoSnap.siteInfos || {})['보라매우성'] || {}).changeOrders || [];
+    const coConcurrencyMergeOk = Boolean(
+      mergedCos.length === 3 &&
+      (mergedCos.find((o) => o.id === 'co_shared') || {}).amount === 150000 &&
+      (mergedCos.find((o) => o.id === 'co_shared') || {}).status === 'approved' &&
+      mergedCos.some((o) => o.id === 'co_local_only') &&
+      mergedCos.some((o) => o.id === 'co_remote_only' && o.amount === -50000) &&
+      !mergedCos.some((o) => o.id === 'co_deleted_remote' || o.id === 'co_deleted_local') &&
+      Number(mergedCoDels.co_deleted_remote) === 5500 &&
+      Number(mergedCoDels.co_deleted_local) === 6000 &&
+      snapCos.length === 3 &&
+      snapLegacyCos.length === 3 &&
+      !snapLegacyCos.some((o) => o.id === 'co_deleted_remote' || o.id === 'co_deleted_local')
+    );
+
+    assertTest(
+      'TOP 3 추가·변경 공사(Change Order) 등록·고객동의(co_approval::<token>)·수금현황 자동연동(수동증감 보존)·동시성병합/삭제부활방지·AuditLog 검증',
+      Boolean(coAuthBlockedOk && coModalUiOk && coPresetMinusOk && coAddAndFinanceOk && missingSiteSafeOk && coSitesUiOk && clientSharePageOk && absorbClientOk && deductOk && editRecalcOk && unapproveOk && deleteRestoreOk && rtPromotedOk && syncLiveAbsorbOk && coConcurrencyMergeOk),
+      `auth=${coAuthBlockedOk}, modal=${coModalUiOk}, presetMinus=${coPresetMinusOk}, addFin=${coAddAndFinanceOk}, missing=${missingSiteSafeOk}, sitesUi=${coSitesUiOk}, clientShare=${clientSharePageOk}, absorb=${absorbClientOk}, deduct=${deductOk}, edit=${editRecalcOk}, unapprove=${unapproveOk}, delRestore=${deleteRestoreOk}, rt=${rtPromotedOk}, syncLive=${syncLiveAbsorbOk}, merge=${coConcurrencyMergeOk}`
     );
   })());
 

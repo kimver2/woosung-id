@@ -157,10 +157,14 @@ as $$
 declare
   v_row record;
 begin
-  if p_share_key is null or (p_share_key not like 'client_share::%' and p_share_key not like 'partner_share::%') then
+  if p_share_key is null or (
+    p_share_key not like 'client_share::%'
+    and p_share_key not like 'partner_share::%'
+    and p_share_key not like 'co_approval::%'
+  ) then
     return null;
   end if;
-  if length(p_share_key) < 20 or length(p_share_key) > 200 then
+  if length(p_share_key) < 14 or length(p_share_key) > 200 then
     return null;
   end if;
 
@@ -175,6 +179,141 @@ begin
   return jsonb_build_object(
     'payload', v_row.payload,
     'updated_at', v_row.updated_at
+  );
+end;
+$$;
+
+-- 1-2) 고객 공유 페이지 추가·변경 공사 확인·동의 저장 RPC (dashboard_main 직접 수정 금지, co_approval::<token> 분리 저장)
+create or replace function public.ws_approve_client_change_order(
+  p_token text,
+  p_co_id text,
+  p_approved_by text default '고객',
+  p_approved_at text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_token text := btrim(coalesce(p_token, ''));
+  v_co_id text := btrim(coalesce(p_co_id, ''));
+  v_share_key text := 'client_share::' || btrim(coalesce(p_token, ''));
+  v_app_key text := 'co_approval::' || btrim(coalesce(p_token, ''));
+  v_share_row record;
+  v_app_row record;
+  v_share_payload jsonb;
+  v_app_payload jsonb;
+  v_co_list jsonb;
+  v_new_co_list jsonb := '[]'::jsonb;
+  v_elem jsonb;
+  v_found boolean := false;
+  v_now_iso text := coalesce(nullif(btrim(coalesce(p_approved_at, '')), ''), to_char(clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
+  v_now_ms bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+  v_signer text := coalesce(nullif(btrim(coalesce(p_approved_by, '')), ''), '고객');
+  v_entry jsonb;
+begin
+  if length(v_token) < 4 or length(v_token) > 120 or v_co_id = '' then
+    return jsonb_build_object('ok', false, 'error', 'INVALID_PARAMS');
+  end if;
+
+  select payload into v_share_row
+  from public.ws_state_store
+  where key = v_share_key;
+
+  if not found or v_share_row.payload is null then
+    return jsonb_build_object('ok', false, 'error', 'SHARE_NOT_FOUND');
+  end if;
+
+  v_share_payload := v_share_row.payload;
+  if coalesce(v_share_payload->>'enabled', 'true') = 'false' or coalesce(v_share_payload->>'shareType', 'client') = 'partner' then
+    return jsonb_build_object('ok', false, 'error', 'SHARE_DISABLED');
+  end if;
+
+  v_co_list := coalesce(v_share_payload->'changeOrders', '[]'::jsonb);
+  if jsonb_typeof(v_co_list) <> 'array' then
+    return jsonb_build_object('ok', false, 'error', 'CHANGE_ORDER_NOT_FOUND');
+  end if;
+
+  for v_elem in select * from jsonb_array_elements(v_co_list)
+  loop
+    if coalesce(v_elem->>'id', '') = v_co_id then
+      v_found := true;
+      v_new_co_list := v_new_co_list || jsonb_build_array(
+        v_elem || jsonb_build_object(
+          'status', 'approved',
+          'approvedAt', v_now_iso,
+          'approvedBy', v_signer,
+          'approvedChannel', 'client',
+          'updatedAtMs', v_now_ms
+        )
+      );
+    else
+      v_new_co_list := v_new_co_list || jsonb_build_array(v_elem);
+    end if;
+  end loop;
+
+  if not v_found then
+    return jsonb_build_object('ok', false, 'error', 'CHANGE_ORDER_NOT_FOUND');
+  end if;
+
+  v_entry := jsonb_build_object(
+    'id', v_co_id,
+    'siteName', coalesce(v_share_payload->>'siteName', ''),
+    'token', v_token,
+    'approvedAt', v_now_iso,
+    'approvedBy', v_signer,
+    'updatedAtMs', v_now_ms
+  );
+
+  select payload into v_app_row
+  from public.ws_state_store
+  where key = v_app_key;
+
+  v_app_payload := coalesce(v_app_row.payload, '{}'::jsonb);
+  if jsonb_typeof(v_app_payload) <> 'object' then
+    v_app_payload := '{}'::jsonb;
+  end if;
+  v_app_payload := v_app_payload || jsonb_build_object(v_co_id, v_entry);
+
+  insert into public.ws_state_store (key, payload, updated_at, updated_by)
+  values (v_app_key, v_app_payload, now(), 'client_share')
+  on conflict (key) do update set
+    payload = excluded.payload,
+    updated_at = excluded.updated_at,
+    updated_by = excluded.updated_by;
+
+  v_share_payload := jsonb_set(v_share_payload, '{changeOrders}', v_new_co_list, true);
+  v_share_payload := v_share_payload || jsonb_build_object('updatedAt', v_now_iso);
+
+  insert into public.ws_state_store (key, payload, updated_at, updated_by)
+  values (v_share_key, v_share_payload, now(), 'client_share')
+  on conflict (key) do update set
+    payload = excluded.payload,
+    updated_at = excluded.updated_at,
+    updated_by = excluded.updated_by;
+
+  insert into public.ws_state_store (key, payload, updated_at, updated_by)
+  values (
+    'sync_signal',
+    jsonb_build_object(
+      'changedKeys', jsonb_build_array(v_app_key, v_share_key),
+      '_clientMutId', '',
+      '_updatedMs', v_now_ms
+    ),
+    now(),
+    'client_share'
+  )
+  on conflict (key) do update set
+    payload = excluded.payload,
+    updated_at = excluded.updated_at,
+    updated_by = excluded.updated_by;
+
+  return jsonb_build_object(
+    'ok', true,
+    'approval', v_entry,
+    'approvals', v_app_payload,
+    'changeOrders', v_new_co_list
   );
 end;
 $$;
@@ -538,6 +677,7 @@ revoke all on table public.ws_state_store from anon, authenticated;
 grant select on table public.ws_state_store to anon, authenticated;
 
 grant execute on function public.ws_get_public_share(text) to anon, authenticated;
+grant execute on function public.ws_approve_client_change_order(text, text, text, text) to anon, authenticated;
 grant execute on function public.ws_rpc_verify_pin(text, text) to anon, authenticated;
 grant execute on function public.ws_rpc_select_states(text, text[]) to anon, authenticated;
 grant execute on function public.ws_rpc_upsert_states(text, jsonb) to anon, authenticated;
