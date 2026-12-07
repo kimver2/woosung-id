@@ -8268,7 +8268,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         toggle: (x, f) => (f === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (f ? (set.add(x), true) : (set.delete(x), false)))
       };
     };
-    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [] };
+    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [] };
     const makeEl = (id) => {
       let _innerHtml = '';
       const el = {
@@ -8294,7 +8294,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         get innerHTML() { return _innerHtml; },
         set innerHTML(html) {
           _innerHtml = String(html || '');
-          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody') {
+          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody') {
             const bucket = bodyChildIds[id];
             while (bucket.length) els.delete(bucket.pop());
             const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
@@ -8309,7 +8309,28 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
               els.set(fid, fEl);
               bucket.push(fid);
             }
-            const tagRe = /<(div|span|button)\b[^>]*\bid="([^"]+)"[^>]*>/gi;
+            const selectRe = /<select\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/select>/gi;
+            let sm;
+            while ((sm = selectRe.exec(_innerHtml)) !== null) {
+              const sid = sm[1];
+              const sEl = makeEl(sid);
+              const optSelM = sm[2].match(/<option\b[^>]*\bvalue="([^"]*)"[^>]*\bselected\b[^>]*>/i);
+              const firstOptM = sm[2].match(/<option\b[^>]*\bvalue="([^"]*)"[^>]*>/i);
+              sEl.value = optSelM ? decodeEnt(optSelM[1]) : (firstOptM ? decodeEnt(firstOptM[1]) : '');
+              sEl._rawInner = sm[2];
+              els.set(sid, sEl);
+              bucket.push(sid);
+            }
+            const taRe = /<textarea\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/gi;
+            let tam;
+            while ((tam = taRe.exec(_innerHtml)) !== null) {
+              const taId = tam[1];
+              const taEl = makeEl(taId);
+              taEl.value = decodeEnt(tam[2]);
+              els.set(taId, taEl);
+              bucket.push(taId);
+            }
+            const tagRe = /<(div|span|button|datalist)\b[^>]*\bid="([^"]+)"[^>]*>/gi;
             let tm;
             while ((tm = tagRe.exec(_innerHtml)) !== null) {
               const tag = tm[1].toLowerCase();
@@ -8363,11 +8384,13 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'taskSheetModal', 'taskSheetTitle', 'taskSheetBody', 'taskSheetFooter',
       'pcCalDetailDrawer', 'pcCalDrawerTitle', 'pcCalDrawerBody', 'pcCalDrawerFooter',
       'siteCascadeShiftModal', 'siteCascadeShiftModalTitle', 'siteCascadeShiftModalBody', 'siteCascadeShiftModalFooter',
+      'materialOrderModal', 'materialOrderModalTitle', 'materialOrderModalBody', 'materialOrderModalFooter',
       'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter'
     ].forEach((id) => els.set(id, makeEl(id)));
 
     const mockStore = new Map();
     const wsTasksUpserts = [];
+    const wsSitesUpserts = [];
     const pendingFetchPromises = [];
     const trackedFetch = (rawUrl, init = {}) => {
       const p = (async () => {
@@ -8392,6 +8415,9 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
           if (body.p_table === 'ws_tasks' && body.p_op === 'upsert' && Array.isArray(body.p_rows)) {
             wsTasksUpserts.push(...JSON.parse(JSON.stringify(body.p_rows)));
           }
+          if (body.p_table === 'ws_sites' && body.p_op === 'upsert' && Array.isArray(body.p_rows)) {
+            wsSitesUpserts.push(...JSON.parse(JSON.stringify(body.p_rows)));
+          }
           return { ok: true, status: 200, text: async () => '[]' };
         }
         if (u.pathname.endsWith('/ws_state_store')) {
@@ -8410,6 +8436,11 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         if (u.pathname.endsWith('/ws_tasks') && method === 'POST') {
           const rows = init && init.body ? JSON.parse(init.body) : [];
           wsTasksUpserts.push(...JSON.parse(JSON.stringify(Array.isArray(rows) ? rows : [rows])));
+          return { ok: true, status: 201, text: async () => '[]' };
+        }
+        if (u.pathname.endsWith('/ws_sites') && method === 'POST') {
+          const rows = init && init.body ? JSON.parse(init.body) : [];
+          wsSitesUpserts.push(...JSON.parse(JSON.stringify(Array.isArray(rows) ? rows : [rows])));
           return { ok: true, status: 201, text: async () => '[]' };
         }
         return { ok: true, status: 200, json: async () => ([]), text: async () => '[]' };
@@ -8680,6 +8711,318 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'TOP 1 후속 공정 일괄 밀기(Cascade Shift): 근무일·공휴일·연말넘김 계산, 대상 선별, 수정 모달 캐스케이드, 현장상세(PC·모바일) 일괄밀기 모달 및 ws_tasks·공유·AuditLog 동기화 검증',
       Boolean(helperOk && targetsOk && initiallyHidden && panelAppeared && togglePreviewOk && unshiftedCheckOk && modalCascadeOk && pcHasShiftBtn && mobHasShiftBtn && blockedByAuthLock && bulkModalAndSyncOk),
       `helper=${helperOk}, targets=${targetsOk}, initHide=${initiallyHidden}, panel=${panelAppeared}, togglePv=${togglePreviewOk}, unshifted=${unshiftedCheckOk}, modalCascade=${modalCascadeOk}, btns=(${pcHasShiftBtn},${mobHasShiftBtn}), authLock=${blockedByAuthLock}, bulkSync=${bulkModalAndSyncOk}`
+    );
+
+    // ================================================================================
+    // [TOP 2: 자재 발주 & 입고 관리 + 미발주 D-Day 경고 런타임 QA]
+    // ================================================================================
+    const realTodayYmd = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(new Date());
+    const dayShift = (offset) => {
+      const p = realTodayYmd.split('-').map(Number);
+      const dt = new Date(p[0], p[1] - 1, p[2] + offset);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    };
+    const ymdMinus2 = dayShift(-2);
+    const ymdMinus1 = dayShift(-1);
+    const ymdToday = realTodayYmd;
+    const ymdPlus3 = dayShift(3);
+    const ymdPlus4 = dayShift(4);
+    const ymdPlus5 = dayShift(5);
+
+    sb.state.dashData.partners = ['타일_대림세라믹', '마루_구정마루', '조명_을지로조명'];
+    sb.state.dashData.siteInfos = {
+      '보라매우성': { address: '서울 동작구 101' }
+    };
+    sb.state.dashData.sites.push({
+      siteKey: 'ARCHIVED::완료아파트',
+      siteName: '완료아파트',
+      scope: 'site',
+      colorCode: '2',
+      colorHex: '#10b981',
+      isArchived: true,
+      isAllCompleted: true,
+      tasks: [
+        { id: 'c_t_arch_done', taskId: 'c_t_arch_done', taskName: '마감', startDateStr: '2026-11-30', endDateStr: '2026-11-30', status: '완료', manager: '송지은', isArchived: true }
+      ]
+    });
+    sb.state.dashData.siteInfoMap['완료아파트'] = {
+      address: '서울 서초구 200',
+      materialOrders: [
+        { id: 'mat_arch_1', itemName: '아카이브도기', spec: 'A-1', vendor: '바스', orderDeadline: ymdMinus2, deliveryDate: ymdMinus1, status: 'pending', memo: '', createdAtMs: 1000, updatedAtMs: 1000 }
+      ],
+      deletedMaterialOrderIds: {}
+    };
+
+    // 1) 인증 잠금 시 자재 발주 쓰기 액션 차단 검증
+    els.get('topAccessLockOverlay').classList.add('open');
+    sb.openMaterialOrderModal('보라매우성');
+    const matBlockedOpen = !els.get('materialOrderModal').classList.contains('open');
+    sb.state._materialOrderCtx = { siteName: '보라매우성', orderId: null, isEdit: false };
+    sb.saveMaterialOrderModal();
+    const matBlockedSave = !((sb.state.dashData.siteInfoMap['보라매우성'] || {}).materialOrders || []).length;
+    sb.cycleMaterialOrderStatus('보라매우성', 'nonexistent');
+    sb.confirmDeleteMaterialOrder('보라매우성', 'nonexistent');
+    const matBlockedDelModal = !els.get('deleteConfirmModal').classList.contains('open');
+    sb.state._materialOrderCtx = null;
+    els.get('topAccessLockOverlay').classList.remove('open');
+    const matAuthBlockedOk = Boolean(matBlockedOpen && matBlockedSave && matBlockedDelModal);
+
+    // 2) 모달 UI(빠른 선택 칩, 거래처 datalist) + 자재 추가(지연/D-Day/D-3/D-4/기한없음/발주완료/입고완료) + 저장/동기화/AuditLog 검증
+    wsSitesUpserts.length = 0;
+    sb.openMaterialOrderModal('보라매우성');
+    const matBodyRaw = els.get('materialOrderModalBody').innerHTML;
+    const modalPresetsOk = Boolean(
+      els.get('materialOrderModal').classList.contains('open') &&
+      ['타일', '마루', '창호', '도기', '가구', '조명', '필름', '도어', '수전', '벽지', '기타'].every((p) => matBodyRaw.includes(p)) &&
+      els.get('moVendorDatalist') && els.get('moVendorDatalist')._rawInner.includes('타일_대림세라믹')
+    );
+
+    sb.selectMaterialOrderPreset('타일');
+    const presetClickOk = els.get('moItemName').value === '타일';
+    els.get('moItemName').value = '포세린 타일';
+    els.get('moSpec').value = '600x600 라이트그레이';
+    els.get('moVendor').value = '타일_대림세라믹';
+    els.get('moOrderDeadline').value = ymdMinus2; // 지연 +2일
+    els.get('moDeliveryDate').value = ymdPlus3;
+    els.get('moStatus').value = 'pending';
+    els.get('moMemo').value = '욕실 1,2호기 10박스';
+    sb.saveMaterialOrderModal();
+    await flushAll();
+
+    const addViaModal = async ({ itemName, spec, vendor, orderDeadline, deliveryDate, status, memo }) => {
+      sb.openMaterialOrderModal('보라매우성');
+      els.get('moItemName').value = itemName;
+      els.get('moSpec').value = spec || '';
+      els.get('moVendor').value = vendor || '';
+      els.get('moOrderDeadline').value = orderDeadline || '';
+      els.get('moDeliveryDate').value = deliveryDate || '';
+      els.get('moStatus').value = status || 'pending';
+      els.get('moMemo').value = memo || '';
+      sb.saveMaterialOrderModal();
+      await flushAll();
+    };
+
+    await addViaModal({ itemName: '강마루', spec: '프리미엄 오크', vendor: '마루_구정마루', orderDeadline: ymdToday, deliveryDate: ymdPlus4, status: 'pending', memo: '오늘 마감' });
+    await addViaModal({ itemName: '조명기구', spec: '매입등 3인치', vendor: '조명_을지로조명', orderDeadline: ymdPlus3, deliveryDate: ymdPlus5, status: 'pending', memo: 'D-3 경계' });
+    await addViaModal({ itemName: '시스템창호', spec: '로이유리 24T', vendor: '창호사', orderDeadline: ymdPlus4, deliveryDate: ymdPlus5, status: 'pending', memo: 'D-4 제외' });
+    await addViaModal({ itemName: '문선필름', spec: '화이트무광', vendor: '필름사', orderDeadline: '', deliveryDate: '', status: 'pending', memo: '기한없음' });
+    await addViaModal({ itemName: '기발주도기', spec: '원피스양변기', vendor: '도기사', orderDeadline: ymdMinus2, deliveryDate: ymdPlus3, status: 'ordered', memo: '발주완료 제외' });
+    await addViaModal({ itemName: '입고수전', spec: '니켈수전', vendor: '수전사', orderDeadline: ymdMinus2, deliveryDate: ymdMinus1, status: 'delivered', memo: '입고완료 제외' });
+
+    const infoMapOrders = (sb.state.dashData.siteInfoMap['보라매우성'] || {}).materialOrders || [];
+    const siteInfosOrders = (sb.state.dashData.siteInfos['보라매우성'] || {}).materialOrders || [];
+    const cachedDashRaw = storageMap.get('ws_dashboard_data_v3');
+    const cachedDash = cachedDashRaw ? JSON.parse(cachedDashRaw) : {};
+    const storeDashAfterMat = (mockStore.get('dashboard_main') || {}).payload || {};
+    const storeAuditAfterMatAdd = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+
+    const matAddAndSyncOk = Boolean(
+      !els.get('materialOrderModal').classList.contains('open') &&
+      infoMapOrders.length === 7 &&
+      siteInfosOrders.length === 7 &&
+      cachedDash.siteInfoMap && cachedDash.siteInfoMap['보라매우성'] && cachedDash.siteInfoMap['보라매우성'].materialOrders.length === 7 &&
+      storeDashAfterMat.siteInfoMap && storeDashAfterMat.siteInfoMap['보라매우성'] && storeDashAfterMat.siteInfoMap['보라매우성'].materialOrders.length === 7 &&
+      wsSitesUpserts.some((r) => r.site_name === '보라매우성' && r.meta && r.meta.siteInfo && Array.isArray(r.meta.siteInfo.materialOrders) && r.meta.siteInfo.materialOrders.length === 7) &&
+      storeAuditAfterMatAdd.some((l) => l.domain === '자재발주' && l.action === '등록' && String(l.target || '').includes('포세린 타일'))
+    );
+
+    // 3) getUrgentMaterialOrders 경계값 검증 (지연+오늘+D-3 포함, D-4/기한없음/ordered/delivered/아카이브 제외, 중복제거, 오름차순)
+    const urgentList = sb.getUrgentMaterialOrders(realTodayYmd, 3);
+    const urgentNames = urgentList.map((u) => u.itemName);
+    const urgentDDays = urgentList.map((u) => u.dDayLabel);
+    const urgentBoundaryOk = Boolean(
+      JSON.stringify(urgentNames) === JSON.stringify(['포세린 타일', '강마루', '조명기구']) &&
+      JSON.stringify(urgentDDays) === JSON.stringify(['지연 +2일', 'D-Day', 'D-3']) &&
+      !urgentNames.includes('시스템창호') &&
+      !urgentNames.includes('문선필름') &&
+      !urgentNames.includes('기발주도기') &&
+      !urgentNames.includes('입고수전') &&
+      !urgentNames.includes('아카이브도기')
+    );
+
+    // 4) 원클릭 상태전환 (pending -> ordered -> delivered -> pending), 수정, 삭제 검증
+    const tileOrder = infoMapOrders.find((o) => o.itemName === '포세린 타일');
+    sb.cycleMaterialOrderStatus('보라매우성', tileOrder.id);
+    await flushAll();
+    const afterCycle1 = (sb.state.dashData.siteInfoMap['보라매우성'].materialOrders.find((o) => o.id === tileOrder.id) || {}).status;
+    const urgentAfterOrdered = sb.getUrgentMaterialOrders(realTodayYmd, 3).map((u) => u.itemName);
+    sb.cycleMaterialOrderStatus('보라매우성', tileOrder.id);
+    await flushAll();
+    const afterCycle2 = (sb.state.dashData.siteInfoMap['보라매우성'].materialOrders.find((o) => o.id === tileOrder.id) || {}).status;
+    sb.cycleMaterialOrderStatus('보라매우성', tileOrder.id);
+    await flushAll();
+    const afterCycle3 = (sb.state.dashData.siteInfoMap['보라매우성'].materialOrders.find((o) => o.id === tileOrder.id) || {}).status;
+
+    sb.openMaterialOrderModal('보라매우성', tileOrder.id);
+    els.get('moSpec').value = '600x600 비안코 수정';
+    els.get('moOrderDeadline').value = ymdMinus1;
+    sb.saveMaterialOrderModal();
+    await flushAll();
+    const editedTile = sb.state.dashData.siteInfoMap['보라매우성'].materialOrders.find((o) => o.id === tileOrder.id);
+
+    const filmOrder = infoMapOrders.find((o) => o.itemName === '문선필름');
+    sb.confirmDeleteMaterialOrder('보라매우성', filmOrder.id);
+    const delConfirmMatOpened = els.get('deleteConfirmModal').classList.contains('open');
+    sb.deleteMaterialOrder('보라매우성', filmOrder.id);
+    await flushAll();
+    const ordersAfterDel = sb.state.dashData.siteInfoMap['보라매우성'].materialOrders;
+    const delMapAfterDel = sb.state.dashData.siteInfoMap['보라매우성'].deletedMaterialOrderIds || {};
+    const storeAuditAfterMatOps = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+
+    const matCrudOpsOk = Boolean(
+      afterCycle1 === 'ordered' &&
+      JSON.stringify(urgentAfterOrdered) === JSON.stringify(['강마루', '조명기구']) &&
+      afterCycle2 === 'delivered' &&
+      afterCycle3 === 'pending' &&
+      editedTile && editedTile.spec === '600x600 비안코 수정' && editedTile.orderDeadline === ymdMinus1 &&
+      delConfirmMatOpened &&
+      !els.get('deleteConfirmModal').classList.contains('open') &&
+      ordersAfterDel.length === 6 &&
+      !ordersAfterDel.some((o) => o.id === filmOrder.id) &&
+      Number(delMapAfterDel[filmOrder.id]) > 0 &&
+      storeAuditAfterMatOps.some((l) => l.domain === '자재발주' && l.action === '상태변경') &&
+      storeAuditAfterMatOps.some((l) => l.domain === '자재발주' && l.action === '수정') &&
+      storeAuditAfterMatOps.some((l) => l.domain === '자재발주' && l.action === '삭제')
+    );
+
+    // 5) PC & 모바일 현장 상세, 홈, 캘린더 경고 배너 렌더링 + 클릭 시 섹션 자동 펼침 + 0건 시 숨김 검증
+    sb.switchDeviceMode('pc');
+    sb.state.selectedSiteKey = '보라매우성';
+    sb.switchMainTab('sites');
+    const pcSitesHtml = els.get('pcSiteMain').innerHTML;
+    const pcSitesMatOk = Boolean(
+      pcSitesHtml.includes('📦 자재 발주·입고 관리') &&
+      pcSitesHtml.includes('미발주 4') &&
+      pcSitesHtml.includes('발주완료 1') &&
+      pcSitesHtml.includes('입고완료 1') &&
+      pcSitesHtml.includes('+ 자재 추가') &&
+      pcSitesHtml.includes('지연 +1일') &&
+      pcSitesHtml.includes('D-Day') &&
+      pcSitesHtml.includes('D-3') &&
+      pcSitesHtml.includes('포세린 타일')
+    );
+
+    sb.switchMainTab('home');
+    const pcHomeHtml = els.get('page-home').innerHTML;
+    const pcHomeMatOk = Boolean(
+      pcHomeHtml.includes('📦 발주 마감 임박·지연 자재 (3건)') &&
+      pcHomeHtml.includes('포세린 타일') &&
+      pcHomeHtml.includes('openSiteMaterialOrders')
+    );
+
+    sb.switchMainTab('calendar');
+    const pcCalFullHtml = els.get('pcCalMain').innerHTML;
+    sb.moveCalendarMonth(1);
+    const pcCalPartialHtml = els.get('pcCalMain').innerHTML;
+    const pcCalAlertWrapHtml = (els.get('pcCalMaterialAlertWrap') && els.get('pcCalMaterialAlertWrap').innerHTML) || pcCalPartialHtml;
+    const pcCalMatOk = Boolean(
+      pcCalFullHtml.includes('📦 발주 마감 임박·지연 자재 (3건)') &&
+      pcCalFullHtml.includes('포세린 타일')
+    );
+
+    // 접힌 상태에서도 openSiteMaterialOrders 호출 시 펼쳐지며 현장 상세로 이동
+    sb.state.materialSectionCollapsed['보라매우성'] = true;
+    sb.openSiteMaterialOrders('보라매우성', editedTile.id, false);
+    const navExpandPcOk = Boolean(
+      sb.state.pcTab === 'sites' &&
+      sb.state.materialSectionCollapsed['보라매우성'] === false &&
+      els.get('pcSiteMain').innerHTML.includes('포세린 타일')
+    );
+
+    // 모바일 홈 / 캘린더 / 현장 상세 렌더링 검증
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('home');
+    const mobHomeHtml = els.get('m-page-home').innerHTML;
+    sb.switchMobileTab('calendar');
+    const mobCalHtml = els.get('m-page-calendar').innerHTML;
+    sb.state.materialSectionCollapsed['보라매우성'] = true;
+    sb.openSiteMaterialOrders('보라매우성', editedTile.id, true);
+    const mobSitesHtml = els.get('m-page-sites').innerHTML;
+    const mobUiOk = Boolean(
+      mobHomeHtml.includes('📦 발주 마감 임박·지연 자재 (3건)') &&
+      mobHomeHtml.includes('포세린 타일') &&
+      mobCalHtml.includes('📦 발주 마감 임박·지연 자재 (3건)') &&
+      sb.state.mobileTab === 'sites' &&
+      sb.state.materialSectionCollapsed['보라매우성'] === false &&
+      mobSitesHtml.includes('📦 자재 발주·입고 관리') &&
+      mobSitesHtml.includes('포세린 타일') &&
+      mobSitesHtml.includes('미발주 4')
+    );
+
+    // 6) mergeSiteInfoMaps & mergeDashDataSnapshots 동시성 병합 및 삭제 부활 방지 검증
+    const localInfoForMerge = {
+      '보라매우성': {
+        address: '서울 동작구 101',
+        updatedAtMs: 5000,
+        materialOrders: [
+          { id: 'm_shared', itemName: '공유품목', spec: 'OLD', status: 'pending', createdAtMs: 1000, updatedAtMs: 2000 },
+          { id: 'm_local_only', itemName: '로컬신규', spec: 'L1', status: 'pending', createdAtMs: 3000, updatedAtMs: 3500 },
+          { id: 'm_deleted_remote', itemName: '원격삭제부활금지', spec: 'DEL', status: 'pending', createdAtMs: 1000, updatedAtMs: 9000 }
+        ],
+        deletedMaterialOrderIds: { m_deleted_local: 6000 }
+      }
+    };
+    const remoteInfoForMerge = {
+      '보라매우성': {
+        address: '서울 동작구 101',
+        updatedAtMs: 4000,
+        materialOrders: [
+          { id: 'm_shared', itemName: '공유품목', spec: 'REMOTE_NEW', status: 'ordered', createdAtMs: 1000, updatedAtMs: 4500 },
+          { id: 'm_remote_only', itemName: '원격신규', spec: 'R1', status: 'pending', createdAtMs: 3100, updatedAtMs: 3600 },
+          { id: 'm_deleted_local', itemName: '로컬삭제부활금지', spec: 'LDEL', status: 'pending', createdAtMs: 1000, updatedAtMs: 9500 }
+        ],
+        deletedMaterialOrderIds: { m_deleted_remote: 5500 }
+      }
+    };
+    const mergedMapRes = sb.WSSupabaseV3.mergeSiteInfoMaps(localInfoForMerge, remoteInfoForMerge, { preferLocal: true, isRemoteNewer: true });
+    const mergedOrders = (mergedMapRes['보라매우성'] && mergedMapRes['보라매우성'].materialOrders) || [];
+    const mergedDelMap = (mergedMapRes['보라매우성'] && mergedMapRes['보라매우성'].deletedMaterialOrderIds) || {};
+    const mergedSnapRes = sb.WSSupabaseV3.mergeDashDataSnapshots(
+      { sites: JSON.parse(JSON.stringify(sb.state.dashData.sites)), siteInfoMap: localInfoForMerge, siteInfos: localInfoForMerge },
+      { sites: JSON.parse(JSON.stringify(sb.state.dashData.sites)), siteInfoMap: remoteInfoForMerge, siteInfos: remoteInfoForMerge },
+      { preferLocal: true, remoteUpdatedMs: Date.now() }
+    );
+    const snapOrders = ((mergedSnapRes.siteInfoMap || {})['보라매우성'] || {}).materialOrders || [];
+    const snapLegacyOrders = ((mergedSnapRes.siteInfos || {})['보라매우성'] || {}).materialOrders || [];
+    const concurrencyMergeOk = Boolean(
+      mergedOrders.length === 3 &&
+      (mergedOrders.find((o) => o.id === 'm_shared') || {}).spec === 'REMOTE_NEW' &&
+      (mergedOrders.find((o) => o.id === 'm_shared') || {}).status === 'ordered' &&
+      mergedOrders.some((o) => o.id === 'm_local_only') &&
+      mergedOrders.some((o) => o.id === 'm_remote_only') &&
+      !mergedOrders.some((o) => o.id === 'm_deleted_remote' || o.id === 'm_deleted_local') &&
+      Number(mergedDelMap.m_deleted_remote) === 5500 &&
+      Number(mergedDelMap.m_deleted_local) === 6000 &&
+      snapOrders.length === 3 &&
+      snapLegacyOrders.length === 3 &&
+      !snapLegacyOrders.some((o) => o.id === 'm_deleted_remote' || o.id === 'm_deleted_local')
+    );
+
+    // 7) 긴급 미발주 자재 0건일 때 홈 & 캘린더 배너 숨김 검증
+    sb.state.dashData.siteInfoMap['보라매우성'].materialOrders.forEach((o) => {
+      if (o && o.status === 'pending') o.status = 'ordered';
+    });
+    sb.switchDeviceMode('pc');
+    sb.switchMainTab('home');
+    const pcHomeHiddenOk = !els.get('page-home').innerHTML.includes('발주 마감 임박·지연 자재');
+    sb.switchMainTab('calendar');
+    const pcCalHiddenOk = !els.get('pcCalMain').innerHTML.includes('발주 마감 임박·지연 자재');
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('home');
+    const mobHomeHiddenOk = !els.get('m-page-home').innerHTML.includes('발주 마감 임박·지연 자재');
+    sb.switchMobileTab('calendar');
+    const mobCalHiddenOk = !els.get('m-page-calendar').innerHTML.includes('발주 마감 임박·지연 자재');
+    const emptyHideOk = Boolean(pcHomeHiddenOk && pcCalHiddenOk && mobHomeHiddenOk && mobCalHiddenOk);
+
+    assertTest(
+      'TOP 2 자재 발주 & 입고 관리 + 미발주 D-Day 경고: CRUD·인증잠금·D-Day 경계값·동시성병합/삭제부활방지·PC/모바일 UI·배너숨김·ws_sites/AuditLog 검증',
+      Boolean(matAuthBlockedOk && modalPresetsOk && presetClickOk && matAddAndSyncOk && urgentBoundaryOk && matCrudOpsOk && pcSitesMatOk && pcHomeMatOk && pcCalMatOk && navExpandPcOk && mobUiOk && concurrencyMergeOk && emptyHideOk),
+      `auth=${matAuthBlockedOk}, modal=${modalPresetsOk}, preset=${presetClickOk}, addSync=${matAddAndSyncOk}, urgent=${urgentBoundaryOk}, crud=${matCrudOpsOk}, pcSites=${pcSitesMatOk}, pcHome=${pcHomeMatOk}, pcCal=${pcCalMatOk}, navExp=${navExpandPcOk}, mobUi=${mobUiOk}, merge=${concurrencyMergeOk}, emptyHide=${emptyHideOk}`
     );
   })());
 

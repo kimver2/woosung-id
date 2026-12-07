@@ -3024,6 +3024,265 @@
     .mobile-screen-inner .ws-as-two-col { grid-template-columns: 1fr; gap: 10px; }
     .mobile-screen-inner .ws-as-subcard { padding: 11px; }
     .mobile-screen-inner .ws-as-partner-detail-box { padding: 10px; }
+
+    /* ================= 자재 발주·입고 관리 & 미발주 D-Day 경고 ================= */
+    .ws-mat-card {
+      background: #ffffff;
+      border: 1px solid #dbeafe;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .ws-mat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 13px;
+      background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .ws-mat-card.is-collapsed .ws-mat-header {
+      border-bottom: none;
+    }
+    .ws-mat-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .ws-mat-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .ws-mat-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .ws-mat-sum-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .ws-mat-sum-badge.pending { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .ws-mat-sum-badge.pending.zero { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
+    .ws-mat-sum-badge.ordered { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .ws-mat-sum-badge.delivered { background: #ecfdf5; color: #059669; border-color: #a7f3d0; }
+    .ws-mat-head-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ws-mat-body {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #ffffff;
+    }
+    .ws-mat-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border: 1px solid #e2e8f0;
+      border-left: 3.5px solid #94a3b8;
+      border-radius: 8px;
+      background: #f8fafc;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ws-mat-item.status-pending { border-left-color: #f59e0b; background: #fffdf7; }
+    .ws-mat-item.status-pending.is-urgent { border-left-color: #dc2626; background: #fffafa; border-color: #fecaca; }
+    .ws-mat-item.status-ordered { border-left-color: #2563eb; background: #f8faff; }
+    .ws-mat-item.status-delivered { border-left-color: #10b981; background: #f8fefb; opacity: 0.88; }
+    .ws-mat-item-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ws-mat-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ws-mat-item-name {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .ws-mat-item.status-delivered .ws-mat-item-name {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    .ws-mat-spec-chip {
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+    .ws-mat-dday {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .ws-mat-dday.overdue { background: #dc2626; color: #ffffff; }
+    .ws-mat-dday.dday { background: #ea580c; color: #ffffff; }
+    .ws-mat-dday.soon { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .ws-mat-dday.normal { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+    .ws-mat-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #475569;
+    }
+    .ws-mat-memo {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .ws-mat-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .ws-mat-status-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .ws-mat-status-btn.status-pending { background: #fef3c7; color: #b45309; border-color: #fde68a; }
+    .ws-mat-status-btn.status-pending:hover { background: #fde68a; }
+    .ws-mat-status-btn.status-ordered { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+    .ws-mat-status-btn.status-ordered:hover { background: #bfdbfe; }
+    .ws-mat-status-btn.status-delivered { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .ws-mat-status-btn.status-delivered:hover { background: #bbf7d0; }
+    .ws-mat-preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .ws-mat-preset-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .ws-mat-preset-chip:hover { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+    .ws-mat-preset-chip.active { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+
+    .home-mat-alert-card {
+      background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%);
+      border: 1.5px solid #fca5a5;
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.08);
+    }
+    .home-mat-alert-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 8px;
+      margin-top: 9px;
+    }
+    .home-mat-alert-item {
+      background: #ffffff;
+      border: 1px solid #fecaca;
+      border-left: 4px solid #dc2626;
+      border-radius: 8px;
+      padding: 9px 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    .home-mat-alert-item.is-soon { border-left-color: #d97706; border-color: #fde68a; }
+    .home-mat-alert-item:hover { transform: translateY(-1px); box-shadow: 0 3px 10px rgba(220, 38, 38, 0.12); }
+
+    .cal-mat-alert-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #fef2f2 0%, #fffbeb 100%);
+      border: 1px solid #fca5a5;
+      border-radius: 9px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .cal-mat-alert-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .cal-mat-alert-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid #fecaca;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cal-mat-alert-chip:hover { background: #fee2e2; border-color: #f87171; }
+    .mobile-screen-inner .ws-mat-header { padding: 8px 10px; }
+    .mobile-screen-inner .ws-mat-body { padding: 8px 9px; }
+    .mobile-screen-inner .ws-mat-item { flex-direction: column; gap: 7px; padding: 8px 9px; }
+    .mobile-screen-inner .ws-mat-item-actions { width: 100%; justify-content: flex-end; }
+    .mobile-screen-inner .cal-mat-alert-banner { padding: 7px 9px; margin-bottom: 8px; border-radius: 8px; }
+    .mobile-screen-inner .cal-mat-alert-chip { font-size: 11px; padding: 2px 7px; }
   </style>
 </head>
 <body>
@@ -3475,6 +3734,18 @@
     </div>
   </div>
 
+  <!-- 9.7. 자재 발주·입고 등록 / 수정 모달 -->
+  <div class="ws-modal-backdrop" id="materialOrderModal">
+    <div class="ws-modal-card" style="max-width: 560px; width: 95%;">
+      <div class="ws-modal-header">
+        <div class="ws-modal-title" id="materialOrderModalTitle">📦 자재 발주·입고 등록</div>
+        <button type="button" class="ws-modal-close" onclick="closeMaterialOrderModal()">✕</button>
+      </div>
+      <div class="ws-modal-body" id="materialOrderModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="ws-modal-footer" id="materialOrderModalFooter"></div>
+    </div>
+  </div>
+
   <!-- 11. 화면 캡쳐 및 이미지 저장 모달 -->
   <div class="ws-modal-backdrop" id="captureModal">
     <div class="ws-modal-card" style="max-width:680px;max-height:90vh;">
@@ -3840,7 +4111,11 @@ end $$;`;
         auditLastSyncedAt: "",
         auditSyncError: "",
         pcSidebarWidth: 270,
-        uploadFiles: []
+        uploadFiles: [],
+        materialSectionCollapsed: {},
+        _materialOrderCtx: null,
+        _pendingScrollToMaterial: null,
+        _pendingDeleteMaterialCtx: null
       };
 
       // ================= 공통 유틸 =================
@@ -4842,6 +5117,346 @@ end $$;`;
       window.previewCascadeShiftTasks = previewCascadeShiftTasks;
       window.applyCascadeShiftToTasks = applyCascadeShiftToTasks;
       window.resolveTaskSheetCascadeContext = resolveTaskSheetCascadeContext;
+
+      // ================= [자재 발주·입고 관리 & 미발주 D-Day 경고 공용 헬퍼] =================
+      const MATERIAL_ORDER_PRESETS = ["타일", "마루", "창호", "도기", "가구", "조명", "필름", "도어", "수전", "벽지", "기타"];
+      const MATERIAL_ORDER_STATUS_META = {
+        pending: { label: "미발주", icon: "⏳", next: "ordered" },
+        ordered: { label: "발주완료", icon: "🚚", next: "delivered" },
+        delivered: { label: "입고완료", icon: "✅", next: "pending" }
+      };
+
+      function normalizeMaterialOrderStatus(rawStatus) {
+        const s = String(rawStatus || "").trim().toLowerCase();
+        if (s === "ordered" || rawStatus === "발주완료") return "ordered";
+        if (s === "delivered" || rawStatus === "입고완료") return "delivered";
+        return "pending";
+      }
+
+      function getMaterialOrderStatusLabel(status) {
+        const st = normalizeMaterialOrderStatus(status);
+        return (MATERIAL_ORDER_STATUS_META[st] && MATERIAL_ORDER_STATUS_META[st].label) || "미발주";
+      }
+
+      function resolveSiteInfoMapEntryKey(siteName, infoMap) {
+        const clean = String(siteName || "").trim();
+        if (!clean || !infoMap || typeof infoMap !== "object") return clean;
+        if (Object.prototype.hasOwnProperty.call(infoMap, clean)) return clean;
+        const normTarget = typeof normalizeSiteNameForMatch === "function" ? normalizeSiteNameForMatch(clean) : clean.replace(/\s+/g, "").toLowerCase();
+        const found = Object.keys(infoMap).find((k) => {
+          if (!k) return false;
+          const normK = typeof normalizeSiteNameForMatch === "function" ? normalizeSiteNameForMatch(k) : String(k).replace(/\s+/g, "").toLowerCase();
+          return normK && normK === normTarget;
+        });
+        return found || clean;
+      }
+
+      function getSiteMaterialOrderState(siteName, dashDataOpt) {
+        const dash = dashDataOpt || (typeof state !== "undefined" ? state.dashData : null) || {};
+        const cleanName = String(siteName || "").trim();
+        const infoMap = (dash.siteInfoMap && typeof dash.siteInfoMap === "object") ? dash.siteInfoMap : {};
+        const legacyMap = (dash.siteInfos && typeof dash.siteInfos === "object") ? dash.siteInfos : {};
+        const mapKey = resolveSiteInfoMapEntryKey(cleanName, infoMap);
+        const legKey = resolveSiteInfoMapEntryKey(cleanName, legacyMap);
+        const primary = infoMap[mapKey] || null;
+        const legacy = legacyMap[legKey] || null;
+
+        const deletedIds = {};
+        [primary && primary.deletedMaterialOrderIds, legacy && legacy.deletedMaterialOrderIds].forEach((src) => {
+          if (!src || typeof src !== "object") return;
+          Object.keys(src).forEach((id) => {
+            const cid = String(id || "").trim();
+            if (!cid) return;
+            const ts = Number(src[id]) || 0;
+            if (!Object.prototype.hasOwnProperty.call(deletedIds, cid) || ts > deletedIds[cid]) {
+              deletedIds[cid] = ts;
+            }
+          });
+        });
+
+        const rawList = (primary && Array.isArray(primary.materialOrders))
+          ? primary.materialOrders
+          : ((legacy && Array.isArray(legacy.materialOrders)) ? legacy.materialOrders : []);
+
+        const byId = new Map();
+        rawList.forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const id = String(item.id || "").trim();
+          if (!id || Object.prototype.hasOwnProperty.call(deletedIds, id)) return;
+          const normalized = {
+            id,
+            itemName: String(item.itemName || "").trim(),
+            spec: String(item.spec || "").trim(),
+            vendor: String(item.vendor || "").trim(),
+            orderDeadline: normalizeYmdStr(item.orderDeadline) || "",
+            deliveryDate: normalizeYmdStr(item.deliveryDate) || "",
+            status: normalizeMaterialOrderStatus(item.status),
+            memo: String(item.memo || "").trim(),
+            createdAtMs: Number(item.createdAtMs) || 0,
+            updatedAtMs: Number(item.updatedAtMs) || 0
+          };
+          const prev = byId.get(id);
+          if (!prev || normalized.updatedAtMs >= prev.updatedAtMs) {
+            byId.set(id, normalized);
+          }
+        });
+        return { siteName: mapKey || cleanName, orders: Array.from(byId.values()), deletedIds };
+      }
+
+      function computeMaterialDeadlineMeta(order, todayYmdOpt) {
+        const st = normalizeMaterialOrderStatus(order && order.status);
+        const deadlineYmd = normalizeYmdStr(order && order.orderDeadline);
+        if (st !== "pending" || !deadlineYmd) {
+          return { deadlineYmd, diffDays: null, isOverdue: false, isToday: false, isSoon: false, isUrgent: false, dDayLabel: "", badgeClass: "" };
+        }
+        const todayYmd = normalizeYmdStr(todayYmdOpt) || (typeof getTodayYmd === "function" ? getTodayYmd() : "");
+        if (!todayYmd) {
+          return { deadlineYmd, diffDays: null, isOverdue: false, isToday: false, isSoon: false, isUrgent: false, dDayLabel: "", badgeClass: "" };
+        }
+        const diffDays = diffDaysYmd(todayYmd, deadlineYmd);
+        const isOverdue = diffDays < 0;
+        const isToday = diffDays === 0;
+        const isSoon = diffDays > 0 && diffDays <= 3;
+        const isUrgent = diffDays <= 3;
+        const dDayLabel = isOverdue ? `지연 +${Math.abs(diffDays)}일` : (isToday ? "D-Day" : `D-${diffDays}`);
+        const badgeClass = isOverdue ? "overdue" : (isToday ? "dday" : (isSoon ? "soon" : "normal"));
+        return { deadlineYmd, diffDays, isOverdue, isToday, isSoon, isUrgent, dDayLabel, badgeClass };
+      }
+
+      function getUrgentMaterialOrders(todayYmdOpt, horizonDays = 3) {
+        const baseToday = normalizeYmdStr(todayYmdOpt) || (typeof getTodayYmd === "function" ? getTodayYmd() : "");
+        if (!baseToday) return [];
+        const horizon = (horizonDays === undefined || horizonDays === null || isNaN(Number(horizonDays))) ? 3 : Math.trunc(Number(horizonDays));
+        const sites = (typeof getAllSites === "function") ? getAllSites() : ((state.dashData && state.dashData.sites) || []);
+        const scopeRank = { site: 1, single: 2, as: 3 };
+        const activeSiteByKey = new Map();
+
+        sites.forEach((s) => {
+          if (!s || !s.siteName) return;
+          const sc = s.scope || "site";
+          if (sc === "newSite") return;
+          if (s.isArchived === true || s.isAllCompleted === true) return;
+          if (typeof isSiteCompleted === "function" && isSiteCompleted(s)) return;
+          const cleanSiteName = String(s.siteName || "").trim();
+          const normKey = typeof normalizeSiteNameForMatch === "function" ? normalizeSiteNameForMatch(cleanSiteName) : cleanSiteName;
+          const existing = activeSiteByKey.get(normKey);
+          const curRank = scopeRank[sc] || 9;
+          const prevRank = existing ? (scopeRank[existing.scope || "site"] || 9) : 99;
+          if (!existing || curRank < prevRank) {
+            activeSiteByKey.set(normKey, s);
+          }
+        });
+
+        const urgent = [];
+        const seenOrderIds = new Set();
+        activeSiteByKey.forEach((site) => {
+          const matState = getSiteMaterialOrderState(site.siteName);
+          matState.orders.forEach((o) => {
+            if (!o || normalizeMaterialOrderStatus(o.status) !== "pending") return;
+            const deadlineYmd = normalizeYmdStr(o.orderDeadline);
+            if (!deadlineYmd) return;
+            const diffDays = diffDaysYmd(baseToday, deadlineYmd);
+            if (diffDays > horizon) return;
+            const dedupeKey = `${matState.siteName}::${o.id}`;
+            if (seenOrderIds.has(dedupeKey)) return;
+            seenOrderIds.add(dedupeKey);
+            urgent.push({
+              id: o.id,
+              siteKey: site.siteKey || site.siteName,
+              siteName: site.siteName,
+              scope: site.scope || "site",
+              colorHex: site.colorHex || "#2563eb",
+              itemName: o.itemName || "",
+              spec: o.spec || "",
+              vendor: o.vendor || "",
+              orderDeadline: deadlineYmd,
+              deliveryDate: o.deliveryDate || "",
+              status: "pending",
+              memo: o.memo || "",
+              diffDays,
+              isOverdue: diffDays < 0,
+              isToday: diffDays === 0,
+              dDayLabel: diffDays < 0 ? `지연 +${Math.abs(diffDays)}일` : (diffDays === 0 ? "D-Day" : `D-${diffDays}`),
+              order: o
+            });
+          });
+        });
+
+        urgent.sort((a, b) => {
+          if (a.orderDeadline !== b.orderDeadline) return a.orderDeadline.localeCompare(b.orderDeadline);
+          if (a.diffDays !== b.diffDays) return a.diffDays - b.diffDays;
+          const sCmp = String(a.siteName || "").localeCompare(String(b.siteName || ""), "ko");
+          if (sCmp !== 0) return sCmp;
+          return String(a.itemName || "").localeCompare(String(b.itemName || ""), "ko");
+        });
+        return urgent;
+      }
+
+      function sortMaterialOrdersForDisplay(orders) {
+        const rank = { pending: 0, ordered: 1, delivered: 2 };
+        return (Array.isArray(orders) ? orders.slice() : []).sort((a, b) => {
+          const ra = rank[normalizeMaterialOrderStatus(a.status)] ?? 9;
+          const rb = rank[normalizeMaterialOrderStatus(b.status)] ?? 9;
+          if (ra !== rb) return ra - rb;
+          if (ra === 0) {
+            const da = a.orderDeadline || "9999-99-99";
+            const db = b.orderDeadline || "9999-99-99";
+            if (da !== db) return da.localeCompare(db);
+          } else if (ra === 1) {
+            const da = a.deliveryDate || a.orderDeadline || "9999-99-99";
+            const db = b.deliveryDate || b.orderDeadline || "9999-99-99";
+            if (da !== db) return da.localeCompare(db);
+          }
+          return (Number(b.updatedAtMs) || Number(b.createdAtMs) || 0) - (Number(a.updatedAtMs) || Number(a.createdAtMs) || 0);
+        });
+      }
+
+      function renderSiteMaterialOrdersSectionHtml(site, isMobile) {
+        if (!site || !site.siteName) return "";
+        const siteKey = String(site.siteKey || site.siteName);
+        const siteName = String(site.siteName);
+        const todayYmd = typeof getTodayYmd === "function" ? getTodayYmd() : "";
+        const matState = getSiteMaterialOrderState(siteName);
+        const orders = sortMaterialOrdersForDisplay(matState.orders);
+        const pendingCnt = orders.filter((o) => o.status === "pending").length;
+        const orderedCnt = orders.filter((o) => o.status === "ordered").length;
+        const deliveredCnt = orders.filter((o) => o.status === "delivered").length;
+        const collapsed = Boolean(state.materialSectionCollapsed && state.materialSectionCollapsed[siteKey]);
+        const sectionId = isMobile ? `mMaterialOrderSection_${siteKey}` : "pcMaterialOrderSection";
+
+        const itemsHtml = orders.map((o) => {
+          const st = normalizeMaterialOrderStatus(o.status);
+          const meta = MATERIAL_ORDER_STATUS_META[st] || MATERIAL_ORDER_STATUS_META.pending;
+          const dl = computeMaterialDeadlineMeta(o, todayYmd);
+          const urgentCls = (st === "pending" && dl.isUrgent) ? "is-urgent" : "";
+          const deadlineTxt = o.orderDeadline ? o.orderDeadline : "미정";
+          const deliveryTxt = o.deliveryDate ? o.deliveryDate : "미정";
+          return `
+            <div class="ws-mat-item status-${st} ${urgentCls}" data-material-order-id="${escHtml(o.id)}">
+              <div class="ws-mat-item-main">
+                <div class="ws-mat-item-top">
+                  <span class="ws-mat-item-name">${escHtml(o.itemName || "품목 미지정")}</span>
+                  ${o.spec ? `<span class="ws-mat-spec-chip">${escHtml(o.spec)}</span>` : ""}
+                  ${dl.dDayLabel ? `<span class="ws-mat-dday ${dl.badgeClass}">${escHtml(dl.dDayLabel)}</span>` : ""}
+                </div>
+                <div class="ws-mat-meta-row">
+                  <span>🏢 거래처: <strong>${escHtml(o.vendor || "미지정")}</strong></span>
+                  <span>📅 발주마감: <strong style="color:${dl.isOverdue || dl.isToday ? "#dc2626" : (dl.isSoon ? "#b45309" : "#0f172a")};">${escHtml(deadlineTxt)}</strong></span>
+                  <span>📦 입고예정: <strong>${escHtml(deliveryTxt)}</strong></span>
+                </div>
+                ${o.memo ? `<div class="ws-mat-memo">📝 ${escHtml(o.memo)}</div>` : ""}
+              </div>
+              <div class="ws-mat-item-actions" onclick="event.stopPropagation();">
+                <button type="button" class="ws-mat-status-btn status-${st}" onclick="cycleMaterialOrderStatus('${escJs(siteName)}', '${escJs(o.id)}')" title="원클릭 상태 전환 (미발주 → 발주완료 → 입고완료)">${meta.icon} ${escHtml(meta.label)} ↻</button>
+                <button type="button" class="btn-tool-tag" style="padding:3px 8px;font-size:11px;" onclick="openMaterialOrderModal('${escJs(siteName)}', '${escJs(o.id)}')">수정</button>
+                <button type="button" class="btn-tool-tag" style="padding:3px 8px;font-size:11px;color:#dc2626;border-color:#fecaca;background:#fef2f2;" onclick="confirmDeleteMaterialOrder('${escJs(siteName)}', '${escJs(o.id)}')">삭제</button>
+              </div>
+            </div>`;
+        }).join("") || `<div style="padding:12px;text-align:center;color:var(--text-muted);font-size:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;">등록된 자재 발주·입고 내역이 없습니다. <strong>+ 자재 추가</strong> 버튼으로 마감일을 등록하세요.</div>`;
+
+        return `
+          <div class="ws-mat-card ${collapsed ? "is-collapsed" : ""}" id="${escHtml(sectionId)}" data-site-key="${escHtml(siteKey)}">
+            <div class="ws-mat-header">
+              <div class="ws-mat-head-left" onclick="toggleMaterialOrderSection('${escJs(siteKey)}')">
+                <span class="ws-mat-title">📦 자재 발주·입고 관리</span>
+                <div class="ws-mat-badges">
+                  <span class="ws-mat-sum-badge pending ${pendingCnt === 0 ? "zero" : ""}">미발주 ${pendingCnt}</span>
+                  <span class="ws-mat-sum-badge ordered">발주완료 ${orderedCnt}</span>
+                  <span class="ws-mat-sum-badge delivered">입고완료 ${deliveredCnt}</span>
+                </div>
+              </div>
+              <div class="ws-mat-head-actions">
+                <button type="button" class="btn-tool-tag" onclick="toggleMaterialOrderSection('${escJs(siteKey)}')" title="섹션 접기/펼치기">${collapsed ? "▸ 펼치기" : "▾ 접기"}</button>
+                <button type="button" class="btn-act-blue" style="padding:4px 10px;font-size:11.5px;" onclick="openMaterialOrderModal('${escJs(siteName)}')">+ 자재 추가</button>
+              </div>
+            </div>
+            ${collapsed ? "" : `<div class="ws-mat-body">${itemsHtml}</div>`}
+          </div>`;
+      }
+
+      function renderHomeMaterialAlertCardHtml(urgentList, isMobile) {
+        if (!Array.isArray(urgentList) || urgentList.length === 0) return "";
+        const overdueCnt = urgentList.filter((x) => x.isOverdue).length;
+        const ddayCnt = urgentList.filter((x) => x.isToday).length;
+        const subBadges = [
+          overdueCnt > 0 ? `<span class="ws-mat-dday overdue">지연 ${overdueCnt}</span>` : "",
+          ddayCnt > 0 ? `<span class="ws-mat-dday dday">오늘마감 ${ddayCnt}</span>` : ""
+        ].filter(Boolean).join("");
+
+        const itemsHtml = urgentList.map((u) => {
+          const dCls = u.isOverdue ? "overdue" : (u.isToday ? "dday" : "soon");
+          const cardSoonCls = (!u.isOverdue && !u.isToday) ? "is-soon" : "";
+          const cleanSiteName = String(u.siteName || "").replace(/^\[(단건|AS)\]\s*/i, "");
+          return `
+            <div class="home-mat-alert-item ${cardSoonCls}" onclick="openSiteMaterialOrders('${escJs(u.siteKey)}', '${escJs(u.id)}', ${isMobile ? "true" : "false"})">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-size:12px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                  <span style="color:${escHtml(u.colorHex || "#dc2626")};margin-right:3px;">●</span>[${escHtml(cleanSiteName)}] ${escHtml(u.itemName)}
+                </span>
+                <span class="ws-mat-dday ${dCls}">${escHtml(u.dDayLabel)}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#475569;">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(u.spec ? u.spec + " · " : "")}${escHtml(u.vendor || "거래처 미지정")}</span>
+                <span style="font-weight:700;color:${u.isOverdue || u.isToday ? "#dc2626" : "#b45309"};flex-shrink:0;">마감 ${escHtml(u.orderDeadline)}</span>
+              </div>
+            </div>`;
+        }).join("");
+
+        if (isMobile) {
+          return `
+            <div class="m-card-box" id="mHomeSecMaterialAlerts" style="border:1.5px solid #fca5a5;background:linear-gradient(135deg,#fff7ed 0%,#fef2f2 100%);">
+              <div class="m-card-title-row" style="margin-bottom:8px;">
+                <span class="m-card-title" style="color:#991b1b;">📦 발주 마감 임박·지연 자재 (${urgentList.length}건)</span>
+                <div style="display:flex;align-items:center;gap:4px;">${subBadges}</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:7px;">${itemsHtml}</div>
+            </div>`;
+        }
+
+        return `
+          <div class="home-mat-alert-card" id="homeSecMaterialAlerts">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:14px;font-weight:900;color:#991b1b;">📦 발주 마감 임박·지연 자재 (${urgentList.length}건)</span>
+                ${subBadges}
+              </div>
+              <span style="font-size:11.5px;color:#7f1d1d;font-weight:700;">항목 클릭 시 해당 현장 자재 발주 관리로 이동 ➔</span>
+            </div>
+            <div class="home-mat-alert-grid">${itemsHtml}</div>
+          </div>`;
+      }
+
+      function renderCalendarMaterialAlertBannerHtml(urgentList, isMobile) {
+        if (!Array.isArray(urgentList) || urgentList.length === 0) return "";
+        const maxChips = isMobile ? 4 : 6;
+        const shown = urgentList.slice(0, maxChips);
+        const extra = urgentList.length - shown.length;
+        const chipsHtml = shown.map((u) => {
+          const dCls = u.isOverdue ? "overdue" : (u.isToday ? "dday" : "soon");
+          const cleanSiteName = String(u.siteName || "").replace(/^\[(단건|AS)\]\s*/i, "");
+          return `
+            <button type="button" class="cal-mat-alert-chip" onclick="openSiteMaterialOrders('${escJs(u.siteKey)}', '${escJs(u.id)}', ${isMobile ? "true" : "false"})" title="${escHtml(`[${cleanSiteName}] ${u.itemName} · 마감 ${u.orderDeadline}`)}">
+              <span class="ws-mat-dday ${dCls}" style="font-size:10px;padding:1px 5px;">${escHtml(u.dDayLabel)}</span>
+              <span>[${escHtml(cleanSiteName)}] ${escHtml(u.itemName)}</span>
+            </button>`;
+        }).join("");
+        const firstTarget = urgentList[0];
+        return `
+          <div class="cal-mat-alert-banner" id="${isMobile ? "mCalMaterialAlertBanner" : "pcCalMaterialAlertBanner"}">
+            <span style="font-size:12px;font-weight:900;color:#991b1b;white-space:nowrap;">📦 발주 마감 임박·지연 자재 (${urgentList.length}건)</span>
+            <div class="cal-mat-alert-chips">
+              ${chipsHtml}
+              ${extra > 0 ? `<button type="button" class="cal-mat-alert-chip" style="color:#991b1b;background:#fee2e2;" onclick="openSiteMaterialOrders('${escJs(firstTarget.siteKey)}', '${escJs(firstTarget.id)}', ${isMobile ? "true" : "false"})">+${extra}건 더보기 ➔</button>` : ""}
+            </div>
+          </div>`;
+      }
+
+      window.MATERIAL_ORDER_PRESETS = MATERIAL_ORDER_PRESETS;
+      window.normalizeMaterialOrderStatus = normalizeMaterialOrderStatus;
+      window.getMaterialOrderStatusLabel = getMaterialOrderStatusLabel;
+      window.getSiteMaterialOrderState = getSiteMaterialOrderState;
+      window.getUrgentMaterialOrders = getUrgentMaterialOrders;
+      window.computeMaterialDeadlineMeta = computeMaterialDeadlineMeta;
       function getSiteStartStatusBadgeInfo(site) {
         if (!site || site.isArchived) return null;
         const sc = site.scope || "site";
@@ -7622,6 +8237,7 @@ end $$;`;
         const taskFilterGroupHtml = renderHomeTaskFilterGroupHtml(activeOrToday, todayYmd);
 
         const activeNewQuotes = getAllSites().filter((s) => s.scope === "newSite" && !isSiteCompleted(s) && !isQuoteFailedOrHold(s));
+        const urgentMaterialOrders = getUrgentMaterialOrders(todayYmd, 3);
         const homeColSummary = canViewFinance() ? getHomeFinanceCollectionSummary(todayYmd) : null;
         const allTodos = (state.todoData && state.todoData.list) || [];
         const myTodos = allTodos.filter((t) => isUserAssignedTodo(t, user));
@@ -7826,6 +8442,8 @@ end $$;`;
                 <div class="hk-sub"><span class="hk-sub-txt">전체 현장 거래원장 합산</span><span>➔</span></div>
               </div>` : ""}
             </div>
+
+            ${renderHomeMaterialAlertCardHtml(urgentMaterialOrders, false)}
 
             <div class="home-main-split">
               <div class="home-left-top-split">
@@ -8077,6 +8695,8 @@ end $$;`;
         }
 
         const pcCalEl = document.getElementById("pcCalMain");
+        const urgentMaterialOrders = getUrgentMaterialOrders(todayYmd, 3);
+        const calMaterialAlertHtml = renderCalendarMaterialAlertBannerHtml(urgentMaterialOrders, false);
         const existingPickerList = document.getElementById("pcCalSitePickerList");
         const prevPickerScrollTop = existingPickerList ? existingPickerList.scrollTop : 0;
         const existingInput = document.getElementById("pcSearchInput");
@@ -8107,6 +8727,10 @@ end $$;`;
           }
           if (existingInput.value !== state.searchQuery) {
             existingInput.value = state.searchQuery;
+          }
+          const calAlertWrap = pcCalEl.querySelector("#pcCalMaterialAlertWrap") || document.getElementById("pcCalMaterialAlertWrap");
+          if (calAlertWrap) {
+            calAlertWrap.innerHTML = calMaterialAlertHtml;
           }
           state._lastCalSlideDir = "";
           setupCalendarSwipe(pcCalEl);
@@ -8157,6 +8781,7 @@ end $$;`;
               <button type="button" class="btn-tool-tag btn-cal-capture" onclick="captureCurrentScreen()" title="캘린더 화면 캡쳐">📸 캡쳐</button>
             </div>
           </div>
+          <div id="pcCalMaterialAlertWrap">${calMaterialAlertHtml}</div>
           <div class="calendar-paper">
             ${state.calViewMode === "gantt" ? bodyHtml : `
               <div class="cal-header-row">
@@ -8511,6 +9136,8 @@ end $$;`;
                 </div>
               </div>
 
+              ${renderSiteMaterialOrdersSectionHtml(selectedSite, false)}
+
               <div class="stat-4bar">
                 <button type="button" class="s4-tile btn-task-filter-tile ${state.siteTaskStatusFilter === "all" ? "active" : ""}" data-filter="all" onclick="setSiteTaskFilter('all')" title="전체 공정 필터">
                   <div class="s4-lbl">전체 공정 수</div>
@@ -8623,6 +9250,9 @@ end $$;`;
             }
           }
           autoScrollCarouselToActive(trackId, ".site-carousel-card.active");
+          if (selectedSite && typeof applyPendingScrollToMaterialSection === "function") {
+            applyPendingScrollToMaterialSection(selectedSite.siteKey, false);
+          }
           return;
         }
 
@@ -8675,6 +9305,9 @@ end $$;`;
           </div>
         `);
         if (!isAsWarrantyView) autoScrollCarouselToActive(trackId, ".site-carousel-card.active");
+        if (!isAsWarrantyView && selectedSite && typeof applyPendingScrollToMaterialSection === "function") {
+          applyPendingScrollToMaterialSection(selectedSite.siteKey, false);
+        }
       }
 
       // ================= [PC 탭 2: To-Do 리스트 (스마트 그룹핑 & 빠른 액션)] =================
@@ -18788,6 +19421,7 @@ end $$;`;
         const visibleMobileTasks = isTasksExpanded ? filteredMobileTasks : filteredMobileTasks.slice(0, limitTasks);
         const hiddenTasksCount = filteredMobileTasks.length - visibleMobileTasks.length;
         const activeNewQuotes = getAllSites().filter((s) => s.scope === "newSite" && !isSiteCompleted(s) && !isQuoteFailedOrHold(s));
+        const urgentMaterialOrders = getUrgentMaterialOrders(todayYmd, 3);
         const homeColSummary = canViewFinance() ? getHomeFinanceCollectionSummary(todayYmd) : null;
         const todos = ((state.todoData && state.todoData.list) || []).filter((t) => isUserAssignedTodo(t, user));
         const pendingTodos = todos.filter((t) => t.status !== "완료");
@@ -18831,6 +19465,8 @@ end $$;`;
               <div style="font-size:19px;font-weight:800;color:#ef4444;margin-top:3px;">${delayed.length}건</div>
             </div>
           </div>
+
+          ${renderHomeMaterialAlertCardHtml(urgentMaterialOrders, true)}
 
           <!-- 모바일 홈에서도 To-Do가 최상단! (완료 항목 제외) -->
           <div class="m-card-box" id="mHomeSecTodo">
@@ -19190,8 +19826,11 @@ end $$;`;
             </div>`;
         }).join("") || `<div class="m-card-box" style="text-align:center;color:var(--text-muted);font-size:12px;">선택한 날짜(${escHtml(state.selectedDayStr)})에 표시할 공정이 없습니다.</div>`;
 
+        const mCalUrgentMaterials = getUrgentMaterialOrders(todayYmd, 3);
+        const mCalMaterialAlertHtml = renderCalendarMaterialAlertBannerHtml(mCalUrgentMaterials, true);
         const mCalEl = document.getElementById("m-page-calendar");
         mCalEl.innerHTML = `
+          ${mCalMaterialAlertHtml ? `<div id="mCalMaterialAlertWrap">${mCalMaterialAlertHtml}</div>` : ""}
           <!-- 캘린더 전용 캡쳐 영역 (월간/주간 헤더 + 달력 그리드만 포함) -->
           <div id="mCalCaptureArea" class="m-cal-capture-area">
             <div class="m-cal-top-card">
@@ -19513,6 +20152,8 @@ end $$;`;
                   <span class="chip-item readonly ${info.officeNoticeDone ? "" : "pending"}" style="padding:2px 7px;font-size:10.5px;cursor:default;" title="착공 필수 체크 (정보 수정 모달에서 변경 가능)">${info.officeNoticeDone ? "✓" : "○"} 관리실신고</span>
                 </div>
 
+                ${renderSiteMaterialOrdersSectionHtml(s, true)}
+
                 <!-- 모바일 현장 공정 요약 및 필터·검색 영역 -->
                 <div class="m-site-summary-panel" style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:9px 10px;margin-bottom:10px;">
                   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;text-align:center;margin-bottom:7px;">
@@ -19586,6 +20227,9 @@ end $$;`;
               ${bodyHtml}
             </div>`;
         }).join("") || `<div class="m-card-box" style="text-align:center;color:var(--text-muted);font-size:12px;">조건에 맞는 현장이 없습니다.</div>`);
+        if (state._pendingScrollToMaterial && state._pendingScrollToMaterial.siteKey && typeof applyPendingScrollToMaterialSection === "function") {
+          applyPendingScrollToMaterialSection(state._pendingScrollToMaterial.siteKey, true);
+        }
       }
 
       // [모바일 탭 2: To-Do (스마트 그룹핑 & 빠른 추가 & 빠른 액션)]
@@ -21077,6 +21721,9 @@ end $$;`;
         }
         if (id === "siteCascadeShiftModal") {
           state._siteCascadeCtx = null;
+        }
+        if (id === "materialOrderModal") {
+          state._materialOrderCtx = null;
         }
         const openModals = document.querySelectorAll(".ws-modal-backdrop.open");
         if (!openModals || openModals.length === 0) {
@@ -27343,6 +27990,480 @@ end $$;`;
         showToast(`✅ [${st.site.siteName}] 미완료 공정 ${res.shiftedCount}건 일정이 일괄 이동되었습니다.`);
       };
 
+      // ================= 모달 5.6: 자재 발주·입고 관리 모달 & CRUD =================
+      function ensureWritableSiteMaterialEntry(siteName) {
+        if (!state.dashData || typeof state.dashData !== "object") {
+          state.dashData = { kpi: {}, scopeCounts: {}, sites: [], siteInfoMap: {}, holidays: {} };
+        }
+        if (!state.dashData.siteInfoMap || typeof state.dashData.siteInfoMap !== "object") {
+          state.dashData.siteInfoMap = {};
+        }
+        const rawClean = String(siteName || "").trim();
+        const cleanName = resolveSiteInfoMapEntryKey(rawClean, state.dashData.siteInfoMap) || rawClean;
+        const legacyMap = (state.dashData.siteInfos && typeof state.dashData.siteInfos === "object") ? state.dashData.siteInfos : null;
+        const legacyKey = legacyMap ? resolveSiteInfoMapEntryKey(rawClean, legacyMap) : "";
+        const legacyEntry = (legacyMap && legacyKey && legacyMap[legacyKey]) ? legacyMap[legacyKey] : null;
+
+        if (!state.dashData.siteInfoMap[cleanName] || typeof state.dashData.siteInfoMap[cleanName] !== "object") {
+          state.dashData.siteInfoMap[cleanName] = Object.assign({
+            address: "",
+            doorPassword: "",
+            officePhone: "",
+            memo: "",
+            driveUrl: "",
+            consentDone: false,
+            elevatorCoverDone: false,
+            officeNoticeDone: false
+          }, legacyEntry ? JSON.parse(JSON.stringify(legacyEntry)) : {});
+        }
+        const entry = state.dashData.siteInfoMap[cleanName];
+        const matState = getSiteMaterialOrderState(cleanName, state.dashData);
+        entry.materialOrders = matState.orders.map((o) => Object.assign({}, o));
+        entry.deletedMaterialOrderIds = Object.assign({}, matState.deletedIds);
+        return { cleanName, entry };
+      }
+
+      function syncSiteMaterialEntryToSiteInfos(cleanName, entry) {
+        if (!state.dashData || !state.dashData.siteInfos || typeof state.dashData.siteInfos !== "object") return;
+        const legKey = resolveSiteInfoMapEntryKey(cleanName, state.dashData.siteInfos) || cleanName;
+        const prevLeg = (state.dashData.siteInfos[legKey] && typeof state.dashData.siteInfos[legKey] === "object")
+          ? state.dashData.siteInfos[legKey]
+          : {};
+        state.dashData.siteInfos[legKey] = Object.assign({}, prevLeg, {
+          materialOrders: Array.isArray(entry.materialOrders) ? entry.materialOrders.map((o) => Object.assign({}, o)) : [],
+          deletedMaterialOrderIds: entry.deletedMaterialOrderIds ? Object.assign({}, entry.deletedMaterialOrderIds) : {},
+          updatedAtMs: entry.updatedAtMs || Date.now()
+        });
+      }
+
+      function persistMaterialOrderChange(cleanName, auditAction, auditTarget, diffInput, snapshotObj) {
+        if (window.WSDataService && typeof window.WSDataService.saveDashboardCache === "function") {
+          window.WSDataService.saveDashboardCache(state.dashData);
+        }
+        if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.markLocalDashMutation === "function") {
+          window.WSSupabaseV3.markLocalDashMutation({ siteName: cleanName, isInfo: true });
+        }
+        if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.saveMaterialOrdersSync === "function") {
+          window.WSSupabaseV3.saveMaterialOrdersSync(cleanName, state.dashData);
+        } else {
+          if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.persistSnapshot === "function") {
+            Promise.resolve(window.WSSupabaseV3.persistSnapshot("dashboard_main", state.dashData))
+              .then(() => {
+                if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.syncNormalizedForSite === "function") {
+                  return window.WSSupabaseV3.syncNormalizedForSite(cleanName, state.dashData);
+                }
+              })
+              .catch(() => {});
+          }
+        }
+        if (typeof window.recordAuditLog === "function") {
+          window.recordAuditLog("자재발주", auditAction, auditTarget, diffInput, snapshotObj);
+        }
+      }
+
+      function getMaterialPartnerDatalistValues() {
+        const seen = new Set();
+        const out = [];
+        const addVal = (v) => {
+          const s = String(v || "").trim();
+          if (!s || seen.has(s)) return;
+          seen.add(s);
+          out.push(s);
+        };
+        if (state.dashData && Array.isArray(state.dashData.partners)) {
+          state.dashData.partners.forEach((p) => {
+            if (typeof p === "string") addVal(p);
+            else if (p && typeof p === "object") addVal(p.fullName || p.name || "");
+          });
+        }
+        if (state.settingsData && Array.isArray(state.settingsData.partners)) {
+          state.settingsData.partners.forEach((p) => {
+            if (!p) return;
+            addVal(p.fullName || (p.category ? p.category + "_" + p.name : p.name) || "");
+            if (p.name) addVal(p.name);
+          });
+        }
+        return out;
+      }
+
+      function applyPendingScrollToMaterialSection(renderedSiteKey, isMobile) {
+        const pending = state._pendingScrollToMaterial;
+        if (!pending || !renderedSiteKey) return;
+        const targetSiteKey = String(pending.siteKey || "");
+        if (targetSiteKey !== String(renderedSiteKey)) {
+          const targetSite = getAllSites().find((s) => s && s.siteKey === targetSiteKey);
+          const renderedSite = getAllSites().find((s) => s && s.siteKey === renderedSiteKey);
+          if (!targetSite || !renderedSite || targetSite.siteName !== renderedSite.siteName) return;
+        }
+        state._pendingScrollToMaterial = null;
+        const secId = isMobile ? `mMaterialOrderSection_${renderedSiteKey}` : "pcMaterialOrderSection";
+        const secEl = document.getElementById(secId);
+        if (!secEl) return;
+        if (typeof secEl.scrollIntoView === "function") {
+          try { secEl.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
+        }
+        if (secEl.classList) {
+          secEl.classList.remove("section-pulse-highlight");
+          void secEl.offsetWidth;
+          secEl.classList.add("section-pulse-highlight");
+          clearTimeout(secEl.__pulseTimer);
+          secEl.__pulseTimer = setTimeout(() => {
+            if (secEl && secEl.classList) secEl.classList.remove("section-pulse-highlight");
+          }, 2000);
+        }
+        if (pending.orderId && typeof secEl.querySelector === "function") {
+          const rowEl = secEl.querySelector(`[data-material-order-id="${String(pending.orderId).replace(/"/g, '\\"')}"]`);
+          if (rowEl && typeof rowEl.scrollIntoView === "function") {
+            try { rowEl.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (_) {}
+          }
+        }
+      }
+      window.applyPendingScrollToMaterialSection = applyPendingScrollToMaterialSection;
+
+      window.toggleMaterialOrderSection = function (siteKey) {
+        const key = String(siteKey || "").trim();
+        if (!key) return;
+        if (!state.materialSectionCollapsed || typeof state.materialSectionCollapsed !== "object") {
+          state.materialSectionCollapsed = {};
+        }
+        state.materialSectionCollapsed[key] = !Boolean(state.materialSectionCollapsed[key]);
+        state.dirtyPcTabs.sites = true;
+        state.dirtyMobileTabs.sites = true;
+        renderActiveViews();
+      };
+
+      window.openSiteMaterialOrders = function (siteKey, orderId, isMobileOpt) {
+        const useMobile = (typeof isMobileOpt === "boolean") ? isMobileOpt : (state.device === "mobile");
+        const sites = getAllSites();
+        const found = sites.find((s) => s && s.siteKey === siteKey) || sites.find((s) => s && s.siteName === siteKey);
+        const resolvedKey = found ? found.siteKey : String(siteKey || "");
+        if (!resolvedKey) return;
+        if (!state.materialSectionCollapsed || typeof state.materialSectionCollapsed !== "object") {
+          state.materialSectionCollapsed = {};
+        }
+        state.materialSectionCollapsed[resolvedKey] = false;
+        state._pendingScrollToMaterial = { siteKey: resolvedKey, orderId: orderId ? String(orderId) : "" };
+        if (useMobile) {
+          window.openSiteDetailMobile(resolvedKey);
+        } else {
+          window.openSiteDetail(resolvedKey);
+        }
+      };
+
+      window.selectMaterialOrderPreset = function (presetName) {
+        const inp = document.getElementById("moItemName");
+        if (inp) {
+          inp.value = String(presetName || "");
+        }
+        window.syncMaterialPresetChipHighlight(presetName);
+      };
+
+      window.syncMaterialPresetChipHighlight = function (val) {
+        const clean = String(val || "").trim();
+        const bodyEl = document.getElementById("materialOrderModalBody");
+        if (bodyEl && typeof bodyEl.querySelectorAll === "function") {
+          bodyEl.querySelectorAll(".ws-mat-preset-chip").forEach((btn) => {
+            const p = btn.getAttribute("data-preset") || btn.textContent || "";
+            if (btn.classList) btn.classList.toggle("active", p === clean);
+          });
+        }
+      };
+
+      window.closeMaterialOrderModal = function () {
+        closeModal("materialOrderModal");
+      };
+
+      window.openMaterialOrderModal = function (siteName, orderId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const cleanSiteName = String(siteName || "").trim();
+        if (!cleanSiteName) return;
+        const matState = getSiteMaterialOrderState(cleanSiteName);
+        const existing = orderId ? matState.orders.find((o) => o && o.id === orderId) : null;
+        state._materialOrderCtx = {
+          siteName: matState.siteName || cleanSiteName,
+          orderId: existing ? existing.id : null,
+          isEdit: Boolean(existing)
+        };
+        const d = existing || {
+          id: "",
+          itemName: "",
+          spec: "",
+          vendor: "",
+          orderDeadline: typeof getTodayYmd === "function" ? getTodayYmd() : "",
+          deliveryDate: "",
+          status: "pending",
+          memo: ""
+        };
+        const partnersList = getMaterialPartnerDatalistValues();
+        const datalistHtml = partnersList.map((p) => `<option value="${escHtml(p)}"></option>`).join("");
+        const presetHtml = MATERIAL_ORDER_PRESETS.map((p) => {
+          const isAct = String(d.itemName || "").trim() === p;
+          return `<button type="button" class="ws-mat-preset-chip ${isAct ? "active" : ""}" data-preset="${escHtml(p)}" onclick="selectMaterialOrderPreset('${escJs(p)}')">${escHtml(p)}</button>`;
+        }).join("");
+
+        const titleEl = document.getElementById("materialOrderModalTitle");
+        const bodyEl = document.getElementById("materialOrderModalBody");
+        const footEl = document.getElementById("materialOrderModalFooter");
+        if (!titleEl || !bodyEl || !footEl) return;
+
+        titleEl.textContent = `📦 [${cleanSiteName}] ${existing ? "자재 발주·입고 수정" : "자재 발주·입고 추가"}`;
+        bodyEl.innerHTML = `
+          <div class="fg" style="margin:0;">
+            <label>품목 빠른 선택</label>
+            <div class="ws-mat-preset-row">${presetHtml}</div>
+          </div>
+          <div class="fg" style="margin:0;">
+            <label>품목명 <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="moItemName" class="ws-input" value="${escHtml(d.itemName || "")}" placeholder="예: 욕실 포세린 타일, 강마루 등" oninput="syncMaterialPresetChipHighlight(this.value)">
+          </div>
+          <div class="form-grid-2">
+            <div class="fg" style="margin:0;">
+              <label>모델명 / 규격</label>
+              <input type="text" id="moSpec" class="ws-input" value="${escHtml(d.spec || "")}" placeholder="예: 600x600 라이트그레이">
+            </div>
+            <div class="fg" style="margin:0;">
+              <label>거래처</label>
+              <input type="text" id="moVendor" class="ws-input" list="moVendorDatalist" value="${escHtml(d.vendor || "")}" placeholder="거래처명 입력 또는 선택">
+              <datalist id="moVendorDatalist">${datalistHtml}</datalist>
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="fg" style="margin:0;">
+              <label>발주 마감일</label>
+              <input type="date" id="moOrderDeadline" class="ws-input" value="${escHtml(normalizeYmdStr(d.orderDeadline) || "")}">
+            </div>
+            <div class="fg" style="margin:0;">
+              <label>입고 예정일</label>
+              <input type="date" id="moDeliveryDate" class="ws-input" value="${escHtml(normalizeYmdStr(d.deliveryDate) || "")}">
+            </div>
+          </div>
+          <div class="fg" style="margin:0;">
+            <label>상태</label>
+            <select id="moStatus" class="ws-select">
+              <option value="pending" ${normalizeMaterialOrderStatus(d.status) === "pending" ? "selected" : ""}>⏳ 미발주</option>
+              <option value="ordered" ${normalizeMaterialOrderStatus(d.status) === "ordered" ? "selected" : ""}>🚚 발주완료</option>
+              <option value="delivered" ${normalizeMaterialOrderStatus(d.status) === "delivered" ? "selected" : ""}>✅ 입고완료</option>
+            </select>
+          </div>
+          <div class="fg" style="margin:0;">
+            <label>비고</label>
+            <textarea id="moMemo" class="ws-textarea" rows="2" placeholder="수량, 발주 특이사항, 입고 위치 등">${escHtml(d.memo || "")}</textarea>
+          </div>
+        `;
+        footEl.innerHTML = `
+          ${existing ? `<button type="button" class="btn-act-danger" style="margin-right:auto;" onclick="confirmDeleteMaterialOrder('${escJs(cleanSiteName)}', '${escJs(existing.id)}')">🗑️ 삭제</button>` : ""}
+          <button type="button" class="btn-act-white" onclick="closeMaterialOrderModal()">취소</button>
+          <button type="button" class="btn-act-blue" onclick="saveMaterialOrderModal()">💾 저장</button>
+        `;
+        openModal("materialOrderModal");
+      };
+
+      window.saveMaterialOrderModal = function () {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const ctx = state._materialOrderCtx;
+        if (!ctx || !ctx.siteName) return;
+
+        const itemEl = document.getElementById("moItemName");
+        const specEl = document.getElementById("moSpec");
+        const vendorEl = document.getElementById("moVendor");
+        const deadlineEl = document.getElementById("moOrderDeadline");
+        const deliveryEl = document.getElementById("moDeliveryDate");
+        const statusEl = document.getElementById("moStatus");
+        const memoEl = document.getElementById("moMemo");
+
+        const itemName = String((itemEl && itemEl.value) || "").trim();
+        if (!itemName) {
+          showToast("⚠️ 품목명을 입력해 주세요.");
+          if (itemEl && typeof itemEl.focus === "function") itemEl.focus();
+          return;
+        }
+        const spec = String((specEl && specEl.value) || "").trim();
+        const vendor = String((vendorEl && vendorEl.value) || "").trim();
+        const orderDeadline = normalizeYmdStr((deadlineEl && deadlineEl.value) || "");
+        const deliveryDate = normalizeYmdStr((deliveryEl && deliveryEl.value) || "");
+        const status = normalizeMaterialOrderStatus((statusEl && statusEl.value) || "pending");
+        const memo = String((memoEl && memoEl.value) || "").trim();
+
+        const { cleanName, entry } = ensureWritableSiteMaterialEntry(ctx.siteName);
+        const nowMs = Date.now();
+        let beforeItem = null;
+        let nextItem = null;
+        const isEdit = Boolean(ctx.isEdit && ctx.orderId);
+
+        if (isEdit) {
+          const idx = entry.materialOrders.findIndex((o) => o && o.id === ctx.orderId);
+          if (idx >= 0) {
+            beforeItem = Object.assign({}, entry.materialOrders[idx]);
+            nextItem = Object.assign({}, beforeItem, {
+              itemName,
+              spec,
+              vendor,
+              orderDeadline,
+              deliveryDate,
+              status,
+              memo,
+              createdAtMs: Number(beforeItem.createdAtMs) || nowMs,
+              updatedAtMs: nowMs
+            });
+            entry.materialOrders[idx] = nextItem;
+          }
+        }
+        if (!nextItem) {
+          const newId = "mat_" + nowMs + "_" + Math.random().toString(36).slice(2, 7);
+          nextItem = {
+            id: newId,
+            itemName,
+            spec,
+            vendor,
+            orderDeadline,
+            deliveryDate,
+            status,
+            memo,
+            createdAtMs: nowMs,
+            updatedAtMs: nowMs
+          };
+          entry.materialOrders.push(nextItem);
+        }
+        if (entry.deletedMaterialOrderIds && Object.prototype.hasOwnProperty.call(entry.deletedMaterialOrderIds, nextItem.id)) {
+          delete entry.deletedMaterialOrderIds[nextItem.id];
+        }
+        entry.updatedAtMs = nowMs;
+        syncSiteMaterialEntryToSiteInfos(cleanName, entry);
+
+        const siteMatches = getAllSites().filter((s) => s && s.siteName === cleanName);
+        if (!state.materialSectionCollapsed || typeof state.materialSectionCollapsed !== "object") {
+          state.materialSectionCollapsed = {};
+        }
+        siteMatches.forEach((s) => { state.materialSectionCollapsed[s.siteKey] = false; });
+
+        const specDefs = window.AUDIT_FIELD_SPECS && window.AUDIT_FIELD_SPECS.materialOrder;
+        const fallbackDesc = [getMaterialOrderStatusLabel(nextItem.status), nextItem.vendor, nextItem.orderDeadline].filter(Boolean).join(" · ");
+        const diffInput = (typeof window.computeAuditDiff === "function" && specDefs)
+          ? window.computeAuditDiff(beforeItem, nextItem, specDefs, fallbackDesc)
+          : fallbackDesc;
+
+        persistMaterialOrderChange(
+          cleanName,
+          beforeItem ? "수정" : "등록",
+          `[${cleanName}] ${nextItem.itemName}`,
+          diffInput
+        );
+
+        closeMaterialOrderModal();
+        markAllDirty();
+        renderActiveViews();
+        showToast(`✅ [${cleanName}] '${nextItem.itemName}' 자재 정보가 저장되었습니다.`);
+      };
+
+      window.cycleMaterialOrderStatus = function (siteName, orderId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const { cleanName, entry } = ensureWritableSiteMaterialEntry(siteName);
+        const idx = entry.materialOrders.findIndex((o) => o && o.id === orderId);
+        if (idx < 0) return showToast("⚠️ 해당 자재 항목을 찾을 수 없습니다.");
+
+        const beforeItem = Object.assign({}, entry.materialOrders[idx]);
+        const prevStatus = normalizeMaterialOrderStatus(beforeItem.status);
+        const nextStatus = (MATERIAL_ORDER_STATUS_META[prevStatus] && MATERIAL_ORDER_STATUS_META[prevStatus].next) || "ordered";
+        const nowMs = Date.now();
+        const nextItem = Object.assign({}, beforeItem, {
+          status: nextStatus,
+          updatedAtMs: nowMs
+        });
+        entry.materialOrders[idx] = nextItem;
+        entry.updatedAtMs = nowMs;
+        syncSiteMaterialEntryToSiteInfos(cleanName, entry);
+
+        const prevLabel = getMaterialOrderStatusLabel(prevStatus);
+        const nextLabel = getMaterialOrderStatusLabel(nextStatus);
+        const statusSpec = [{ key: "statusLabel", label: "상태", getValue: (o) => (o ? getMaterialOrderStatusLabel(o.status) : "") }];
+        const diffInput = (typeof window.computeAuditDiff === "function")
+          ? window.computeAuditDiff(beforeItem, nextItem, statusSpec, `${prevLabel} → ${nextLabel}`)
+          : `${prevLabel} → ${nextLabel}`;
+
+        persistMaterialOrderChange(
+          cleanName,
+          "상태변경",
+          `[${cleanName}] ${nextItem.itemName}`,
+          diffInput
+        );
+
+        markAllDirty();
+        renderActiveViews();
+        showToast(`📦 [${nextItem.itemName}] 상태: ${prevLabel} → ${nextLabel}`);
+      };
+
+      window.confirmDeleteMaterialOrder = function (siteName, orderId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const matState = getSiteMaterialOrderState(siteName);
+        const item = matState.orders.find((o) => o && o.id === orderId);
+        if (!item) return;
+        state._pendingDeleteMaterialCtx = { siteName: matState.siteName || siteName, orderId: item.id };
+        const tEl = document.getElementById("deleteConfirmTitle");
+        const bEl = document.getElementById("deleteConfirmBody");
+        const fEl = document.getElementById("deleteConfirmFooter");
+        if (!tEl || !bEl || !fEl) {
+          return window.deleteMaterialOrder(siteName, orderId);
+        }
+        tEl.textContent = "🗑️ 자재 발주 항목 삭제";
+        bEl.innerHTML = `<div style="font-size:13.5px;line-height:1.55;color:var(--text-sub);"><strong>[${escHtml(siteName)}] ${escHtml(item.itemName)}</strong>${item.spec ? ` (${escHtml(item.spec)})` : ""} 항목을 삭제할까요?</div>`;
+        fEl.innerHTML = `
+          <button type="button" class="btn-act-white" onclick="closeModal('deleteConfirmModal')">취소</button>
+          <button type="button" class="btn-act-danger" onclick="deleteMaterialOrder('${escJs(matState.siteName || siteName)}', '${escJs(item.id)}')">네, 삭제합니다</button>
+        `;
+        openModal("deleteConfirmModal");
+      };
+
+      window.deleteMaterialOrder = function (siteName, orderId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const { cleanName, entry } = ensureWritableSiteMaterialEntry(siteName);
+        const idx = entry.materialOrders.findIndex((o) => o && o.id === orderId);
+        if (idx < 0) return;
+
+        const removed = entry.materialOrders.splice(idx, 1)[0];
+        const nowMs = Date.now();
+        if (!entry.deletedMaterialOrderIds || typeof entry.deletedMaterialOrderIds !== "object") {
+          entry.deletedMaterialOrderIds = {};
+        }
+        entry.deletedMaterialOrderIds[orderId] = nowMs;
+        entry.updatedAtMs = nowMs;
+        syncSiteMaterialEntryToSiteInfos(cleanName, entry);
+
+        const specDefs = window.AUDIT_FIELD_SPECS && window.AUDIT_FIELD_SPECS.materialOrder;
+        const delSummary = (typeof window.computeAuditDiff === "function" && specDefs)
+          ? window.computeAuditDiff(null, removed, specDefs, removed.vendor || removed.orderDeadline || "")
+          : (removed.vendor || removed.orderDeadline || "삭제");
+
+        persistMaterialOrderChange(
+          cleanName,
+          "삭제",
+          `[${cleanName}] ${removed.itemName}`,
+          delSummary
+        );
+
+        state._pendingDeleteMaterialCtx = null;
+        const delModalEl = document.getElementById("deleteConfirmModal");
+        if (delModalEl && delModalEl.classList && delModalEl.classList.contains("open")) {
+          closeModal("deleteConfirmModal", { skipHistoryBack: true });
+        }
+        const matModalEl = document.getElementById("materialOrderModal");
+        if (matModalEl && matModalEl.classList && matModalEl.classList.contains("open")) {
+          closeModal("materialOrderModal", { skipHistoryBack: true });
+        }
+        markAllDirty();
+        renderActiveViews();
+        showToast(`🗑️ [${cleanName}] '${removed.itemName}' 자재가 삭제되었습니다.`);
+      };
+
       // ================= 모달 6: To-Do 업무 추가/수정 모달 & 체크박스 =================
       window.openTodoModal = function (todoId) {
         const list = (state.todoData && state.todoData.list) || [];
@@ -29372,6 +30493,7 @@ end $$;`;
         ["신규견적", "신규견적"],
         ["공정", "현장·공정"],
         ["현장", "현장"],
+        ["자재발주", "자재발주"],
         ["재무", "재무·원장"],
         ["To-Do", "To-Do"],
         ["시스템", "설정·시스템"]
@@ -29703,6 +30825,15 @@ end $$;`;
           { key: "consentDone", label: "입주민 동의서", type: "boolean", trueLabel: "완료", falseLabel: "미완료" },
           { key: "elevatorCoverDone", label: "승강기 보양", type: "boolean", trueLabel: "완료", falseLabel: "미완료" },
           { key: "officeNoticeDone", label: "관리실 신고", type: "boolean", trueLabel: "완료", falseLabel: "미완료" }
+        ],
+        materialOrder: [
+          { key: "itemName", label: "품목명", emptyLabel: "(없음)" },
+          { key: "spec", label: "모델명/규격", emptyLabel: "(없음)" },
+          { key: "vendor", label: "거래처", emptyLabel: "미지정" },
+          { key: "orderDeadline", label: "발주마감일", type: "date", emptyLabel: "(없음)" },
+          { key: "deliveryDate", label: "입고예정일", type: "date", emptyLabel: "(없음)" },
+          { key: "statusLabel", label: "상태", emptyLabel: "미발주", getValue: (obj) => (obj ? getMaterialOrderStatusLabel(obj.status) : "") },
+          { key: "memo", label: "비고", emptyLabel: "(없음)", maxLen: 80 }
         ],
         partner: [
           { key: "name", label: "업체명", emptyLabel: "(없음)" },
@@ -30058,6 +31189,7 @@ end $$;`;
         if (d === "신규견적") return { key: "신규견적", label: "신규견적", bg: "#eef2ff", fg: "#4338ca", border: "#c7d2fe" };
         if (d === "공정" || d === "현장·공정") return { key: "공정", label: "현장·공정", bg: "#eff6ff", fg: "#1d4ed8", border: "#bfdbfe" };
         if (d === "현장") return { key: "현장", label: "현장", bg: "#f0fdfa", fg: "#0f766e", border: "#99f6e4" };
+        if (d === "자재발주") return { key: "자재발주", label: "자재발주", bg: "#fff7ed", fg: "#c2410c", border: "#fed7aa" };
         if (d === "재무" || d === "재무·원장") return { key: "재무", label: "재무·원장", bg: "#fffbeb", fg: "#b45309", border: "#fde68a" };
         if (d === "To-Do") return { key: "To-Do", label: "To-Do", bg: "#ecfdf5", fg: "#047857", border: "#a7f3d0" };
         if (d === "시스템" || d === "설정" || d === "설정·시스템") return { key: "시스템", label: "설정·시스템", bg: "#f1f5f9", fg: "#475569", border: "#cbd5e1" };
@@ -32175,6 +33307,31 @@ end $$;`;
           return baseSite;
         }
 
+        function sanitizeSiteInfoMaterialOrders(entry, extraDeletedIds) {
+          if (!entry || typeof entry !== "object") return entry;
+          const delMap = {};
+          [entry.deletedMaterialOrderIds, extraDeletedIds].forEach((src) => {
+            if (!src || typeof src !== "object") return;
+            Object.keys(src).forEach((id) => {
+              const cid = String(id || "").trim();
+              if (!cid) return;
+              const ts = Number(src[id]) || 0;
+              if (!Object.prototype.hasOwnProperty.call(delMap, cid) || ts > delMap[cid]) {
+                delMap[cid] = ts;
+              }
+            });
+          });
+          if (Array.isArray(entry.materialOrders)) {
+            entry.materialOrders = entry.materialOrders
+              .filter((o) => o && typeof o === "object" && o.id && !Object.prototype.hasOwnProperty.call(delMap, String(o.id).trim()))
+              .map((o) => cloneJsonSafe(o));
+          }
+          if (Object.keys(delMap).length > 0 || (entry.deletedMaterialOrderIds && typeof entry.deletedMaterialOrderIds === "object")) {
+            entry.deletedMaterialOrderIds = delMap;
+          }
+          return entry;
+        }
+
         function mergeSiteInfoMaps(localMap, remoteMap, opts) {
           const lMap = (localMap && typeof localMap === "object") ? localMap : {};
           const rMap = (remoteMap && typeof remoteMap === "object") ? remoteMap : {};
@@ -32186,8 +33343,8 @@ end $$;`;
           allKeys.forEach((k) => {
             const lVal = lMap[k];
             const rVal = rMap[k];
-            if (lVal && !rVal) { out[k] = cloneJsonSafe(lVal); return; }
-            if (!lVal && rVal) { out[k] = cloneJsonSafe(rVal); return; }
+            if (lVal && !rVal) { out[k] = sanitizeSiteInfoMaterialOrders(cloneJsonSafe(lVal)); return; }
+            if (!lVal && rVal) { out[k] = sanitizeSiteInfoMaterialOrders(cloneJsonSafe(rVal)); return; }
             if (!lVal && !rVal) return;
 
             const normK = _normDashSiteName(k);
@@ -32230,6 +33387,54 @@ end $$;`;
                 mergedEntry[sk] = cloneJsonSafe(ls || rs);
               }
             });
+
+            const lDel = (lVal.deletedMaterialOrderIds && typeof lVal.deletedMaterialOrderIds === "object") ? lVal.deletedMaterialOrderIds : {};
+            const rDel = (rVal.deletedMaterialOrderIds && typeof rVal.deletedMaterialOrderIds === "object") ? rVal.deletedMaterialOrderIds : {};
+            const mergedDeletedIds = {};
+            [lDel, rDel].forEach((srcDel) => {
+              Object.keys(srcDel).forEach((delId) => {
+                const cleanId = String(delId || "").trim();
+                if (!cleanId) return;
+                const ts = Number(srcDel[delId]) || 0;
+                if (!Object.prototype.hasOwnProperty.call(mergedDeletedIds, cleanId) || ts > mergedDeletedIds[cleanId]) {
+                  mergedDeletedIds[cleanId] = ts;
+                }
+              });
+            });
+
+            const hasMaterialOrders = Array.isArray(lVal.materialOrders) || Array.isArray(rVal.materialOrders);
+            const hasDeletedMap = Object.keys(mergedDeletedIds).length > 0 ||
+              (lVal.deletedMaterialOrderIds && typeof lVal.deletedMaterialOrderIds === "object") ||
+              (rVal.deletedMaterialOrderIds && typeof rVal.deletedMaterialOrderIds === "object");
+
+            if (hasMaterialOrders) {
+              const byId = new Map();
+              const ingestOrder = (item, fromLocal) => {
+                if (!item || typeof item !== "object") return;
+                const id = String(item.id || "").trim();
+                if (!id || Object.prototype.hasOwnProperty.call(mergedDeletedIds, id)) return;
+                const copy = cloneJsonSafe(item);
+                if (!byId.has(id)) {
+                  byId.set(id, { item: copy, fromLocal });
+                } else {
+                  const prev = byId.get(id);
+                  const prevTs = Math.max(Number(prev.item.updatedAtMs) || 0, Number(prev.item.createdAtMs) || 0);
+                  const curTs = Math.max(Number(copy.updatedAtMs) || 0, Number(copy.createdAtMs) || 0);
+                  if (curTs > prevTs) {
+                    byId.set(id, { item: copy, fromLocal });
+                  } else if (curTs === prevTs) {
+                    const pickCur = fromLocal ? preferLocal : !preferLocal;
+                    if (pickCur) byId.set(id, { item: copy, fromLocal });
+                  }
+                }
+              };
+              (Array.isArray(rVal.materialOrders) ? rVal.materialOrders : []).forEach((o) => ingestOrder(o, false));
+              (Array.isArray(lVal.materialOrders) ? lVal.materialOrders : []).forEach((o) => ingestOrder(o, true));
+              mergedEntry.materialOrders = Array.from(byId.values()).map((x) => x.item);
+            }
+            if (hasDeletedMap) {
+              mergedEntry.deletedMaterialOrderIds = mergedDeletedIds;
+            }
             out[k] = mergedEntry;
           });
           return out;
@@ -32311,6 +33516,23 @@ end $$;`;
           baseTop.siteInfoMap = mergeSiteInfoMaps(lDash.siteInfoMap, rDash.siteInfoMap, { preferLocal, isRemoteNewer });
           if (lDash.siteInfos || rDash.siteInfos) {
             baseTop.siteInfos = mergeSiteInfoMaps(lDash.siteInfos, rDash.siteInfos, { preferLocal, isRemoteNewer });
+            const unifiedInfo = mergeSiteInfoMaps(baseTop.siteInfoMap, baseTop.siteInfos, { preferLocal: true, isRemoteNewer });
+            Object.keys(unifiedInfo).forEach((sn) => {
+              const u = unifiedInfo[sn];
+              if (!u) return;
+              if (Array.isArray(u.materialOrders) || (u.deletedMaterialOrderIds && typeof u.deletedMaterialOrderIds === "object")) {
+                if (!baseTop.siteInfoMap[sn]) baseTop.siteInfoMap[sn] = cloneJsonSafe(u);
+                else {
+                  if (Array.isArray(u.materialOrders)) baseTop.siteInfoMap[sn].materialOrders = cloneJsonSafe(u.materialOrders);
+                  if (u.deletedMaterialOrderIds) baseTop.siteInfoMap[sn].deletedMaterialOrderIds = cloneJsonSafe(u.deletedMaterialOrderIds);
+                }
+                if (!baseTop.siteInfos[sn]) baseTop.siteInfos[sn] = cloneJsonSafe(u);
+                else {
+                  if (Array.isArray(u.materialOrders)) baseTop.siteInfos[sn].materialOrders = cloneJsonSafe(u.materialOrders);
+                  if (u.deletedMaterialOrderIds) baseTop.siteInfos[sn].deletedMaterialOrderIds = cloneJsonSafe(u.deletedMaterialOrderIds);
+                }
+              }
+            });
           }
           const mergedSupt = mergeSuperintendents(lDash.siteSuperintendents, rDash.siteSuperintendents, { preferLocal, isRemoteNewer });
           if (mergedSupt !== undefined) baseTop.siteSuperintendents = mergedSupt;
@@ -35492,7 +36714,27 @@ end $$;`;
           persistSnapshot: persistDomainSnapshot,
           persistSnapshotQueued: (key, rawPayload, opts) => enqueueKeyWrite(key, () => persistDomainSnapshotImpl(key, rawPayload, opts)),
           markLocalDashMutation,
+          mergeSiteInfoMaps,
           mergeDashDataSnapshots,
+          syncNormalizedForSite,
+          saveMaterialOrdersSync: function (siteName, dashData) {
+            const d = dashData || state.dashData;
+            const cleanName = String(siteName || "").trim();
+            if (d && window.WSDataService && typeof window.WSDataService.saveDashboardCache === "function") {
+              window.WSDataService.saveDashboardCache(d);
+            }
+            if (cleanName) markLocalDashMutation({ siteName: cleanName, isInfo: true });
+            if (!isSupabaseActive()) {
+              return Promise.resolve({ ok: true, success: true, source: "local" });
+            }
+            return enqueueKeyWrite("dashboard_main", async () => {
+              await persistDomainSnapshotImpl("dashboard_main", d);
+              if (cleanName) {
+                await syncNormalizedForSite(cleanName, d);
+              }
+              return { ok: true, success: true, source: "supabase" };
+            });
+          },
           recoverMissingSitesFromNormalizedTables,
           checkRemoteDashAndRefresh,
           syncTombstones: syncTombstonesToSupabase,
