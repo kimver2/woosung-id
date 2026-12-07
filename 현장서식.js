@@ -15992,11 +15992,9 @@ function buildWoosungCalendarIcs_(dashData, opts) {
       var statusBadge = isCompleted ? "✓" : (isDelayed ? "⚠️" : "");
       var taskName = String(t.taskName || t.task || "공정").trim();
 
-      var summaryParts = [];
-      if (scopeBadge) summaryParts.push(scopeBadge);
-      if (statusBadge) summaryParts.push(statusBadge);
-      summaryParts.push("[" + displaySiteName + "] " + taskName);
-      var summary = summaryParts.join(" ");
+      var statusPrefix = statusBadge ? (statusBadge + " ") : "";
+      var siteLabel = (scopeBadge ? (scopeBadge + " ") : "") + displaySiteName;
+      var summary = statusPrefix + taskName + " · " + siteLabel;
 
       var timeRange = icsExtractTaskTimeRange_(t);
       var descLines = [

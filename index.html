@@ -40907,7 +40907,9 @@ end $$;`;
           const scopeBadge = siteScope === "single" ? "[단건]" : (siteScope === "as" ? "[AS]" : "");
           const statusBadge = isCompleted ? "✓" : (isDelayed ? "⚠️" : "");
           const taskName = String(task.taskName || task.task || "공정").trim();
-          const summary = [scopeBadge, statusBadge, `[${displaySiteName}] ${taskName}`].filter(Boolean).join(" ");
+          const statusPrefix = statusBadge ? `${statusBadge} ` : "";
+          const siteLabel = `${scopeBadge ? scopeBadge + " " : ""}${displaySiteName}`;
+          const summary = `${statusPrefix}${taskName} · ${siteLabel}`;
 
           const descLines = [
             `현장: ${displaySiteName}${siteScope === "single" ? " (단건)" : (siteScope === "as" ? " (AS)" : "")}`,

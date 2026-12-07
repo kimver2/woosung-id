@@ -9677,11 +9677,11 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       icsAll.includes('DTSTART;TZID=Asia/Seoul:20261208T140000\r\nDTEND;TZID=Asia/Seoul:20261208T150000\r\n') &&
       icsAll.includes('DTSTART;TZID=Asia/Seoul:20261208T233000\r\nDTEND;TZID=Asia/Seoul:20261209T003000\r\n') &&
       icsAll.includes('DTSTART;TZID=Asia/Seoul:20261206T110000\r\nDTEND;TZID=Asia/Seoul:20261206T180000\r\n') &&
-      icsAll.includes('SUMMARY:[보라매우성] 목공\r\n') &&
-      icsAll.includes('SUMMARY:⚠️ [보라매우성] 타일\r\n') &&
-      icsAll.includes('SUMMARY:✓ [보라매우성] 철거\r\n') &&
-      icsAll.includes('SUMMARY:[단건] [강남 단건] 실측\r\n') &&
-      icsAll.includes('SUMMARY:[AS] ✓ [신대방우성 16동 302호] 영림\r\n') &&
+      icsAll.includes('SUMMARY:목공 · 보라매우성\r\n') &&
+      icsAll.includes('SUMMARY:⚠️ 타일 · 보라매우성\r\n') &&
+      icsAll.includes('SUMMARY:✓ 철거 · 보라매우성\r\n') &&
+      icsAll.includes('SUMMARY:실측 · [단건] 강남 단건\r\n') &&
+      icsAll.includes('SUMMARY:✓ 영림 · [AS] 신대방우성 16동 302호\r\n') &&
       icsAll.includes('LOCATION:서울 동작구\\, 보라매로 101\\; 1층\r\n') &&
       icsAll.includes('LOCATION:서울 동작구 신대방동 302\r\n') &&
       icsAll.includes('도어\\, 몰딩\\; 시공\\n반드시\\\\체크') &&
@@ -9835,7 +9835,9 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       dlRes.content.startsWith('BEGIN:VCALENDAR\r\n') &&
       dlRes.content.endsWith('END:VCALENDAR\r\n') &&
       (dlRes.content.match(/BEGIN:VEVENT\r\n/g) || []).length === 4 &&
-      dlRes.content.includes('UID:t_allday_1@woosung-id.kr')
+      dlRes.content.includes('UID:t_allday_1@woosung-id.kr') &&
+      dlRes.content.includes('SUMMARY:목공 · 보라매우성\r\n') &&
+      dlRes.content.includes('SUMMARY:⚠️ 타일 · 보라매우성\r\n')
     );
 
     sb.closeCalendarWidgetModal();
