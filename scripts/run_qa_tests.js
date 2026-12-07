@@ -5227,6 +5227,17 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     }];
     rtVm.openPromoteEstimateModal('NEWSITE::승격검증현장');
     const initPromoteTasks = JSON.parse(JSON.stringify(rtVm.state.promoteEditableTasks || []));
+    const initCountBadgeText = domMap.pmModalTaskCountBadge.innerText;
+    // 공사 범위 프리셋 변경 시에도 '착공'만 체크(enabled: true)되고 나머지 공정은 체크 해제(enabled: false) 확인
+    const presetCheckOk = ['욕실', '주방', '도배·마루', '붙박이·가구', '샷시·단열', '기타', '전체공사'].every((sc) => {
+      domMap.pmModalScope.value = sc;
+      rtVm.updatePromoteSchedulePreview();
+      const rows = rtVm.state.promoteEditableTasks || [];
+      return rows.length > 1 &&
+        rows[0] && rows[0].taskName === '착공' && rows[0].enabled === true &&
+        rows.slice(1).every((t) => t.enabled === false) &&
+        domMap.pmModalTaskCountBadge.innerText === '1개 공종 선택됨';
+    });
     // updatePromoteSchedulePreview(true) 반복 호출해도 '착공' 중복 추가 없음 확인
     rtVm.updatePromoteSchedulePreview(true);
     const afterReRenderStartCnt = rtVm.state.promoteEditableTasks.filter((t) => t.taskName === '착공').length;
@@ -5239,6 +5250,14 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     await new Promise((r) => setTimeout(r, 15));
     const promotedSite = rtVm.state.dashData.sites.find((s) => s.scope === 'site' && s.siteName === '승격검증현장');
     const promotedCol = rtVm.state.financeDbData.collection.find((c) => c.siteName === '승격검증현장');
+
+    // + 공정 추가 시 새 행은 체크(enabled: true) 상태로 추가되고 카운트 증가 확인
+    rtVm.addPromoteTaskRow();
+    const afterAddRowCountBadge = domMap.pmModalTaskCountBadge.innerText;
+    const afterAddLastRowEnabled = Boolean(
+      rtVm.state.promoteEditableTasks.length >= 2 &&
+      rtVm.state.promoteEditableTasks[rtVm.state.promoteEditableTasks.length - 1].enabled === true
+    );
 
     // 또한 사용자가 자동공정 OFF(generateTasks=false)로 승격 시에도 '착공(예정)' 1행이 생성되어 완료현장으로 빠지지 않음
     rtVm.state.dashData.sites.push({
@@ -5275,13 +5294,18 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     const promotedCustom = rtVm.state.dashData.sites.find((s) => s.scope === 'site' && s.siteName === '커스텀공정현장');
 
     const req2Checks = {
-      initLen: initPromoteTasks.length > 0,
+      initLen: initPromoteTasks.length > 1,
       initName: initPromoteTasks[0] && initPromoteTasks[0].taskName === '착공',
       initStatus: initPromoteTasks[0] && initPromoteTasks[0].status === '예정',
       initEnabled: initPromoteTasks[0] && initPromoteTasks[0].enabled === true,
+      initOthersDisabled: initPromoteTasks.slice(1).length > 0 && initPromoteTasks.slice(1).every((t) => t.enabled === false),
+      initCountBadge: initCountBadgeText === '1개 공종 선택됨',
+      presetCheckOk,
       initDate: initPromoteTasks[0] && initPromoteTasks[0].date === '2027-01-05',
       noDupReRender: afterReRenderStartCnt === 1,
       promotedHasStart: Boolean(promotedSite && promotedSite.tasks.some((t) => t.taskName === '착공' && t.startDateStr === '2027-01-05' && t.status === '예정')),
+      promotedOnlyStart: Boolean(promotedSite && promotedSite.tasks.length === 1 && promotedSite.tasks[0].taskName === '착공'),
+      afterAddRowChecked: afterAddLastRowEnabled && afterAddRowCountBadge === '2개 공종 선택됨',
       promotedActive: Boolean(promotedSite && rtVm.isSiteCompleted(promotedSite) === false),
       promotedColPeriod: Boolean(promotedCol && String(promotedCol.period || '').startsWith('2027.01.05')),
       noAutoStart: Boolean(promotedNoAuto && promotedNoAuto.tasks.length === 1 && promotedNoAuto.tasks[0].taskName === '착공' && promotedNoAuto.tasks[0].status === '예정'),

@@ -27016,7 +27016,8 @@ end $$;`;
             }];
           } else {
             const baseTasks = getDefaultProcessSchedule(scope, startDate, mgr) || [];
-            const mappedTasks = baseTasks.map((t) => Object.assign({ enabled: true }, t, {
+            const mappedTasks = baseTasks.map((t) => Object.assign({}, t, {
+              enabled: String((t && t.taskName) || "").trim() === "착공",
               date: normalizeDateYmd(t.date || startDate) || startDate
             }));
             const hasStart = mappedTasks.some((t) => String(t && t.taskName || "").trim() === "착공");
@@ -27146,7 +27147,11 @@ end $$;`;
         } else {
           const baseList = (customSelectedTasks && customSelectedTasks.length > 0)
             ? customSelectedTasks.slice()
-            : (getDefaultProcessSchedule(scope, resolvedStartDate, manager) || []).map((t) => Object.assign({ enabled: true }, t));
+            : (Array.isArray(state.promoteEditableTasks) && qtSubmit === "site"
+                ? []
+                : (getDefaultProcessSchedule(scope, resolvedStartDate, manager) || [])
+                    .filter((t) => String((t && t.taskName) || "").trim() === "착공")
+                    .map((t) => Object.assign({ enabled: true }, t)));
           if (qtSubmit === "site") {
             const hasStartTask = baseList.some((t) => String(t && t.taskName || "").trim() === "착공");
             const hasOtherActiveTask = baseList.some((t) => {
