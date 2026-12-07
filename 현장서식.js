@@ -12154,6 +12154,21 @@ function doGet(e) {
   var newManager = p.manager;
   var newPartner = p.partner;
 
+  // [v3 실시간 iCalendar(.ics) 위젯 구독 피드] — 시트 오픈 지연 없이 Supabase에서 직접 조회
+  if (action === "calendar_ics" || action === "ics") {
+    var icsOpts = {
+      scope: p.scope ? String(p.scope).trim() : "all",
+      manager: p.manager ? String(p.manager).trim() : "",
+      includeCompleted: p.includeCompleted !== undefined ? String(p.includeCompleted).trim() : "1"
+    };
+    var liveDash = fetchDashboardMainFromSupabaseForIcs_();
+    var icsText = buildWoosungCalendarIcs_(liveDash, icsOpts);
+    var mimeIcal = (typeof ContentService !== "undefined" && ContentService.MimeType && ContentService.MimeType.ICAL)
+      ? ContentService.MimeType.ICAL
+      : ContentService.MimeType.TEXT;
+    return ContentService.createTextOutput(icsText).setMimeType(mimeIcal);
+  }
+
   // [초고속 초기 응답]: 대시보드 전체 화면 접속(!row && !action) 시 SpreadsheetApp.open 지연(1~1.5초) 완전 생략
   var needSheet = (row >= 2 || !!action || !!targetId || !!targetSite || !!targetTask) && (view !== "dashboard" || !!action);
   var ss = needSheet ? getAppSpreadsheet() : null;
@@ -15612,4 +15627,415 @@ function backupSupabaseToSheetsDaily(silent) {
     summary.error = err.toString();
   }
   return summary;
+}
+
+// ============================================================================
+// [v3 Supabase 실시간 iCalendar (.ics / webcal://) 위젯 구독 피드 엔진]
+// ============================================================================
+
+/**
+ * Supabase ws_state_store(dashboard_main)에서 최신 대시보드 JSON을 직접 조회
+ * @return {object|null}
+ */
+function fetchDashboardMainFromSupabaseForIcs_() {
+  try {
+    var baseUrl = (typeof SUPABASE_V3_BACKUP_URL !== "undefined" && SUPABASE_V3_BACKUP_URL)
+      ? SUPABASE_V3_BACKUP_URL
+      : "https://uyqvguzglviqegxmxqyn.supabase.co";
+    var anonKey = (typeof SUPABASE_V3_BACKUP_KEY !== "undefined" && SUPABASE_V3_BACKUP_KEY)
+      ? SUPABASE_V3_BACKUP_KEY
+      : "sb_publishable_f8JwxMgpgs6AVSEumSIV2g_KlK6o9GA";
+    var endpoint = baseUrl + "/rest/v1/ws_state_store?select=payload&key=eq.dashboard_main";
+    var resp = UrlFetchApp.fetch(endpoint, {
+      method: "get",
+      headers: {
+        "apikey": anonKey,
+        "Authorization": "Bearer " + anonKey
+      },
+      muteHttpExceptions: true
+    });
+    if (!resp || resp.getResponseCode() !== 200) {
+      Logger.log("fetchDashboardMainFromSupabaseForIcs_ HTTP 오류: " + (resp ? resp.getResponseCode() : "no response"));
+      return null;
+    }
+    var parsed = JSON.parse(resp.getContentText() || "[]");
+    if (Array.isArray(parsed) && parsed.length > 0 && parsed[0] && parsed[0].payload) {
+      return parsed[0].payload;
+    }
+  } catch (err) {
+    Logger.log("fetchDashboardMainFromSupabaseForIcs_ 예외: " + (err && err.message ? err.message : err));
+  }
+  return null;
+}
+
+function icsPad2_(n) {
+  var num = Math.floor(Number(n) || 0);
+  return (num < 10 ? "0" : "") + num;
+}
+
+function icsGetKstTodayYmd_(nowOpt) {
+  var d = nowOpt instanceof Date ? nowOpt : new Date();
+  if (typeof Utilities !== "undefined" && Utilities && typeof Utilities.formatDate === "function") {
+    try {
+      return Utilities.formatDate(d, "Asia/Seoul", "yyyy-MM-dd");
+    } catch (eUtil) {}
+  }
+  var kst = new Date(d.getTime() + 9 * 3600000);
+  return kst.getUTCFullYear() + "-" + icsPad2_(kst.getUTCMonth() + 1) + "-" + icsPad2_(kst.getUTCDate());
+}
+
+function icsFormatUtcStamp_(nowOpt) {
+  var d = nowOpt instanceof Date ? nowOpt : new Date();
+  return d.getUTCFullYear() +
+    icsPad2_(d.getUTCMonth() + 1) +
+    icsPad2_(d.getUTCDate()) + "T" +
+    icsPad2_(d.getUTCHours()) +
+    icsPad2_(d.getUTCMinutes()) +
+    icsPad2_(d.getUTCSeconds()) + "Z";
+}
+
+function icsNormalizeYmd_(raw) {
+  if (raw === null || raw === undefined) return "";
+  var s = String(raw).trim();
+  if (!s) return "";
+  var m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s(])/);
+  if (!m) return "";
+  var y = Number(m[1]);
+  var mo = Number(m[2]);
+  var da = Number(m[3]);
+  if (mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+  var dt = new Date(Date.UTC(y, mo - 1, da));
+  if (isNaN(dt.getTime()) || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== da) {
+    return "";
+  }
+  return y + "-" + icsPad2_(mo) + "-" + icsPad2_(da);
+}
+
+function icsAddDaysYmd_(ymd, diffDays) {
+  var norm = icsNormalizeYmd_(ymd);
+  if (!norm) return "";
+  var parts = norm.split("-");
+  var dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]) + Math.trunc(Number(diffDays) || 0)));
+  if (isNaN(dt.getTime())) return "";
+  return dt.getUTCFullYear() + "-" + icsPad2_(dt.getUTCMonth() + 1) + "-" + icsPad2_(dt.getUTCDate());
+}
+
+function icsExtractTaskDates_(task) {
+  if (!task || typeof task !== "object") return null;
+  var startYmd = icsNormalizeYmd_(task.startDateStr);
+  if (!startYmd && task.dateDisplay) {
+    var m = String(task.dateDisplay).match(/(\d{4})[.\s\-]+(\d{1,2})[.\s\-]+(\d{1,2})/);
+    if (m) startYmd = icsNormalizeYmd_(m[1] + "-" + m[2] + "-" + m[3]);
+  }
+  if (!startYmd && task.dateMs) {
+    var ms = Number(task.dateMs);
+    if (!isNaN(ms) && ms > 0) {
+      var kst = new Date(ms + 9 * 3600000);
+      startYmd = kst.getUTCFullYear() + "-" + icsPad2_(kst.getUTCMonth() + 1) + "-" + icsPad2_(kst.getUTCDate());
+    }
+  }
+  if (!startYmd) return null;
+
+  var endYmd = icsNormalizeYmd_(task.endDateStr);
+  if (!endYmd && task.dateDisplay) {
+    var re = /(\d{4})[.\s\-]+(\d{1,2})[.\s\-]+(\d{1,2})/g;
+    var matches = [];
+    var match;
+    while ((match = re.exec(String(task.dateDisplay))) !== null) {
+      var normMatch = icsNormalizeYmd_(match[1] + "-" + match[2] + "-" + match[3]);
+      if (normMatch) matches.push(normMatch);
+    }
+    if (matches.length > 1) endYmd = matches[1];
+  }
+  if (!endYmd || endYmd < startYmd) endYmd = startYmd;
+  return { startYmd: startYmd, endYmd: endYmd };
+}
+
+function icsParseHHMM_(rawStr) {
+  if (!rawStr) return null;
+  var m = String(rawStr).trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  var hh = Number(m[1]);
+  var mm = Number(m[2]);
+  if (isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+  var hhStr = icsPad2_(hh);
+  var mmStr = icsPad2_(mm);
+  return { hh: hh, mm: mm, label: hhStr + ":" + mmStr, compact: hhStr + mmStr };
+}
+
+function icsExtractTaskTimeRange_(task) {
+  if (!task || typeof task !== "object") return null;
+  var start = icsParseHHMM_(task.startTime);
+  var end = icsParseHHMM_(task.endTime);
+
+  if (!start) {
+    var sources = [
+      String(task.time || "").trim(),
+      String(task.timeStr || "").trim(),
+      String(task.dateDisplay || "").trim()
+    ];
+    if (task.memo) {
+      var memoMatch = String(task.memo).match(/\[시간:\s*([^\]]+)\]/);
+      if (memoMatch) sources.push(memoMatch[1]);
+    }
+    for (var i = 0; i < sources.length; i++) {
+      var src = sources[i];
+      if (!src) continue;
+      var m = src.match(/(\d{1,2}:\d{2})(?:\s*~\s*(\d{1,2}:\d{2}))?/);
+      if (m) {
+        start = icsParseHHMM_(m[1]);
+        if (m[2]) end = icsParseHHMM_(m[2]);
+        if (start) break;
+      }
+    }
+  }
+  if (!start) return null;
+  return { start: start, end: end };
+}
+
+function icsComputeDateTimeBounds_(startYmd, endYmd, timeRange) {
+  var sCompact = startYmd.replace(/-/g, "");
+  var eCompact = endYmd.replace(/-/g, "");
+  var dtStart = sCompact + "T" + timeRange.start.compact + "00";
+  var dtEnd = "";
+
+  if (timeRange.end) {
+    var startMin = timeRange.start.hh * 60 + timeRange.start.mm;
+    var endMin = timeRange.end.hh * 60 + timeRange.end.mm;
+    if (endYmd > startYmd || endMin > startMin) {
+      dtEnd = eCompact + "T" + timeRange.end.compact + "00";
+    }
+  }
+  if (!dtEnd) {
+    var ep = endYmd.split("-");
+    var endDt = new Date(Date.UTC(Number(ep[0]), Number(ep[1]) - 1, Number(ep[2]), timeRange.start.hh, timeRange.start.mm + 60, 0));
+    dtEnd = endDt.getUTCFullYear() +
+      icsPad2_(endDt.getUTCMonth() + 1) +
+      icsPad2_(endDt.getUTCDate()) + "T" +
+      icsPad2_(endDt.getUTCHours()) +
+      icsPad2_(endDt.getUTCMinutes()) + "00";
+  }
+  return { dtStart: dtStart, dtEnd: dtEnd };
+}
+
+function icsEscapeText_(val) {
+  return String(val === null || val === undefined ? "" : val)
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
+}
+
+function icsFormatManagers_(task) {
+  var seen = {};
+  var list = [];
+  var addName = function (raw) {
+    var s = String(raw || "").trim();
+    if (s && !seen[s]) {
+      seen[s] = true;
+      list.push(s);
+    }
+  };
+  if (task) {
+    String(task.manager || "").split(/[,/·]/).forEach(addName);
+    addName(task.manager1);
+    addName(task.manager2);
+  }
+  return { list: list, text: list.join(", ") };
+}
+
+function icsResolveSiteAddress_(site, siteInfoMap, cleanSiteName) {
+  if (site && site.siteInfo && site.siteInfo.address) {
+    return String(site.siteInfo.address).trim();
+  }
+  if (!siteInfoMap || typeof siteInfoMap !== "object") return "";
+  var rawName = String((site && site.siteName) || "").trim();
+  var candidates = [rawName, cleanSiteName];
+  for (var i = 0; i < candidates.length; i++) {
+    var key = candidates[i];
+    if (key && siteInfoMap[key] && siteInfoMap[key].address) {
+      return String(siteInfoMap[key].address).trim();
+    }
+  }
+  var compactTarget = rawName.replace(/\s+/g, "");
+  if (compactTarget) {
+    var mapKeys = Object.keys(siteInfoMap);
+    for (var k = 0; k < mapKeys.length; k++) {
+      var mk = mapKeys[k];
+      if (mk && mk.replace(/\s+/g, "") === compactTarget && siteInfoMap[mk] && siteInfoMap[mk].address) {
+        return String(siteInfoMap[mk].address).trim();
+      }
+    }
+  }
+  return "";
+}
+
+function icsMakeUid_(site, task, startYmd, fallbackIdx, seenUids) {
+  var rawId = String((task && (task.taskId || task.id)) || "").trim();
+  var base = rawId.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^_+|_+$/g, "");
+  if (!base) {
+    var seed = [
+      (site && (site.siteKey || site.siteName)) || "site",
+      (task && task.taskName) || "task",
+      startYmd || "",
+      fallbackIdx
+    ].join("|");
+    var hash = 0;
+    for (var i = 0; i < seed.length; i++) {
+      hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+    }
+    base = "ws_" + Math.abs(hash).toString(36) + "_" + fallbackIdx;
+  }
+  var uniqueBase = base;
+  var dupCount = 1;
+  while (seenUids[uniqueBase]) {
+    dupCount++;
+    uniqueBase = base + "_" + dupCount;
+  }
+  seenUids[uniqueBase] = true;
+  return uniqueBase + "@woosung-id.kr";
+}
+
+/**
+ * dashboard_main JSON과 필터 옵션으로 RFC 5545 호환 iCalendar(.ics) 문자열 생성
+ * @param {object} dashData
+ * @param {object} [opts] { scope, manager, includeCompleted, todayYmd, now }
+ * @return {string}
+ */
+function buildWoosungCalendarIcs_(dashData, opts) {
+  var o = opts || {};
+  var rawScope = String(o.scope || "all").trim().toLowerCase();
+  var scopeFilter = (rawScope === "site" || rawScope === "single" || rawScope === "as") ? rawScope : "all";
+  var managerFilter = String(o.manager || "").trim();
+  var rawInc = o.includeCompleted;
+  var includeCompleted = !(rawInc === false || String(rawInc).trim().toLowerCase() === "0" || String(rawInc).trim().toLowerCase() === "false" || String(rawInc).trim().toLowerCase() === "no");
+
+  var todayYmd = icsNormalizeYmd_(o.todayYmd) || icsGetKstTodayYmd_(o.now);
+  var archiveCutoffYmd = icsAddDaysYmd_(todayYmd, -30);
+  var dtStamp = icsFormatUtcStamp_(o.now);
+
+  var scopeLabelMap = { all: "전체일정", site: "현장일정", single: "단건일정", as: "AS일정" };
+  var calName = "우성아이디 " + scopeLabelMap[scopeFilter] + (managerFilter ? " (" + managerFilter + ")" : "");
+
+  var lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//WoosungID//Dashboard Calendar v3//KO",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "X-WR-CALNAME:" + icsEscapeText_(calName),
+    "X-WR-TIMEZONE:Asia/Seoul",
+    "REFRESH-INTERVAL;VALUE=DURATION:PT15M",
+    "X-PUBLISHED-TTL:PT15M",
+    "BEGIN:VTIMEZONE",
+    "TZID:Asia/Seoul",
+    "X-LIC-LOCATION:Asia/Seoul",
+    "BEGIN:STANDARD",
+    "TZOFFSETFROM:+0900",
+    "TZOFFSETTO:+0900",
+    "TZNAME:KST",
+    "DTSTART:19700101T000000",
+    "END:STANDARD",
+    "END:VTIMEZONE"
+  ];
+
+  var sites = (dashData && Array.isArray(dashData.sites)) ? dashData.sites : [];
+  var siteInfoMap = (dashData && dashData.siteInfoMap && typeof dashData.siteInfoMap === "object")
+    ? dashData.siteInfoMap
+    : ((dashData && dashData.siteInfos && typeof dashData.siteInfos === "object") ? dashData.siteInfos : {});
+  var seenUids = {};
+  var eventIdx = 0;
+
+  for (var si = 0; si < sites.length; si++) {
+    var site = sites[si];
+    if (!site || typeof site !== "object") continue;
+
+    var siteScope = String(site.scope || "site").trim().toLowerCase();
+    if (siteScope !== "site" && siteScope !== "single" && siteScope !== "as") continue;
+    if (scopeFilter !== "all" && siteScope !== scopeFilter) continue;
+
+    var siteArchived = Boolean(site.isArchived);
+    var rawSiteName = String(site.siteName || "").trim() || "현장";
+    var displaySiteName = rawSiteName.replace(/^\[(단건|AS)\]\s*/i, "").trim() || rawSiteName;
+    var scopeBadge = siteScope === "single" ? "[단건]" : (siteScope === "as" ? "[AS]" : "");
+    var address = icsResolveSiteAddress_(site, siteInfoMap, displaySiteName);
+
+    var tasks = Array.isArray(site.tasks) ? site.tasks : [];
+    for (var ti = 0; ti < tasks.length; ti++) {
+      var t = tasks[ti];
+      if (!t || typeof t !== "object") continue;
+
+      var statusRaw = String(t.status || "예정").trim() || "예정";
+      var statusClean = statusRaw.replace(/\s+/g, "");
+      if (statusClean.indexOf("취소") !== -1 || statusClean.indexOf("제외") !== -1) continue;
+
+      var isTaskArch = Boolean(siteArchived || t.isArchived);
+      var isCompleted = (statusClean.indexOf("완료") !== -1) || (t.isCompleted === true) || isTaskArch;
+      if (!includeCompleted && isCompleted) continue;
+
+      var mgrInfo = icsFormatManagers_(t);
+      if (managerFilter) {
+        var joinedMgr = [t.manager, t.manager1, t.manager2].filter(Boolean).join(",");
+        if (mgrInfo.list.indexOf(managerFilter) === -1 && joinedMgr.indexOf(managerFilter) === -1) {
+          continue;
+        }
+      }
+
+      var dates = icsExtractTaskDates_(t);
+      if (!dates) continue;
+      if (isTaskArch && archiveCutoffYmd && dates.endYmd < archiveCutoffYmd) continue;
+
+      var isDelayed = !isCompleted && Boolean(todayYmd && dates.endYmd < todayYmd);
+      var statusBadge = isCompleted ? "✓" : (isDelayed ? "⚠️" : "");
+      var taskName = String(t.taskName || t.task || "공정").trim();
+
+      var summaryParts = [];
+      if (scopeBadge) summaryParts.push(scopeBadge);
+      if (statusBadge) summaryParts.push(statusBadge);
+      summaryParts.push("[" + displaySiteName + "] " + taskName);
+      var summary = summaryParts.join(" ");
+
+      var timeRange = icsExtractTaskTimeRange_(t);
+      var descLines = [
+        "현장: " + displaySiteName + (siteScope === "single" ? " (단건)" : (siteScope === "as" ? " (AS)" : "")),
+        "공종: " + taskName,
+        "상태: " + statusRaw + (isDelayed ? " (지연)" : "")
+      ];
+      if (mgrInfo.text) descLines.push("담당자: " + mgrInfo.text);
+      if (t.partner) descLines.push("협력업체: " + String(t.partner).trim());
+      if (timeRange) {
+        var timeLabel = timeRange.end ? (timeRange.start.label + " ~ " + timeRange.end.label) : timeRange.start.label;
+        descLines.push("시간: " + timeLabel);
+      }
+      if (t.memo) descLines.push("메모: " + String(t.memo).trim());
+
+      eventIdx++;
+      var uid = icsMakeUid_(site, t, dates.startYmd, eventIdx, seenUids);
+
+      lines.push("BEGIN:VEVENT");
+      lines.push("UID:" + uid);
+      lines.push("DTSTAMP:" + dtStamp);
+      if (timeRange) {
+        var bounds = icsComputeDateTimeBounds_(dates.startYmd, dates.endYmd, timeRange);
+        lines.push("DTSTART;TZID=Asia/Seoul:" + bounds.dtStart);
+        lines.push("DTEND;TZID=Asia/Seoul:" + bounds.dtEnd);
+      } else {
+        lines.push("DTSTART;VALUE=DATE:" + dates.startYmd.replace(/-/g, ""));
+        lines.push("DTEND;VALUE=DATE:" + icsAddDaysYmd_(dates.endYmd, 1).replace(/-/g, ""));
+      }
+      lines.push("SUMMARY:" + icsEscapeText_(summary));
+      lines.push("DESCRIPTION:" + icsEscapeText_(descLines.join("\n")));
+      if (address) {
+        lines.push("LOCATION:" + icsEscapeText_(address));
+      }
+      lines.push("STATUS:CONFIRMED");
+      lines.push("END:VEVENT");
+    }
+  }
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
 }

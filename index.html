@@ -425,6 +425,29 @@
       border-color: #94a3b8;
       color: #0f172a;
     }
+    .btn-m-cal-widget {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 800;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .btn-m-cal-widget:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: #1e40af;
+    }
     .m-cal-count-badge {
       display: inline-flex;
       align-items: center;
@@ -1304,6 +1327,39 @@
     }
     .btn-cal-capture:hover {
       background: #f8fafc !important; border-color: #94a3b8 !important; color: #0f172a !important;
+    }
+    .btn-cal-widget {
+      height: 32px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-cal-widget:hover {
+      background: #dbeafe !important; border-color: #93c5fd !important; color: #1e40af !important;
+    }
+    .cal-widget-section {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .cal-widget-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .cal-widget-guide-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .cal-widget-guide-card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 11px 12px;
+      font-size: 11.5px; line-height: 1.55; color: #334155;
+    }
+    .cal-widget-guide-card h4 {
+      margin: 0 0 6px 0; font-size: 12.5px; font-weight: 800; color: #0f172a;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .cal-widget-guide-card ol {
+      margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 4px;
+    }
+    @media (max-width: 640px) {
+      .cal-widget-grid, .cal-widget-guide-grid { grid-template-columns: 1fr; }
     }
     .pc-cal-filter-banner {
       background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 6px 12px;
@@ -2361,12 +2417,16 @@
         gap: 4px;
         flex-shrink: 0;
       }
-      .btn-m-cal-capture {
+      .btn-m-cal-capture, .btn-m-cal-widget {
         white-space: nowrap;
         flex-shrink: 0;
       }
     }
     @media (max-width: 374px) {
+      .btn-m-cal-widget, .btn-m-cal-capture {
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
       .m-cal-nav-btn {
         width: 21px;
       }
@@ -3975,6 +4035,18 @@
       </div>
       <div class="ws-modal-body" id="supabaseSetupModalBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;"></div>
       <div class="ws-modal-footer" id="supabaseSetupModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- 13. 휴대폰 캘린더 위젯 연동 모달 -->
+  <div class="ws-modal-backdrop" id="calendarWidgetModal" onclick="if(event.target===this) closeCalendarWidgetModal()">
+    <div class="ws-modal-card" style="max-width:640px;width:95%;max-height:90vh;">
+      <div class="ws-modal-header">
+        <div class="ws-modal-title" id="calendarWidgetModalTitle">📱 휴대폰 캘린더 위젯 연동</div>
+        <button type="button" class="ws-modal-close" onclick="closeCalendarWidgetModal()">✕</button>
+      </div>
+      <div class="ws-modal-body" id="calendarWidgetModalBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;"></div>
+      <div class="ws-modal-footer" id="calendarWidgetModalFooter" style="display:flex;gap:8px;justify-content:flex-end;"></div>
     </div>
   </div>
 
@@ -9194,6 +9266,7 @@ end $$;`;
               <span class="cal-count-capsule">
                 총 <strong>${visibleCalCount}건</strong> <span class="dot">·</span> 다중일자 포함
               </span>
+              <button type="button" class="btn-tool-tag btn-cal-widget" onclick="openCalendarWidgetModal()" title="휴대폰 캘린더 위젯 구독 연동">📱 위젯 연동</button>
               <button type="button" class="btn-tool-tag btn-cal-capture" onclick="captureCurrentScreen()" title="캘린더 화면 캡쳐">📸 캡쳐</button>
             </div>
           </div>
@@ -20307,6 +20380,7 @@ end $$;`;
                   <span class="m-cal-count-badge">
                     ${visibleCalCount}건
                   </span>
+                  <button type="button" class="btn-m-cal-widget" onclick="openCalendarWidgetModal()" title="휴대폰 캘린더 위젯 구독 연동">📱 위젯</button>
                   <button type="button" class="btn-m-cal-capture" onclick="captureCurrentScreen()" title="캘린더 화면 캡쳐">📸 캡쳐</button>
                 </div>
               </div>
@@ -40627,6 +40701,471 @@ end $$;`;
             <span style="font-size:11px;color:#2563eb;font-weight:700;flex-shrink:0;">이동 ➔</span>
           </div>
         `).join("") || `<div style="padding:24px;text-align:center;color:#94a3b8;font-size:12.5px;">일치하는 검색 결과가 없습니다.</div>`;
+      };
+
+      // ================= [휴대폰 캘린더 위젯(.ics / webcal://) 구독 연동 모달] =================
+      const CALENDAR_WIDGET_GAS_EXEC_FALLBACK = "https://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec";
+
+      function normalizeCalendarWidgetOpts(opts) {
+        const o = opts || {};
+        const rawScope = String(o.scope || "all").trim().toLowerCase();
+        const scope = (rawScope === "site" || rawScope === "single" || rawScope === "as") ? rawScope : "all";
+        const manager = String(o.manager || "").trim();
+        const rawInc = o.includeCompleted;
+        const includeCompleted = !(rawInc === false || String(rawInc).trim().toLowerCase() === "0" || String(rawInc).trim().toLowerCase() === "false" || String(rawInc).trim().toLowerCase() === "no");
+        return { scope, manager, includeCompleted };
+      }
+
+      function buildCalendarWidgetUrls(opts) {
+        const norm = normalizeCalendarWidgetOpts(opts);
+        const baseUrl = String(
+          (window.WSDataService && window.WSDataService.GAS_API_URL) ||
+          (typeof GAS_AUTH_API_URL !== "undefined" ? GAS_AUTH_API_URL : "") ||
+          CALENDAR_WIDGET_GAS_EXEC_FALLBACK
+        ).trim();
+        const params = new URLSearchParams();
+        params.set("action", "calendar_ics");
+        params.set("scope", norm.scope);
+        if (norm.manager) params.set("manager", norm.manager);
+        params.set("includeCompleted", norm.includeCompleted ? "1" : "0");
+        const sep = baseUrl.includes("?") ? "&" : "?";
+        const httpUrl = baseUrl + sep + params.toString();
+        const webcalUrl = httpUrl.replace(/^https?:\/\//i, "webcal://");
+        return { httpUrl, webcalUrl, scope: norm.scope, manager: norm.manager, includeCompleted: norm.includeCompleted };
+      }
+      window.buildCalendarWidgetUrls = buildCalendarWidgetUrls;
+
+      function escapeCalendarIcsText(val) {
+        return String(val === null || val === undefined ? "" : val)
+          .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .replace(/\\/g, "\\\\")
+          .replace(/;/g, "\\;")
+          .replace(/,/g, "\\,")
+          .replace(/\n/g, "\\n");
+      }
+
+      function parseCalendarHHMM(rawStr) {
+        if (!rawStr) return null;
+        const m = String(rawStr).trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return null;
+        const hh = Number(m[1]);
+        const mm = Number(m[2]);
+        if (isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        const hhStr = String(hh).padStart(2, "0");
+        const mmStr = String(mm).padStart(2, "0");
+        return { hh, mm, label: `${hhStr}:${mmStr}`, compact: `${hhStr}${mmStr}` };
+      }
+
+      function extractCalendarWidgetTimeRange(task) {
+        if (!task || typeof task !== "object") return null;
+        let start = parseCalendarHHMM(task.startTime);
+        let end = parseCalendarHHMM(task.endTime);
+        if (!start) {
+          const sources = [
+            String(task.time || "").trim(),
+            String(task.timeStr || "").trim(),
+            String(task.dateDisplay || "").trim()
+          ];
+          if (task.memo) {
+            const memoMatch = String(task.memo).match(/\[시간:\s*([^\]]+)\]/);
+            if (memoMatch) sources.push(memoMatch[1]);
+          }
+          for (let i = 0; i < sources.length; i++) {
+            const src = sources[i];
+            if (!src) continue;
+            const m = src.match(/(\d{1,2}:\d{2})(?:\s*~\s*(\d{1,2}:\d{2}))?/);
+            if (m) {
+              start = parseCalendarHHMM(m[1]);
+              if (m[2]) end = parseCalendarHHMM(m[2]);
+              if (start) break;
+            }
+          }
+        }
+        return start ? { start, end } : null;
+      }
+
+      function getCalendarWidgetFilteredEntries(dashData, opts) {
+        const norm = normalizeCalendarWidgetOpts(opts);
+        const data = dashData || state.dashData || {};
+        const sites = Array.isArray(data.sites) ? data.sites : [];
+        const infoMap = (data.siteInfoMap && typeof data.siteInfoMap === "object")
+          ? data.siteInfoMap
+          : ((data.siteInfos && typeof data.siteInfos === "object") ? data.siteInfos : {});
+        const todayYmd = getTodayYmd();
+        const archiveCutoffYmd = addDaysYmd(todayYmd, -30);
+        const entries = [];
+
+        sites.forEach((site) => {
+          if (!site || typeof site !== "object") return;
+          const siteScope = String(site.scope || "site").trim().toLowerCase();
+          if (siteScope !== "site" && siteScope !== "single" && siteScope !== "as") return;
+          if (norm.scope !== "all" && siteScope !== norm.scope) return;
+
+          const siteArchived = Boolean(site.isArchived);
+          const rawSiteName = String(site.siteName || "").trim() || "현장";
+          const displaySiteName = rawSiteName.replace(/^\[(단건|AS)\]\s*/i, "").trim() || rawSiteName;
+          const info = (site.siteInfo && site.siteInfo.address)
+            ? site.siteInfo
+            : (infoMap[rawSiteName] || infoMap[displaySiteName] || getSiteInfo(rawSiteName) || {});
+          const address = String((info && info.address) || "").trim();
+
+          (site.tasks || []).forEach((task) => {
+            if (!task || typeof task !== "object") return;
+            const statusRaw = String(task.status || "예정").trim() || "예정";
+            const statusClean = statusRaw.replace(/\s+/g, "");
+            if (statusClean.indexOf("취소") !== -1 || statusClean.indexOf("제외") !== -1) return;
+
+            const isTaskArch = Boolean(siteArchived || task.isArchived);
+            const isDone = (statusClean.indexOf("완료") !== -1) || (task.isCompleted === true) || isTaskArch;
+            if (!norm.includeCompleted && isDone) return;
+            if (norm.manager && !taskMatchesMember(task, norm.manager)) return;
+
+            const startYmd = parseYmdFromTask(task);
+            if (!startYmd) return;
+            let endYmd = parseEndYmdFromTask(task, startYmd) || startYmd;
+            if (endYmd < startYmd) endYmd = startYmd;
+            if (isTaskArch && archiveCutoffYmd && endYmd < archiveCutoffYmd) return;
+
+            const isDelayed = !isDone && Boolean(todayYmd && endYmd < todayYmd);
+            const mgrSeen = [];
+            String(task.manager || "").split(/[,/·]/).concat([task.manager1, task.manager2]).forEach((rawM) => {
+              const nm = String(rawM || "").trim();
+              if (nm && !mgrSeen.includes(nm)) mgrSeen.push(nm);
+            });
+
+            entries.push({
+              site,
+              task,
+              siteScope,
+              displaySiteName,
+              address,
+              statusRaw,
+              startYmd,
+              endYmd,
+              isCompleted: isDone,
+              isDelayed,
+              managerText: mgrSeen.join(", "),
+              timeRange: extractCalendarWidgetTimeRange(task)
+            });
+          });
+        });
+
+        return entries;
+      }
+      window.getCalendarWidgetFilteredEntries = getCalendarWidgetFilteredEntries;
+
+      function generateClientCalendarIcs(dashData, opts) {
+        const norm = normalizeCalendarWidgetOpts(opts);
+        const entries = getCalendarWidgetFilteredEntries(dashData, norm);
+        const scopeLabelMap = { all: "전체일정", site: "현장일정", single: "단건일정", as: "AS일정" };
+        const calName = "우성아이디 " + scopeLabelMap[norm.scope] + (norm.manager ? ` (${norm.manager})` : "");
+        const now = new Date();
+        const dtStamp = now.getUTCFullYear() +
+          String(now.getUTCMonth() + 1).padStart(2, "0") +
+          String(now.getUTCDate()).padStart(2, "0") + "T" +
+          String(now.getUTCHours()).padStart(2, "0") +
+          String(now.getUTCMinutes()).padStart(2, "0") +
+          String(now.getUTCSeconds()).padStart(2, "0") + "Z";
+
+        const lines = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//WoosungID//Dashboard Calendar v3//KO",
+          "CALSCALE:GREGORIAN",
+          "METHOD:PUBLISH",
+          "X-WR-CALNAME:" + escapeCalendarIcsText(calName),
+          "X-WR-TIMEZONE:Asia/Seoul",
+          "REFRESH-INTERVAL;VALUE=DURATION:PT15M",
+          "X-PUBLISHED-TTL:PT15M",
+          "BEGIN:VTIMEZONE",
+          "TZID:Asia/Seoul",
+          "X-LIC-LOCATION:Asia/Seoul",
+          "BEGIN:STANDARD",
+          "TZOFFSETFROM:+0900",
+          "TZOFFSETTO:+0900",
+          "TZNAME:KST",
+          "DTSTART:19700101T000000",
+          "END:STANDARD",
+          "END:VTIMEZONE"
+        ];
+
+        const seenUids = new Set();
+        entries.forEach((entry, idx) => {
+          const { site, task, siteScope, displaySiteName, address, statusRaw, startYmd, endYmd, isCompleted, isDelayed, managerText, timeRange } = entry;
+          const rawId = String(task.taskId || task.id || "").trim().replace(/[^A-Za-z0-9._-]/g, "_").replace(/^_+|_+$/g, "");
+          let baseUid = rawId || `ws_${idx + 1}_${startYmd.replace(/-/g, "")}`;
+          let uniqUid = baseUid;
+          let dup = 1;
+          while (seenUids.has(uniqUid)) {
+            dup++;
+            uniqUid = `${baseUid}_${dup}`;
+          }
+          seenUids.add(uniqUid);
+
+          const scopeBadge = siteScope === "single" ? "[단건]" : (siteScope === "as" ? "[AS]" : "");
+          const statusBadge = isCompleted ? "✓" : (isDelayed ? "⚠️" : "");
+          const taskName = String(task.taskName || task.task || "공정").trim();
+          const summary = [scopeBadge, statusBadge, `[${displaySiteName}] ${taskName}`].filter(Boolean).join(" ");
+
+          const descLines = [
+            `현장: ${displaySiteName}${siteScope === "single" ? " (단건)" : (siteScope === "as" ? " (AS)" : "")}`,
+            `공종: ${taskName}`,
+            `상태: ${statusRaw}${isDelayed ? " (지연)" : ""}`
+          ];
+          if (managerText) descLines.push(`담당자: ${managerText}`);
+          if (task.partner) descLines.push(`협력업체: ${String(task.partner).trim()}`);
+          if (timeRange) {
+            descLines.push(`시간: ${timeRange.end ? `${timeRange.start.label} ~ ${timeRange.end.label}` : timeRange.start.label}`);
+          }
+          if (task.memo) descLines.push(`메모: ${String(task.memo).trim()}`);
+
+          lines.push("BEGIN:VEVENT");
+          lines.push(`UID:${uniqUid}@woosung-id.kr`);
+          lines.push(`DTSTAMP:${dtStamp}`);
+          if (timeRange) {
+            const dtStart = `${startYmd.replace(/-/g, "")}T${timeRange.start.compact}00`;
+            let dtEnd = "";
+            if (timeRange.end && (endYmd > startYmd || (timeRange.end.hh * 60 + timeRange.end.mm) > (timeRange.start.hh * 60 + timeRange.start.mm))) {
+              dtEnd = `${endYmd.replace(/-/g, "")}T${timeRange.end.compact}00`;
+            } else {
+              const ep = endYmd.split("-").map(Number);
+              const endDt = new Date(Date.UTC(ep[0], ep[1] - 1, ep[2], timeRange.start.hh, timeRange.start.mm + 60, 0));
+              dtEnd = endDt.getUTCFullYear() +
+                String(endDt.getUTCMonth() + 1).padStart(2, "0") +
+                String(endDt.getUTCDate()).padStart(2, "0") + "T" +
+                String(endDt.getUTCHours()).padStart(2, "0") +
+                String(endDt.getUTCMinutes()).padStart(2, "0") + "00";
+            }
+            lines.push(`DTSTART;TZID=Asia/Seoul:${dtStart}`);
+            lines.push(`DTEND;TZID=Asia/Seoul:${dtEnd}`);
+          } else {
+            lines.push(`DTSTART;VALUE=DATE:${startYmd.replace(/-/g, "")}`);
+            lines.push(`DTEND;VALUE=DATE:${addDaysYmd(endYmd, 1).replace(/-/g, "")}`);
+          }
+          lines.push(`SUMMARY:${escapeCalendarIcsText(summary)}`);
+          lines.push(`DESCRIPTION:${escapeCalendarIcsText(descLines.join("\n"))}`);
+          if (address) lines.push(`LOCATION:${escapeCalendarIcsText(address)}`);
+          lines.push("STATUS:CONFIRMED");
+          lines.push("END:VEVENT");
+        });
+
+        lines.push("END:VCALENDAR");
+        return lines.join("\r\n") + "\r\n";
+      }
+      window.generateClientCalendarIcs = generateClientCalendarIcs;
+
+      function getCalendarWidgetQuickMember(membersList) {
+        const members = Array.isArray(membersList) ? membersList : [];
+        const authUser = String((typeof getActualAuthUser === "function" ? getActualAuthUser() : "") || state.authUser || state.currentUser || "").trim();
+        if (authUser && members.includes(authUser)) return authUser;
+        if (state.user && members.includes(state.user)) return state.user;
+        return "";
+      }
+
+      window.updateCalendarWidgetModalUrl = function () {
+        const filter = state._calWidgetFilter || { scope: "all", manager: "", includeCompleted: true };
+        const urls = buildCalendarWidgetUrls(filter);
+        state._calWidgetFilter = {
+          scope: urls.scope,
+          manager: urls.manager,
+          includeCompleted: urls.includeCompleted
+        };
+
+        const urlInput = document.getElementById("calWidgetUrlInput");
+        if (urlInput) urlInput.value = urls.httpUrl;
+
+        const webcalBtn = document.getElementById("calWidgetWebcalBtn");
+        if (webcalBtn) {
+          webcalBtn.href = urls.webcalUrl;
+          if (typeof webcalBtn.setAttribute === "function") {
+            webcalBtn.setAttribute("href", urls.webcalUrl);
+          }
+        }
+
+        const matched = getCalendarWidgetFilteredEntries(state.dashData, state._calWidgetFilter);
+        const countEl = document.getElementById("calWidgetMatchCount");
+        if (countEl) countEl.textContent = `일치 일정 ${matched.length}건`;
+
+        const myMgrBtn = document.getElementById("calWidgetMyMgrBtn");
+        if (myMgrBtn) {
+          const targetMyName = myMgrBtn.getAttribute ? (myMgrBtn.getAttribute("data-member") || "") : "";
+          const isMineActive = Boolean(targetMyName && urls.manager === targetMyName);
+          myMgrBtn.style.background = isMineActive ? "#1e40af" : "#ffffff";
+          myMgrBtn.style.color = isMineActive ? "#ffffff" : "#1e40af";
+          myMgrBtn.style.borderColor = isMineActive ? "#1e40af" : "#93c5fd";
+        }
+        return urls;
+      };
+
+      window.onCalendarWidgetFilterChange = function () {
+        const scopeEl = document.getElementById("calWidgetScope");
+        const mgrEl = document.getElementById("calWidgetManager");
+        const compEl = document.getElementById("calWidgetIncludeCompleted");
+        state._calWidgetFilter = normalizeCalendarWidgetOpts({
+          scope: scopeEl ? scopeEl.value : (state._calWidgetFilter && state._calWidgetFilter.scope),
+          manager: mgrEl ? mgrEl.value : (state._calWidgetFilter && state._calWidgetFilter.manager),
+          includeCompleted: compEl ? Boolean(compEl.checked) : true
+        });
+        return window.updateCalendarWidgetModalUrl();
+      };
+
+      window.selectCalendarWidgetMyManager = function (memberName) {
+        const target = String(memberName || "").trim();
+        if (!target) return;
+        const mgrEl = document.getElementById("calWidgetManager");
+        const curMgr = (mgrEl ? mgrEl.value : (state._calWidgetFilter && state._calWidgetFilter.manager)) || "";
+        const nextMgr = (curMgr === target) ? "" : target;
+        if (mgrEl) mgrEl.value = nextMgr;
+        if (!state._calWidgetFilter) state._calWidgetFilter = { scope: "all", manager: "", includeCompleted: true };
+        state._calWidgetFilter.manager = nextMgr;
+        return window.onCalendarWidgetFilterChange();
+      };
+
+      window.copyCalendarWidgetUrl = function () {
+        const urls = window.updateCalendarWidgetModalUrl();
+        const urlInput = document.getElementById("calWidgetUrlInput");
+        const text = (urlInput && urlInput.value) || urls.httpUrl;
+        const fallbackCopy = () => {
+          try {
+            if (urlInput && typeof urlInput.select === "function") {
+              urlInput.select();
+              if (typeof urlInput.setSelectionRange === "function") urlInput.setSelectionRange(0, text.length);
+            }
+            if (typeof document.execCommand === "function") document.execCommand("copy");
+          } catch (_) {}
+          showToast("📋 구독 주소가 복사되었습니다! 구글·삼성·아이폰 캘린더에 붙여넣으세요.");
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast("📋 구독 주소가 복사되었습니다! 구글·삼성·아이폰 캘린더에 붙여넣으세요."))
+            .catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      };
+
+      window.downloadCurrentCalendarIcs = function () {
+        const filter = state._calWidgetFilter || { scope: "all", manager: "", includeCompleted: true };
+        const icsContent = generateClientCalendarIcs(state.dashData, filter);
+        const safeMgr = filter.manager ? `_${filter.manager.replace(/[^0-9A-Za-z가-힣_-]/g, "")}` : "";
+        const filename = `woosung-calendar-${filter.scope || "all"}${safeMgr}-${getTodayYmd()}.ics`;
+        if (typeof Blob !== "undefined" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+          const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(blobUrl);
+        }
+        state._lastDownloadedIcs = { filename, content: icsContent };
+        showToast(`📥 ${filename} 파일이 다운로드되었습니다.`);
+        return { filename, content: icsContent };
+      };
+
+      window.openCalendarWidgetModal = function () {
+        const initScope = (state.calSelectedScope === "site" || state.calSelectedScope === "single" || state.calSelectedScope === "as")
+          ? state.calSelectedScope
+          : "all";
+        const initManager = String(state.memberFilter || "").trim();
+        state._calWidgetFilter = normalizeCalendarWidgetOpts({
+          scope: initScope,
+          manager: initManager,
+          includeCompleted: true
+        });
+
+        const members = (state.dashData && Array.isArray(state.dashData.members)) ? state.dashData.members : [];
+        const quickMember = getCalendarWidgetQuickMember(members);
+        const urls = buildCalendarWidgetUrls(state._calWidgetFilter);
+        const matched = getCalendarWidgetFilteredEntries(state.dashData, state._calWidgetFilter);
+
+        const bodyEl = document.getElementById("calendarWidgetModalBody");
+        const footerEl = document.getElementById("calendarWidgetModalFooter");
+        if (bodyEl) {
+          const mgrOptionsHtml = [
+            `<option value="" ${!state._calWidgetFilter.manager ? "selected" : ""}>전체 담당자</option>`,
+            ...members.map((m) => `<option value="${escHtml(m)}" ${state._calWidgetFilter.manager === m ? "selected" : ""}>${escHtml(m)}</option>`)
+          ].join("");
+
+          bodyEl.innerHTML = `
+            <div style="padding:10px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:11.5px;color:#1e40af;line-height:1.5;">
+              💡 <b>실시간 자동 연동:</b> 구독 주소를 휴대폰 기본 캘린더에 한 번만 등록하면, 대시보드 공정 변경 사항이 <b>약 15분 간격으로 자동 반영</b>되어 홈 화면 위젯에서 바로 확인할 수 있습니다.
+            </div>
+
+            <div class="cal-widget-section">
+              <div style="font-size:12px;font-weight:800;color:#0f172a;">1. 구독할 일정 조건 선택</div>
+              <div class="cal-widget-grid">
+                <div>
+                  <label for="calWidgetScope" style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">구분 선택</label>
+                  <select id="calWidgetScope" onchange="onCalendarWidgetFilterChange()" style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 9px;font-size:12.5px;font-weight:700;background:#fff;color:#0f172a;">
+                    <option value="all" ${state._calWidgetFilter.scope === "all" ? "selected" : ""}>전체 (현장·단건·AS)</option>
+                    <option value="site" ${state._calWidgetFilter.scope === "site" ? "selected" : ""}>현장만</option>
+                    <option value="single" ${state._calWidgetFilter.scope === "single" ? "selected" : ""}>단건만</option>
+                    <option value="as" ${state._calWidgetFilter.scope === "as" ? "selected" : ""}>AS만</option>
+                  </select>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                    <label for="calWidgetManager" style="font-size:11px;font-weight:700;color:#475569;">담당자 선택</label>
+                    ${quickMember ? `<button type="button" id="calWidgetMyMgrBtn" data-member="${escHtml(quickMember)}" onclick="selectCalendarWidgetMyManager('${escJs(quickMember)}')" style="border:1px solid #93c5fd;background:#fff;color:#1e40af;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 8px;cursor:pointer;">👤 내 일정 (${escHtml(quickMember)})</button>` : ""}
+                  </div>
+                  <select id="calWidgetManager" onchange="onCalendarWidgetFilterChange()" style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 9px;font-size:12.5px;font-weight:700;background:#fff;color:#0f172a;">
+                    ${mgrOptionsHtml}
+                  </select>
+                </div>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#334155;cursor:pointer;margin-top:2px;">
+                <input type="checkbox" id="calWidgetIncludeCompleted" ${state._calWidgetFilter.includeCompleted ? "checked" : ""} onchange="onCalendarWidgetFilterChange()" style="width:15px;height:15px;accent-color:#1e40af;cursor:pointer;">
+                <span>완료 공정 포함 (제목 앞 <b>✓</b> 표시 · 해제 시 예정/진행 공정만 구독)</span>
+              </label>
+            </div>
+
+            <div class="cal-widget-section">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;font-weight:800;color:#0f172a;">2. 실시간 구독 주소 (.ics)</span>
+                <span id="calWidgetMatchCount" style="font-size:11px;font-weight:800;color:#1d4ed8;background:#dbeafe;padding:2px 8px;border-radius:999px;">일치 일정 ${matched.length}건</span>
+              </div>
+              <input type="text" id="calWidgetUrlInput" readonly onclick="this.select()" value="${escHtml(urls.httpUrl)}" style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 10px;font-size:11.5px;color:#334155;background:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a id="calWidgetWebcalBtn" href="${escHtml(urls.webcalUrl)}" class="btn-act-blue" style="flex:1;min-width:170px;text-decoration:none;justify-content:center;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:800;">🍎 아이폰 바로 구독 (webcal)</a>
+                <button type="button" id="calWidgetCopyBtn" class="btn-act-white" onclick="copyCalendarWidgetUrl()" style="height:36px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:700;">📋 구독 주소 복사</button>
+                <button type="button" id="calWidgetDownloadBtn" class="btn-act-white" onclick="downloadCurrentCalendarIcs()" style="height:36px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:700;">📥 .ics 파일 다운로드</button>
+              </div>
+            </div>
+
+            <div class="cal-widget-guide-grid">
+              <div class="cal-widget-guide-card">
+                <h4>🍎 아이폰 (iOS) 홈 화면 위젯 3단계</h4>
+                <ol>
+                  <li>위 조건 선택 후 <b>[🍎 아이폰 바로 구독 (webcal)]</b> 탭 → 캘린더 <b>'구독'</b> 누르기<br><span style="color:#64748b;font-size:10.5px;">(수동 추가: 설정 › 캘린더 › 계정 › 계정 추가 › 기타 › 구독 캘린더 추가)</span></li>
+                  <li><b>설정 › 캘린더 › 계정 › 데이터 업데이트</b>에서 가져오기 주기를 <b>15분마다</b>로 선택</li>
+                  <li>아이폰 홈 화면 빈 곳 길게 누르기 › 좌측 상단 <b>[+]</b> › <b>캘린더</b> 위젯 추가!</li>
+                </ol>
+              </div>
+              <div class="cal-widget-guide-card">
+                <h4>🤖 갤럭시 (구글·삼성 캘린더) 위젯 3단계</h4>
+                <ol>
+                  <li><b>[📋 구독 주소 복사]</b> 버튼으로 실시간 주소를 복사한 뒤 <b>구글 캘린더</b>(웹) 접속</li>
+                  <li>좌측 <b>'다른 캘린더(+)' › 'URL로 추가'</b>에 복사한 주소 붙여넣기<br><span style="color:#64748b;font-size:10.5px;">(삼성 캘린더 앱은 구글 계정 동기화 시 자동으로 표시됩니다)</span></li>
+                  <li>갤럭시 홈 화면 길게 누르기 › <b>위젯</b> › <b>구글·삼성 캘린더</b> 위젯 배치!</li>
+                </ol>
+              </div>
+            </div>
+          `;
+        }
+        if (footerEl) {
+          footerEl.innerHTML = `<button type="button" class="btn-act-white" onclick="closeCalendarWidgetModal()">닫기</button>`;
+        }
+        window.updateCalendarWidgetModalUrl();
+        openModal("calendarWidgetModal");
+      };
+
+      window.closeCalendarWidgetModal = function () {
+        closeModal("calendarWidgetModal");
       };
 
       document.addEventListener("keydown", (e) => {

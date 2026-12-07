@@ -91,9 +91,11 @@ const sandbox = {
     }
   },
   ContentService: {
-    MimeType: { JSON: "JSON", TEXT: "TEXT" },
+    MimeType: { JSON: "JSON", TEXT: "TEXT", ICAL: "ICAL" },
     createTextOutput: (str) => ({
-      setMimeType: function() { return this; },
+      _mimeType: null,
+      setMimeType: function(mt) { this._mimeType = mt; return this; },
+      getMimeType: function() { return this._mimeType; },
       getContent: () => str
     })
   },
@@ -8268,7 +8270,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         toggle: (x, f) => (f === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (f ? (set.add(x), true) : (set.delete(x), false)))
       };
     };
-    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [] };
+    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [], calendarWidgetModalBody: [] };
     const makeEl = (id) => {
       let _innerHtml = '';
       const el = {
@@ -8278,13 +8280,26 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         attrs: {},
         children: [],
         value: '',
+        href: '',
+        download: '',
         checked: false,
         disabled: false,
         textContent: '',
         onclick: null,
+        click: () => {},
+        select: () => {},
+        setSelectionRange: () => {},
+        appendChild: (c) => { el.children.push(c); return c; },
+        removeChild: (c) => c,
         classList: makeClassList(),
-        setAttribute(k, v) { this.attrs[k] = String(v); },
-        getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+        setAttribute(k, v) {
+          this.attrs[k] = String(v);
+          if (k === 'href') this.href = String(v);
+        },
+        getAttribute(k) {
+          if (k === 'href' && this.href) return this.href;
+          return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null;
+        },
         addEventListener: () => {},
         querySelector: () => null,
         querySelectorAll: () => [],
@@ -8294,7 +8309,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         get innerHTML() { return _innerHtml; },
         set innerHTML(html) {
           _innerHtml = String(html || '');
-          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody') {
+          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody' || id === 'calendarWidgetModalBody') {
             const bucket = bodyChildIds[id];
             while (bucket.length) els.delete(bucket.pop());
             const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
@@ -8330,7 +8345,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
               els.set(taId, taEl);
               bucket.push(taId);
             }
-            const tagRe = /<(div|span|button|datalist)\b[^>]*\bid="([^"]+)"[^>]*>/gi;
+            const tagRe = /<(div|span|button|datalist|a)\b[^>]*\bid="([^"]+)"[^>]*>/gi;
             let tm;
             while ((tm = tagRe.exec(_innerHtml)) !== null) {
               const tag = tm[1].toLowerCase();
@@ -8355,6 +8370,15 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
               tEl._rawInner = innerFrag;
               tEl.textContent = decodeEnt(innerFrag.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
               tEl.disabled = /\bdisabled\b/i.test(tm[0]);
+              const hrefM = tm[0].match(/\bhref="([^"]*)"/i);
+              if (hrefM) {
+                tEl.href = decodeEnt(hrefM[1]);
+                tEl.attrs.href = tEl.href;
+              }
+              const dmM = tm[0].match(/\bdata-member="([^"]*)"/i);
+              if (dmM) {
+                tEl.attrs['data-member'] = decodeEnt(dmM[1]);
+              }
               els.set(tid, tEl);
               bucket.push(tid);
             }
@@ -8386,6 +8410,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'siteCascadeShiftModal', 'siteCascadeShiftModalTitle', 'siteCascadeShiftModalBody', 'siteCascadeShiftModalFooter',
       'materialOrderModal', 'materialOrderModalTitle', 'materialOrderModalBody', 'materialOrderModalFooter',
       'changeOrderModal', 'changeOrderModalTitle', 'changeOrderModalBody', 'changeOrderModalFooter',
+      'calendarWidgetModal', 'calendarWidgetModalTitle', 'calendarWidgetModalBody', 'calendarWidgetModalFooter',
       'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter'
     ].forEach((id) => els.set(id, makeEl(id)));
 
@@ -8472,15 +8497,28 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       dualWrite: false
     }));
 
+    const copiedTexts = [];
+    const createdBlobUrls = [];
+    const MockBlob = function (parts, opts) {
+      this.parts = parts;
+      this.type = (opts && opts.type) || '';
+    };
+    const MockURL = class extends URL {};
+    MockURL.createObjectURL = (blob) => {
+      createdBlobUrls.push(blob);
+      return 'blob:mock-ics-1';
+    };
+    MockURL.revokeObjectURL = () => {};
+
     const sb = {
       console, Math, Date, Number, String, Array, Object, Set, Map, JSON, RegExp, Promise, Error, TypeError,
-      parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent, URL, URLSearchParams,
+      parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent, URL: MockURL, URLSearchParams, Blob: MockBlob,
       fetch: trackedFetch,
       setTimeout: (fn) => { if (typeof fn === 'function') fn(); return 0; },
       clearTimeout: () => {},
       requestAnimationFrame: (fn) => { if (typeof fn === 'function') fn(); return 0; },
       performance: { now: () => 100 },
-      navigator: { maxTouchPoints: 0, userAgent: 'node-qa' },
+      navigator: { maxTouchPoints: 0, userAgent: 'node-qa', clipboard: { writeText: async (txt) => { copiedTexts.push(txt); } } },
       innerWidth: 1440,
       scrollTo: () => {},
       confirm: () => false,
@@ -8498,6 +8536,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         documentElement: makeEl('html'),
         activeElement: null,
         cookie: '',
+        createElement: (tag) => makeEl('dyn_' + tag),
         getElementById: (id) => els.get(id) || null,
         querySelector: () => null,
         querySelectorAll: (sel) => {
@@ -9546,6 +9585,266 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'TOP 3 추가·변경 공사(Change Order) 등록·고객동의(co_approval::<token>)·수금현황 자동연동(수동증감 보존)·동시성병합/삭제부활방지·AuditLog 검증',
       Boolean(coAuthBlockedOk && coModalUiOk && coPresetMinusOk && coAddAndFinanceOk && missingSiteSafeOk && coSitesUiOk && clientSharePageOk && absorbClientOk && deductOk && editRecalcOk && unapproveOk && deleteRestoreOk && rtPromotedOk && syncLiveAbsorbOk && coConcurrencyMergeOk),
       `auth=${coAuthBlockedOk}, modal=${coModalUiOk}, presetMinus=${coPresetMinusOk}, addFin=${coAddAndFinanceOk}, missing=${missingSiteSafeOk}, sitesUi=${coSitesUiOk}, clientShare=${clientSharePageOk}, absorb=${absorbClientOk}, deduct=${deductOk}, edit=${editRecalcOk}, unapprove=${unapproveOk}, delRestore=${deleteRestoreOk}, rt=${rtPromotedOk}, syncLive=${syncLiveAbsorbOk}, merge=${coConcurrencyMergeOk}`
+    );
+
+    // ================================================================================
+    // [휴대폰 캘린더 위젯(.ics / webcal://) 서버 엔진 & 대시보드 모달 UI 런타임 QA]
+    // ================================================================================
+    // A. 현장서식.js buildWoosungCalendarIcs_ + doGet(calendar_ics / ics) 검증
+    const sampleIcsDash = {
+      members: ['조항만', '송지은', '전예린', '한송이'],
+      siteInfoMap: {
+        '보라매우성': { address: '서울 동작구, 보라매로 101; 1층' },
+        '신대방우성 16동 302호': { address: '서울 동작구 신대방동 302' }
+      },
+      sites: [
+        {
+          siteKey: '보라매우성',
+          siteName: '보라매우성',
+          scope: 'site',
+          isArchived: false,
+          tasks: [
+            { id: 't_allday_1', taskId: 't_allday_1', taskName: '목공', startDateStr: '2026-12-09', endDateStr: '2026-12-09', status: '예정', manager: '조항만, 송지은', manager1: '조항만', manager2: '송지은', partner: '목공_김반장', memo: '도어, 몰딩; 시공\n반드시\\체크' },
+            { id: 't_yearend_1', taskId: 't_yearend_1', taskName: '마감', startDateStr: '2026-12-30', endDateStr: '2026-12-31', status: '진행', manager: '전예린', manager1: '전예린', manager2: '' },
+            { id: 't_delayed_1', taskId: 't_delayed_1', taskName: '타일', startDateStr: '2026-12-05', endDateStr: '2026-12-05', status: '예정', manager: '조항만', manager1: '조항만', manager2: '' },
+            { id: 't_done_1', taskId: 't_done_1', taskName: '철거', startDateStr: '2026-12-04', endDateStr: '2026-12-04', status: '완료', manager: '송지은', manager1: '송지은', manager2: '' },
+            { id: 't_cancel_1', taskId: 't_cancel_1', taskName: '취소공정', startDateStr: '2026-12-09', endDateStr: '2026-12-09', status: '취소', manager: '조항만' }
+          ]
+        },
+        {
+          siteKey: 'SINGLE::강남 단건',
+          siteName: '강남 단건',
+          scope: 'single',
+          isArchived: false,
+          tasks: [
+            { id: 't_time_1h', taskId: 't_time_1h', taskName: '실측', startDateStr: '2026-12-08', endDateStr: '2026-12-08', time: '14:00', status: '예정', manager: '', manager1: '', manager2: '한송이' },
+            { id: 't_time_mid', taskId: 't_time_mid', taskName: '야간점검', startDateStr: '2026-12-08', endDateStr: '2026-12-08', time: '23:30', status: '예정', manager: '조항만' }
+          ]
+        },
+        {
+          siteKey: 'AS::[AS] 신대방우성 16동 302호',
+          siteName: '[AS] 신대방우성 16동 302호',
+          scope: 'as',
+          isArchived: false,
+          tasks: [
+            { id: 't_as_range', taskId: 't_as_range', taskName: '영림', startDateStr: '2026-12-06', endDateStr: '2026-12-06', time: '11:00 ~ 18:00', status: '완료', manager: '송지은', isCompleted: false }
+          ]
+        },
+        {
+          siteKey: 'NEW::신규문의건',
+          siteName: '신규문의건',
+          scope: 'newSite',
+          isArchived: false,
+          tasks: [
+            { id: 't_new_1', taskId: 't_new_1', taskName: '상담', startDateStr: '2026-12-09', endDateStr: '2026-12-09', status: '신규 문의', manager: '조항만' }
+          ]
+        },
+        {
+          siteKey: 'ARCHIVED::최근완료현장',
+          siteName: '최근완료현장',
+          scope: 'site',
+          isArchived: true,
+          tasks: [
+            { id: 't_arch_recent', taskId: 't_arch_recent', taskName: '준공청소', startDateStr: '2026-11-25', endDateStr: '2026-11-25', status: '완료', manager: '조항만', isArchived: true },
+            { id: 't_arch_old', taskId: 't_arch_old', taskName: '오래된철거', startDateStr: '2026-10-01', endDateStr: '2026-10-01', status: '완료', manager: '조항만', isArchived: true }
+          ]
+        }
+      ]
+    };
+
+    const icsAll = sandbox.buildWoosungCalendarIcs_(sampleIcsDash, { scope: 'all', manager: '', includeCompleted: '1', todayYmd: '2026-12-07' });
+    const hasCrlfOnly = icsAll.includes('\r\n') && !/(?<!\r)\n/.test(icsAll);
+    const hasRfcHeaders = Boolean(
+      icsAll.startsWith('BEGIN:VCALENDAR\r\n') &&
+      icsAll.includes('VERSION:2.0\r\n') &&
+      icsAll.includes('PRODID:-//WoosungID//Dashboard Calendar v3//KO\r\n') &&
+      icsAll.includes('CALSCALE:GREGORIAN\r\n') &&
+      icsAll.includes('METHOD:PUBLISH\r\n') &&
+      icsAll.includes('X-WR-CALNAME:우성아이디 전체일정\r\n') &&
+      icsAll.includes('X-WR-TIMEZONE:Asia/Seoul\r\n') &&
+      icsAll.includes('REFRESH-INTERVAL;VALUE=DURATION:PT15M\r\n') &&
+      icsAll.includes('X-PUBLISHED-TTL:PT15M\r\n') &&
+      icsAll.endsWith('END:VCALENDAR\r\n')
+    );
+    const allEventCount = (icsAll.match(/BEGIN:VEVENT\r\n/g) || []).length;
+    const icsAllChecksOk = Boolean(
+      hasCrlfOnly &&
+      hasRfcHeaders &&
+      allEventCount === 8 &&
+      icsAll.includes('UID:t_allday_1@woosung-id.kr\r\n') &&
+      icsAll.includes('DTSTART;VALUE=DATE:20261209\r\nDTEND;VALUE=DATE:20261210\r\n') &&
+      icsAll.includes('DTSTART;VALUE=DATE:20261230\r\nDTEND;VALUE=DATE:20270101\r\n') &&
+      icsAll.includes('DTSTART;TZID=Asia/Seoul:20261208T140000\r\nDTEND;TZID=Asia/Seoul:20261208T150000\r\n') &&
+      icsAll.includes('DTSTART;TZID=Asia/Seoul:20261208T233000\r\nDTEND;TZID=Asia/Seoul:20261209T003000\r\n') &&
+      icsAll.includes('DTSTART;TZID=Asia/Seoul:20261206T110000\r\nDTEND;TZID=Asia/Seoul:20261206T180000\r\n') &&
+      icsAll.includes('SUMMARY:[보라매우성] 목공\r\n') &&
+      icsAll.includes('SUMMARY:⚠️ [보라매우성] 타일\r\n') &&
+      icsAll.includes('SUMMARY:✓ [보라매우성] 철거\r\n') &&
+      icsAll.includes('SUMMARY:[단건] [강남 단건] 실측\r\n') &&
+      icsAll.includes('SUMMARY:[AS] ✓ [신대방우성 16동 302호] 영림\r\n') &&
+      icsAll.includes('LOCATION:서울 동작구\\, 보라매로 101\\; 1층\r\n') &&
+      icsAll.includes('LOCATION:서울 동작구 신대방동 302\r\n') &&
+      icsAll.includes('도어\\, 몰딩\\; 시공\\n반드시\\\\체크') &&
+      icsAll.includes('UID:t_arch_recent@woosung-id.kr') &&
+      !icsAll.includes('t_arch_old') &&
+      !icsAll.includes('t_cancel_1') &&
+      !icsAll.includes('t_new_1')
+    );
+
+    // scope / manager(manager1, manager2 포함) / includeCompleted=0 필터 검증
+    const icsAsSong = sandbox.buildWoosungCalendarIcs_(sampleIcsDash, { scope: 'as', manager: '송지은', includeCompleted: '1', todayYmd: '2026-12-07' });
+    const icsMgr2Han = sandbox.buildWoosungCalendarIcs_(sampleIcsDash, { scope: 'all', manager: '한송이', includeCompleted: '1', todayYmd: '2026-12-07' });
+    const icsNoCompJo = sandbox.buildWoosungCalendarIcs_(sampleIcsDash, { scope: 'all', manager: '조항만', includeCompleted: '0', todayYmd: '2026-12-07' });
+    const icsFilterOk = Boolean(
+      (icsAsSong.match(/BEGIN:VEVENT\r\n/g) || []).length === 1 &&
+      icsAsSong.includes('X-WR-CALNAME:우성아이디 AS일정 (송지은)\r\n') &&
+      icsAsSong.includes('UID:t_as_range@woosung-id.kr') &&
+      (icsMgr2Han.match(/BEGIN:VEVENT\r\n/g) || []).length === 1 &&
+      icsMgr2Han.includes('UID:t_time_1h@woosung-id.kr') &&
+      (icsNoCompJo.match(/BEGIN:VEVENT\r\n/g) || []).length === 3 &&
+      !icsNoCompJo.includes('t_arch_recent') &&
+      !icsNoCompJo.includes('t_done_1')
+    );
+
+    // doGet(e) calendar_ics / ics & Supabase 실패 시 빈 VCALENDAR 안전 반환 검증
+    const prevUrlFetch = sandbox.UrlFetchApp;
+    let lastFetchedIcsUrl = '';
+    sandbox.UrlFetchApp = {
+      fetch: (url) => {
+        lastFetchedIcsUrl = url;
+        if (url.includes('ws_state_store')) {
+          return {
+            getResponseCode: () => 200,
+            getContentText: () => JSON.stringify([{ payload: sampleIcsDash }])
+          };
+        }
+        return { getResponseCode: () => 500, getContentText: () => 'error' };
+      }
+    };
+    const doGetIcsRes = sandbox.doGet({ parameter: { action: 'calendar_ics', scope: 'single', manager: '한송이', includeCompleted: '1' } });
+    const doGetAliasRes = sandbox.doGet({ parameter: { action: 'ics', scope: 'site', includeCompleted: '0' } });
+    sandbox.UrlFetchApp = {
+      fetch: () => ({ getResponseCode: () => 500, getContentText: () => 'Supabase Down' })
+    };
+    const doGetFailSafeRes = sandbox.doGet({ parameter: { action: 'calendar_ics' } });
+    sandbox.UrlFetchApp = prevUrlFetch;
+
+    const doGetIcsContent = doGetIcsRes.getContent();
+    const doGetAliasContent = doGetAliasRes.getContent();
+    const doGetFailContent = doGetFailSafeRes.getContent();
+    const doGetEndpointOk = Boolean(
+      lastFetchedIcsUrl.includes('/rest/v1/ws_state_store?select=payload&key=eq.dashboard_main') &&
+      doGetIcsRes.getMimeType() === 'ICAL' &&
+      (doGetIcsContent.match(/BEGIN:VEVENT\r\n/g) || []).length === 1 &&
+      doGetIcsContent.includes('UID:t_time_1h@woosung-id.kr') &&
+      doGetAliasRes.getMimeType() === 'ICAL' &&
+      (doGetAliasContent.match(/BEGIN:VEVENT\r\n/g) || []).length === 3 &&
+      doGetFailSafeRes.getMimeType() === 'ICAL' &&
+      doGetFailContent.startsWith('BEGIN:VCALENDAR\r\n') &&
+      doGetFailContent.endsWith('END:VCALENDAR\r\n') &&
+      (doGetFailContent.match(/BEGIN:VEVENT\r\n/g) || []).length === 0
+    );
+
+    assertTest(
+      '현장서식.js 실시간 ICS 피드(buildWoosungCalendarIcs_ & doGet calendar_ics/ics): RFC 5545 헤더/CRLF/종일+1일/시간지정/이스케이프/필터/30일아카이브/오류안전반환 검증',
+      Boolean(icsAllChecksOk && icsFilterOk && doGetEndpointOk),
+      `all=${icsAllChecksOk}(cnt=${allEventCount}), filter=${icsFilterOk}, doGet=${doGetEndpointOk}`
+    );
+
+    // B. index.html 위젯 연동 버튼(PC·모바일) & #calendarWidgetModal URL 생성·필터 전환·다운로드 런타임 검증
+    sb.state.dashData = JSON.parse(JSON.stringify(sampleIcsDash));
+    sb.state.authUser = '조항만';
+    sb.state.currentUser = '조항만';
+    sb.state.user = '조항만';
+    sb.state.calSelectedScope = 'all';
+    sb.state.memberFilter = '';
+
+    sb.switchDeviceMode('pc');
+    sb.switchMainTab('calendar');
+    const pcCalWidgetBtnOk = els.get('pcCalMain').innerHTML.includes('openCalendarWidgetModal()') &&
+      els.get('pcCalMain').innerHTML.includes('📱 위젯 연동');
+
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('calendar');
+    const mobCalWidgetBtnOk = els.get('m-page-calendar').innerHTML.includes('openCalendarWidgetModal()') &&
+      els.get('m-page-calendar').innerHTML.includes('📱 위젯');
+
+    sb.switchDeviceMode('pc');
+    sb.openCalendarWidgetModal();
+    const modalEl = els.get('calendarWidgetModal');
+    const modalBodyRaw = els.get('calendarWidgetModalBody').innerHTML;
+    const urlInputEl = els.get('calWidgetUrlInput');
+    const webcalBtnEl = els.get('calWidgetWebcalBtn');
+    const matchCountEl = els.get('calWidgetMatchCount');
+
+    const initModalOk = Boolean(
+      modalEl.classList.contains('open') &&
+      modalBodyRaw.includes('아이폰 (iOS) 홈 화면 위젯 3단계') &&
+      modalBodyRaw.includes('갤럭시 (구글·삼성 캘린더) 위젯 3단계') &&
+      urlInputEl &&
+      urlInputEl.value === 'https://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec?action=calendar_ics&scope=all&includeCompleted=1' &&
+      webcalBtnEl &&
+      webcalBtnEl.href === 'webcal://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec?action=calendar_ics&scope=all&includeCompleted=1' &&
+      matchCountEl && matchCountEl.textContent.includes('8건')
+    );
+
+    // 필터 변경: scope='as', manager='송지은', includeCompleted=false -> 0건 (송지은 AS는 완료 상태) -> includeCompleted=true -> 1건
+    els.get('calWidgetScope').value = 'as';
+    els.get('calWidgetManager').value = '송지은';
+    els.get('calWidgetIncludeCompleted').checked = false;
+    sb.onCalendarWidgetFilterChange();
+    const filteredZeroOk = Boolean(
+      urlInputEl.value.includes('action=calendar_ics') &&
+      urlInputEl.value.includes('scope=as') &&
+      urlInputEl.value.includes('manager=%EC%86%A1%EC%A7%80%EC%9D%80') &&
+      urlInputEl.value.includes('includeCompleted=0') &&
+      webcalBtnEl.href.startsWith('webcal://') &&
+      webcalBtnEl.href.includes('includeCompleted=0') &&
+      matchCountEl.textContent.includes('0건')
+    );
+
+    els.get('calWidgetIncludeCompleted').checked = true;
+    sb.onCalendarWidgetFilterChange();
+    const filteredOneOk = Boolean(
+      urlInputEl.value.includes('includeCompleted=1') &&
+      matchCountEl.textContent.includes('1건')
+    );
+
+    // 내 일정 빠른 선택 토글('조항만') + 복사 + .ics 파일 다운로드
+    els.get('calWidgetScope').value = 'all';
+    sb.onCalendarWidgetFilterChange();
+    sb.selectCalendarWidgetMyManager('조항만');
+    const myMgrSelectedOk = Boolean(
+      els.get('calWidgetManager').value === '조항만' &&
+      urlInputEl.value.includes('manager=%EC%A1%B0%ED%95%AD%EB%A7%8C') &&
+      matchCountEl.textContent.includes('4건')
+    );
+
+    copiedTexts.length = 0;
+    sb.copyCalendarWidgetUrl();
+    await flushAll();
+    const copyOk = copiedTexts.length === 1 && copiedTexts[0] === urlInputEl.value;
+
+    createdBlobUrls.length = 0;
+    const dlRes = sb.downloadCurrentCalendarIcs();
+    const downloadIcsOk = Boolean(
+      dlRes &&
+      dlRes.filename.endsWith('.ics') &&
+      createdBlobUrls.length === 1 &&
+      createdBlobUrls[0].type === 'text/calendar;charset=utf-8' &&
+      dlRes.content.startsWith('BEGIN:VCALENDAR\r\n') &&
+      dlRes.content.endsWith('END:VCALENDAR\r\n') &&
+      (dlRes.content.match(/BEGIN:VEVENT\r\n/g) || []).length === 4 &&
+      dlRes.content.includes('UID:t_allday_1@woosung-id.kr')
+    );
+
+    sb.closeCalendarWidgetModal();
+    const modalClosedOk = !modalEl.classList.contains('open');
+
+    assertTest(
+      '대시보드 휴대폰 캘린더 위젯 연동 UI(PC·모바일 버튼, #calendarWidgetModal, 실시간 webcal/https URL 생성, 필터 전환, 내일정 토글, 복사·.ics 다운로드) 검증',
+      Boolean(pcCalWidgetBtnOk && mobCalWidgetBtnOk && initModalOk && filteredZeroOk && filteredOneOk && myMgrSelectedOk && copyOk && downloadIcsOk && modalClosedOk),
+      `pcBtn=${pcCalWidgetBtnOk}, mobBtn=${mobCalWidgetBtnOk}, init=${initModalOk}, f0=${filteredZeroOk}, f1=${filteredOneOk}, myMgr=${myMgrSelectedOk}, copy=${copyOk}, dl=${downloadIcsOk}, close=${modalClosedOk}`
     );
   })());
 
