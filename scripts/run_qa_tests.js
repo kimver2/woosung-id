@@ -6192,6 +6192,8 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'page-home', 'page-todo', 'page-calendar', 'page-sites', 'page-quote', 'page-finance', 'page-partners',
       'm-page-home', 'm-page-todo', 'm-page-calendar', 'm-page-sites', 'm-page-quote', 'm-page-finance', 'm-page-partners',
       'topAccessLockOverlay', 'topAccessPinInput', 'topAccessPinError', 'wsMembersAuthDl',
+      'taskSheetModal', 'taskSheetTitle', 'taskSheetBody', 'taskSheetFooter',
+      'pcCalDetailDrawer', 'pcCalDrawerTitle', 'pcCalDrawerBody', 'pcCalDrawerFooter',
       'userSelector', 'mUserSelector', 'toastBanner', 'perfBadge'
     ].forEach((id) => elements.set(id, makeNode(id)));
 
@@ -6527,6 +6529,162 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
 
     sb.resetCalendarToday();
     const mobResetTodayOk = mPageCalNode.innerHTML.includes(`(${curWeekRange.monShort} ~ ${curWeekRange.sunShort})`) && mockGanttWrap.scrollLeft === expectedTodayScroll;
+
+    // --------------------------------------------------------
+    // [추가 QA] 1) 분류 탭 유지 + 해제/수동해제, 2) 사이드바 현장명 클릭 시 체크 토글, 3) 1개 체크 시 새 일정 모달 자동입력
+    // --------------------------------------------------------
+    sb.switchDeviceMode('pc');
+    sb.selectCalDay('2026-11-19');
+    sb.switchMainTab('calendar');
+    sb.setCalViewMode('month');
+
+    // 완료·보관 현장 1개 추가 (체크박스 토글 검증용)
+    sb.state.dashData.sites.push({
+      siteKey: 'DONE_SITE_1',
+      siteName: '방배 완료현장',
+      scope: 'site',
+      colorHex: '#94a3b8',
+      isArchived: true,
+      progressRate: 100,
+      tasks: [{ id: 't_done_1', taskName: '준공청소', partner: '', manager: '조항만', startDateStr: '2026-11-19', endDateStr: '2026-11-19', status: '완료' }]
+    });
+    sb.markAllDirty();
+
+    // A) 현장/단건/AS 탭 선택 후 '해제' & 수동 전부 해제 시 선택한 탭 유지 & 해당 탭 목록 유지 & 0건 노출
+    sb.onCategoryClicked('site');
+    sb.checkAllSites(false);
+    const siteUncheckSide = elements.get('pcCalSidebar').innerHTML;
+    const siteUncheckMain = elements.get('pcCalMain').innerHTML;
+    const siteUncheckKeepTabOk = (
+      sb.state.calSelectedScope === 'site' &&
+      siteUncheckSide.includes('진행 현장 (') &&
+      !siteUncheckSide.includes('전체 일정 (') &&
+      !siteUncheckMain.includes('>목공<') &&
+      !siteUncheckMain.includes('중문') &&
+      !siteUncheckMain.includes('목공AS') &&
+      (siteUncheckMain.includes('📂 <b>현장 (0/') || siteUncheckMain.includes('현장 (0/'))
+    );
+    // 같은 탭에서 '전체' 클릭 시 해당 탭(현장)만 전체 체크
+    sb.checkAllSites(true);
+    const siteRecheckSide = elements.get('pcCalSidebar').innerHTML;
+    const siteRecheckMain = elements.get('pcCalMain').innerHTML;
+    const siteRecheckKeepTabOk = (
+      sb.state.calSelectedScope === 'site' &&
+      siteRecheckSide.includes('진행 현장 (') &&
+      siteRecheckMain.includes('목공') &&
+      !siteRecheckMain.includes('중문') &&
+      !siteRecheckMain.includes('목공AS')
+    );
+
+    // 단건/AS 탭에서도 해제 시 탭 유지 검증 + 수동으로 마지막 1개까지 해제 시 탭 유지 검증
+    sb.onCategoryClicked('single');
+    sb.toggleSiteCheck('SINGLE_B', false);
+    const singleManualZeroOk = (
+      sb.state.calSelectedScope === 'single' &&
+      elements.get('pcCalSidebar').innerHTML.includes('단건 공정 (1)') &&
+      elements.get('pcCalMain').innerHTML.includes('📂 <b>단건 (0/1)</b>') &&
+      !elements.get('pcCalMain').innerHTML.includes('중문')
+    );
+    sb.checkAllSites(true);
+    const singleRecheckOk = sb.state.calSelectedScope === 'single' && elements.get('pcCalMain').innerHTML.includes('📂 <b>단건 (1)</b>') && elements.get('pcCalMain').innerHTML.includes('중문');
+
+    sb.onCategoryClicked('as');
+    sb.checkAllSites(false);
+    const asUncheckKeepTabOk = (
+      sb.state.calSelectedScope === 'as' &&
+      elements.get('pcCalSidebar').innerHTML.includes('A/S 목록 (1)') &&
+      elements.get('pcCalMain').innerHTML.includes('📂 <b>AS (0/1)</b>') &&
+      !elements.get('pcCalMain').innerHTML.includes('목공AS')
+    );
+    sb.checkAllSites(true);
+
+    // 전체 탭에서 해제 시 전체 목록 유지 + 0건
+    sb.resetCalSitePickerDefault();
+    sb.checkAllSites(false);
+    const allUncheckKeepListOk = (
+      sb.state.calSelectedScope === 'all' &&
+      elements.get('pcCalSidebar').innerHTML.includes('전체 일정 (') &&
+      elements.get('pcCalMain').innerHTML.includes('선택 없음 (0)') &&
+      !elements.get('pcCalMain').innerHTML.includes('>목공<')
+    );
+    sb.checkAllSites(true);
+
+    // B) 캘린더 좌측 사이드바 현장명/행 클릭 시 현장 목록 탭으로 이동하지 않고 체크/해제 토글 (+ 완료·보관 현장 포함, 이중 토글 방지)
+    sb.state.showArchivedSites = true;
+    sb.markAllDirty();
+    sb.renderActiveViews();
+    const calSideRowHtml = elements.get('pcCalSidebar').innerHTML;
+    const calSideRowAttrsOk = (
+      calSideRowHtml.includes("onclick=\"toggleSiteCheck('SITE_A'") &&
+      calSideRowHtml.includes("onclick=\"toggleSiteCheck('DONE_SITE_1'") &&
+      calSideRowHtml.includes('onclick="event.stopPropagation(); toggleSiteCheck(') &&
+      !calSideRowHtml.includes("openSiteDetail('SITE_A')") &&
+      !calSideRowHtml.includes("openSiteDetail('DONE_SITE_1')")
+    );
+    const checkedBeforeRowClick = sb.state.checkedSiteKeys && sb.state.checkedSiteKeys.has('SITE_A');
+    sb.onSidebarSiteClick('SITE_A', {});
+    const checkedAfterRowClick = sb.state.checkedSiteKeys && sb.state.checkedSiteKeys.has('SITE_A');
+    const calRowToggleNoNavOk = sb.state.pcTab === 'calendar' && checkedBeforeRowClick === true && checkedAfterRowClick === false && !elements.get('pcCalMain').innerHTML.includes('>목공<');
+    sb.onSidebarSiteClick('DONE_SITE_1', {});
+    const doneSiteCheckedOk = sb.state.pcTab === 'calendar' && sb.state.checkedSiteKeys && sb.state.checkedSiteKeys.has('DONE_SITE_1') && elements.get('pcCalMain').innerHTML.includes('준공청소');
+    sb.onSidebarSiteClick('DONE_SITE_1', {});
+    sb.state.showArchivedSites = false;
+    sb.resetCalSitePickerDefault();
+
+    // 현장 목록 탭에서는 여전히 현장 상세 선택 동작 유지
+    sb.switchMainTab('sites');
+    const sitesSidebarHasNav = elements.get('pcSiteSidebar').innerHTML.includes("onSidebarSiteClick('SITE_A', event)");
+    sb.onSidebarSiteClick('FUTURE_START_SITE', {});
+    const sitesSidebarNavOk = sitesSidebarHasNav && sb.state.pcTab === 'sites' && sb.state.selectedSiteKey === 'FUTURE_START_SITE';
+    sb.switchMainTab('calendar');
+
+    // C) 캘린더에서 체크된 현장이 정확히 1개일 때 + 새 일정 등록 모달 자동 입력 (0개/2개 이상/명시적 전달 예외 검증)
+    sb.selectOnlyCalPickerSite('SINGLE_B');
+    sb.openNewTaskModal('', '2026-11-19');
+    const newTaskSingleAutoOk = (
+      sb.state.sheetCtx.mode === 'create' &&
+      sb.state.sheetCtx.scope === 'single' &&
+      sb.state.sheetCtx.siteName === '판교 중문 단건' &&
+      elements.get('taskSheetBody').innerHTML.includes('value="판교 중문 단건"')
+    );
+    sb.selectOnlyCalPickerSite('AS_C');
+    sb.openNewTaskModal('', '2026-11-19');
+    const newTaskAsAutoOk = (
+      sb.state.sheetCtx.scope === 'as' &&
+      sb.state.sheetCtx.siteName === '서초 AS' &&
+      sb.state.sheetCtx.status === 'AS'
+    );
+    sb.onCategoryClicked('site');
+    sb.selectOnlyCalPickerSite('SITE_A');
+    sb.openNewTaskModal('', '2026-11-19');
+    const newTaskSiteAutoOk = sb.state.sheetCtx.scope === 'site' && sb.state.sheetCtx.siteName === '강남 현장';
+    // 명시적 presetSiteName 전달 시 기존 우선순위 유지
+    sb.selectOnlyCalPickerSite('AS_C');
+    sb.openNewTaskModal('강남 현장', '2026-11-19');
+    const newTaskExplicitPresetOk = sb.state.sheetCtx.scope === 'site' && sb.state.sheetCtx.siteName === '강남 현장';
+    // 0개 체크 시 현장 선택 비어 있음
+    sb.checkAllSites(false);
+    sb.openNewTaskModal('', '2026-11-19');
+    const newTaskZeroEmptyOk = sb.state.sheetCtx.siteName === '';
+    // 2개 이상(전체) 체크 시 현장 선택 비어 있음
+    sb.resetCalSitePickerDefault();
+    sb.openNewTaskModal('', '2026-11-19');
+    const newTaskMultiEmptyOk = sb.state.sheetCtx.siteName === '';
+    // 모바일 캘린더에서도 1개 체크 시 자동 입력 / 다수 체크 시 빈 값 검증
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('calendar');
+    sb.onMScopeClick('single');
+    sb.openNewTaskModal('', '2026-11-19');
+    const mobNewTaskSingleAutoOk = sb.state.sheetCtx.scope === 'single' && sb.state.sheetCtx.siteName === '판교 중문 단건';
+    sb.resetAndApplyAllSitesFilter();
+    sb.openNewTaskModal('', '2026-11-19');
+    const mobNewTaskMultiEmptyOk = sb.state.sheetCtx.siteName === '';
+
+    assertTest(
+      '캘린더 사이드바 분류 탭 유지(해제/수동해제)·현장명 클릭 체크 토글·1개 체크 시 새 일정 모달 자동입력 런타임 검증',
+      siteUncheckKeepTabOk && siteRecheckKeepTabOk && singleManualZeroOk && singleRecheckOk && asUncheckKeepTabOk && allUncheckKeepListOk && calSideRowAttrsOk && calRowToggleNoNavOk && doneSiteCheckedOk && sitesSidebarNavOk && newTaskSingleAutoOk && newTaskAsAutoOk && newTaskSiteAutoOk && newTaskExplicitPresetOk && newTaskZeroEmptyOk && newTaskMultiEmptyOk && mobNewTaskSingleAutoOk && mobNewTaskMultiEmptyOk,
+      `siteUnchk=${siteUncheckKeepTabOk}, siteRechk=${siteRecheckKeepTabOk}, singleZero=${singleManualZeroOk}, singleRechk=${singleRecheckOk}, asUnchk=${asUncheckKeepTabOk}, allUnchk=${allUncheckKeepListOk}, rowAttrs=${calSideRowAttrsOk}, rowToggle=${calRowToggleNoNavOk}, doneToggle=${doneSiteCheckedOk}, sitesNav=${sitesSidebarNavOk}, autoSingle=${newTaskSingleAutoOk}, autoAs=${newTaskAsAutoOk}, autoSite=${newTaskSiteAutoOk}, explicit=${newTaskExplicitPresetOk}, zeroEmpty=${newTaskZeroEmptyOk}, multiEmpty=${newTaskMultiEmptyOk}, mobAuto=${mobNewTaskSingleAutoOk}, mobMulti=${mobNewTaskMultiEmptyOk}`
+    );
 
     assertTest(
       '캘린더 기본 월간(month)·주간(week)·좌측 뷰전환 툴바·현장/단건/AS 전체 기본 노출 및 선택 팝오버·주간 타임라인(gantt)·공정진행/착공일 배지·모바일 월~일 주간 검증',

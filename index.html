@@ -3736,6 +3736,7 @@ end $$;`;
         asWarrantySelectedPartner: "",
         asWarrantyPartnerFaultFilter: "all",
         checkedSiteKeys: null,
+        calSelectedScope: "all",
         calSitePickerOpen: false,
         calSitePickerCustom: false,
         selectedSiteKey: null,
@@ -4562,10 +4563,20 @@ end $$;`;
         }
       }
       function syncCalPickerCustomFlag() {
+        const calScope = state.calSelectedScope || "all";
+        if (calScope === "site" || calScope === "single" || calScope === "as") {
+          state.calSitePickerCustom = true;
+          return;
+        }
         const allActive = getAllCalActiveSites();
         const checked = state.checkedSiteKeys instanceof Set ? state.checkedSiteKeys : new Set();
         const isExactAll = allActive.length > 0 && checked.size === allActive.length && allActive.every((s) => checked.has(s.siteKey));
-        state.calSitePickerCustom = !isExactAll;
+        if (isExactAll) {
+          state.calSitePickerCustom = false;
+          state.calSelectedScope = "all";
+        } else {
+          state.calSitePickerCustom = true;
+        }
       }
       function matchesQuery(text, q) {
         if (!q) return true;
@@ -4773,26 +4784,24 @@ end $$;`;
       function getCalActiveFilterScopeInfo() {
         const allActive = getAllCalActiveSites();
         const eff = getEffectiveCalSelectedSiteKeys();
+        const calScope = state.calSelectedScope || "all";
         if (!state.calSitePickerCustom) {
-          return { mode: "all", exclusiveScope: null, eff, allActive };
+          return { mode: "all", activeTab: "all", exclusiveScope: null, eff, allActive };
         }
-        const selByScope = { site: 0, single: 0, as: 0 };
+        if (calScope === "site" || calScope === "single" || calScope === "as") {
+          return { mode: "singleScope", activeTab: calScope, exclusiveScope: calScope, eff, allActive };
+        }
+        if (calScope === "custom") {
+          return { mode: "custom", activeTab: "custom", exclusiveScope: null, eff, allActive };
+        }
         let activeSelectedCount = 0;
         allActive.forEach((s) => {
-          if (eff.has(s.siteKey)) {
-            activeSelectedCount++;
-            const sc = s.scope || "site";
-            if (selByScope[sc] !== undefined) selByScope[sc]++;
-          }
+          if (eff.has(s.siteKey)) activeSelectedCount++;
         });
-        const activeScopes = ["site", "single", "as"].filter((sc) => selByScope[sc] > 0);
         if (allActive.length > 0 && activeSelectedCount === allActive.length && eff.size === allActive.length) {
-          return { mode: "all", exclusiveScope: null, eff, allActive };
+          return { mode: "all", activeTab: "all", exclusiveScope: null, eff, allActive };
         }
-        if (activeScopes.length === 1 && activeSelectedCount === eff.size) {
-          return { mode: "singleScope", exclusiveScope: activeScopes[0], eff, allActive };
-        }
-        return { mode: "custom", exclusiveScope: null, eff, allActive };
+        return { mode: "custom", activeTab: "all", exclusiveScope: null, eff, allActive };
       }
       function getCalSitePickerSummaryLabel() {
         const scopeNameMap = { site: "현장", single: "단건", as: "AS", newSite: "신규견적" };
@@ -4800,21 +4809,27 @@ end $$;`;
           return "전체 (현장·단건·AS)";
         }
         const activeAll = getAllCalActiveSites();
+        const byScope = { site: [], single: [], as: [] };
+        activeAll.forEach((s) => { byScope[s.scope || "site"].push(s); });
         const eff = getEffectiveCalSelectedSiteKeys();
         const selected = activeAll.filter((s) => eff.has(s.siteKey));
+        const calScope = state.calSelectedScope || "all";
         if (selected.length === 0) {
           const anyCompleted = Array.from(eff);
           if (anyCompleted.length === 1) {
             const found = getAllSites().find((s) => s.siteKey === anyCompleted[0]);
             if (found) return found.siteName;
           }
-          return anyCompleted.length > 0 ? `선택 ${anyCompleted.length}개` : "선택 없음 (0)";
+          if (anyCompleted.length > 0) return `선택 ${anyCompleted.length}개`;
+          if (calScope === "site" || calScope === "single" || calScope === "as") {
+            return `${scopeNameMap[calScope]} (0/${byScope[calScope].length})`;
+          }
+          return "선택 없음 (0)";
         }
-        if (activeAll.length > 0 && selected.length === activeAll.length) {
-          return "전체 (현장·단건·AS)";
+        const extraCompletedCount = Math.max(0, eff.size - selected.length);
+        if (activeAll.length > 0 && selected.length === activeAll.length && calScope !== "site" && calScope !== "single" && calScope !== "as") {
+          return extraCompletedCount > 0 ? `전체 + 완료 ${extraCompletedCount}` : "전체 (현장·단건·AS)";
         }
-        const byScope = { site: [], single: [], as: [] };
-        activeAll.forEach((s) => { byScope[s.scope || "site"].push(s); });
         const selByScope = { site: [], single: [], as: [] };
         selected.forEach((s) => { selByScope[s.scope || "site"].push(s); });
         const activeScopes = ["site", "single", "as"].filter((sc) => selByScope[sc].length > 0);
@@ -4822,6 +4837,9 @@ end $$;`;
           const sc = activeScopes[0];
           if (byScope[sc].length > 0 && selByScope[sc].length === byScope[sc].length) {
             return `${scopeNameMap[sc]} (${selByScope[sc].length})`;
+          }
+          if (calScope === sc && byScope[sc].length > 0) {
+            return `${scopeNameMap[sc]} (${selByScope[sc].length}/${byScope[sc].length})`;
           }
         }
         if (selected.length === 1) {
@@ -6495,6 +6513,7 @@ end $$;`;
         state.scope = "as";
         state.sitesSubView = "list";
         state.showArchivedSites = false;
+        state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -6619,9 +6638,12 @@ end $$;`;
           const calScopeBadge = (mode === "calendar" && !isCalSingleScope && (sc === "single" || sc === "as"))
             ? `<span class="ws-gantt-scope-badge ${sc}" style="margin-right:0;">${sc === "single" ? "단건" : "AS"}</span>`
             : "";
+          const rowClickAttr = mode === "calendar"
+            ? `toggleSiteCheck('${escJs(site.siteKey)}', ${!isChecked}, event)`
+            : `onSidebarSiteClick('${escJs(site.siteKey)}', event)`;
           return `
-            <div class="site-check-row ${isSelected ? "selected-site" : ""}" onclick="onSidebarSiteClick('${escJs(site.siteKey)}', event)">
-              ${mode === "calendar" ? `<input type="checkbox" ${isChecked ? "checked" : ""} onclick="toggleSiteCheck('${escJs(site.siteKey)}', this.checked, event)">` : ""}
+            <div class="site-check-row ${isSelected ? "selected-site" : ""}" onclick="${rowClickAttr}">
+              ${mode === "calendar" ? `<input type="checkbox" ${isChecked ? "checked" : ""} onclick="event.stopPropagation(); toggleSiteCheck('${escJs(site.siteKey)}', this.checked, event)">` : ""}
               <span class="site-color-dot" style="background:${escHtml(site.colorHex || "#2563eb")};"></span>
               ${calScopeBadge}
               <span class="site-lbl-name" title="${escHtml(site.siteName)}">${escHtml(site.siteName)}</span>
@@ -6673,7 +6695,7 @@ end $$;`;
           <div class="sidebar-form-group">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <span class="sidebar-form-label">현장 분류</span>
-              ${mode === "calendar" ? `<button type="button" class="cat-btn ${calFilterInfo.mode === "all" ? "active" : ""}" style="padding:2px 8px;font-size:10.5px;border-radius:999px;" onclick="resetCalSitePickerDefault()">전체 ${calAllCount}</button>` : ""}
+              ${mode === "calendar" ? `<button type="button" class="cat-btn ${calFilterInfo.activeTab === "all" ? "active" : ""}" style="padding:2px 8px;font-size:10.5px;border-radius:999px;" onclick="resetCalSitePickerDefault()">전체 ${calAllCount}</button>` : ""}
             </div>
             <div class="sidebar-cat-grid">
               <button type="button" class="cat-btn ${(mode === "quote" ? qCat === "site" : (mode === "calendar" ? calFilterInfo.exclusiveScope === "site" : state.scope === "site")) ? "active" : ""}" onclick="onCategoryClicked('site')">현장 ${mode === "quote" ? qCounts.site : (counts.site || 0)}</button>
@@ -6696,11 +6718,21 @@ end $$;`;
               <span>${state.showArchivedSites ? "▲" : "▼"}</span>
             </button>
             ${state.showArchivedSites ? `<div class="site-checklist">${doneSites.slice(0, 12).map((s) => {
+              const isDoneChecked = mode === "calendar" ? calFilterInfo.eff.has(s.siteKey) : false;
               const isSelected = (mode === "sites" && state.selectedSiteKey === s.siteKey) || (mode === "quote" && state.selectedQuoteKey === s.siteKey);
               const countLbl = s.scope === "newSite" ? escHtml((s.estimateData && s.estimateData.status) || "완료") : `${s.progressRate || 100}%`;
+              const sc = s.scope || "site";
+              const calDoneBadge = (mode === "calendar" && !isCalSingleScope && (sc === "single" || sc === "as"))
+                ? `<span class="ws-gantt-scope-badge ${sc}" style="margin-right:0;">${sc === "single" ? "단건" : "AS"}</span>`
+                : "";
+              const doneRowClickAttr = mode === "calendar"
+                ? `toggleSiteCheck('${escJs(s.siteKey)}', ${!isDoneChecked}, event)`
+                : `openSiteDetail('${escJs(s.siteKey)}')`;
               return `
-                <div class="site-check-row ${isSelected ? "selected-site" : ""}" style="opacity:0.85;" onclick="openSiteDetail('${escJs(s.siteKey)}')">
+                <div class="site-check-row ${isSelected ? "selected-site" : ""}" style="opacity:0.85;" onclick="${doneRowClickAttr}">
+                  ${mode === "calendar" ? `<input type="checkbox" ${isDoneChecked ? "checked" : ""} onclick="event.stopPropagation(); toggleSiteCheck('${escJs(s.siteKey)}', this.checked, event)">` : ""}
                   <span class="site-color-dot" style="background:#94a3b8;"></span>
+                  ${calDoneBadge}
                   <span class="site-lbl-name" title="${escHtml(s.siteName)}">${escHtml(s.siteName)}</span>
                   <span class="site-lbl-count">${countLbl}</span>
                 </div>`;
@@ -7385,7 +7417,8 @@ end $$;`;
         const allCalActive = getAllCalActiveSites();
         const effSelected = getEffectiveCalSelectedSiteKeys();
         const selectedCalCount = allCalActive.filter((s) => effSelected.has(s.siteKey)).length;
-        const hasSubsetSites = Boolean(state.calSitePickerCustom && selectedCalCount < allCalActive.length);
+        const calScope = state.calSelectedScope || "all";
+        const hasSubsetSites = Boolean(state.calSitePickerCustom && (selectedCalCount < allCalActive.length || calScope !== "all"));
 
         const chips = [renderPcCalSitePickerHtml()];
         if (state.memberFilter) chips.push(`<span class="m-pill-chip">👤 <b>${escHtml(state.memberFilter)}</b> <span class="del-x" onclick="onMemberFilterChange('')">✕</span></span>`);
@@ -18040,7 +18073,7 @@ end $$;`;
         const calInfo = isCalTab ? getCalActiveFilterScopeInfo() : null;
         const calAllCount = ((counts.site || 0) + (counts.single || 0) + (counts.as || 0)) || (calInfo ? calInfo.allActive.length : 0);
         bar.innerHTML = `
-          ${isCalTab ? `<button type="button" class="m-filter-chip-btn ${calInfo.mode === "all" ? "active" : ""}" onclick="resetCalSitePickerDefault()">🌐 전체 ${calAllCount}</button>` : ""}
+          ${isCalTab ? `<button type="button" class="m-filter-chip-btn ${calInfo.activeTab === "all" ? "active" : ""}" onclick="resetCalSitePickerDefault()">🌐 전체 ${calAllCount}</button>` : ""}
           <button type="button" class="m-filter-chip-btn ${(isCalTab ? calInfo.exclusiveScope === "site" : state.scope === "site") ? "active" : ""}" onclick="onMScopeClick('site')">🏗️ 현장 ${counts.site || 0}</button>
           <button type="button" class="m-filter-chip-btn ${(isCalTab ? calInfo.exclusiveScope === "single" : state.scope === "single") ? "active" : ""}" onclick="onMScopeClick('single')">⚡ 단건 ${counts.single || 0}</button>
           <button type="button" class="m-filter-chip-btn ${(isCalTab ? calInfo.exclusiveScope === "as" : state.scope === "as") ? "active" : ""}" onclick="onMScopeClick('as')">🔧 AS ${counts.as || 0}</button>
@@ -18343,7 +18376,8 @@ end $$;`;
         const ongoingSites = getAllCalActiveSites();
         const checkedSitesSet = getEffectiveCalSelectedSiteKeys();
         const selectedOngoingSites = ongoingSites.filter((s) => checkedSitesSet.has(s.siteKey));
-        const hasSubsetSites = Boolean(state.calSitePickerCustom && selectedOngoingSites.length < ongoingSites.length);
+        const calScope = state.calSelectedScope || "all";
+        const hasSubsetSites = Boolean(state.calSitePickerCustom && (selectedOngoingSites.length < ongoingSites.length || calScope !== "all"));
         const siteFilterButtonLabel = state.calSitePickerCustom
           ? `📂 ${getCalSitePickerSummaryLabel()} ▾`
           : "📂 전체 (현장·단건·AS) ▾";
@@ -20245,6 +20279,7 @@ end $$;`;
           state.mobileExpandedSiteKeys = new Set(Array.isArray(snap.mobileExpandedSiteKeys) ? snap.mobileExpandedSiteKeys : []);
           state.mobileExpandedQuoteKeys = new Set(Array.isArray(snap.mobileExpandedQuoteKeys) ? snap.mobileExpandedQuoteKeys : []);
 
+          state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           state.calSitePickerOpen = false;
           if (typeof getAllCalActiveSites === "function") {
@@ -20740,16 +20775,35 @@ end $$;`;
           return;
         }
         const d = presetDateYmd || state.selectedDayStr || getTodayYmd();
-        const matchedSiteForPreset = presetSiteName
-          ? (getAllSites().find((s) => s.siteName === presetSiteName && s.scope === state.scope)
-             || getAllSites().find((s) => s.siteName === presetSiteName && (s.scope || "site") !== "newSite"))
-          : null;
+        const isCalendarCtx = (state.device === "mobile"
+          ? (state.mobileTab === "calendar" || state.mobileTab === "cal")
+          : (state.pcTab === "calendar" || state.pcTab === "cal"));
+        let autoCalPresetSite = null;
+        if (isCalendarCtx && !presetSiteName && !forceScope && !opts.newSiteName && typeof getEffectiveCalSelectedSiteKeys === "function") {
+          const effKeys = getEffectiveCalSelectedSiteKeys();
+          if (effKeys && effKeys.size === 1) {
+            const onlyKey = Array.from(effKeys)[0];
+            autoCalPresetSite = getAllSites().find((s) => s && (s.siteKey === onlyKey || s.siteName === onlyKey) && (s.scope || "site") !== "newSite") || null;
+          }
+        }
+        const effectivePresetSiteName = presetSiteName || (autoCalPresetSite ? autoCalPresetSite.siteName : "");
+        const matchedSiteForPreset = autoCalPresetSite
+          ? autoCalPresetSite
+          : (effectivePresetSiteName
+              ? (getAllSites().find((s) => s.siteName === effectivePresetSiteName && s.scope === state.scope)
+                 || getAllSites().find((s) => s.siteName === effectivePresetSiteName && (s.scope || "site") !== "newSite"))
+              : null);
+        const calFallbackScope = (state.calSelectedScope === "site" || state.calSelectedScope === "single" || state.calSelectedScope === "as")
+          ? state.calSelectedScope
+          : "site";
         const initialScope = forceScope
           ? forceScope
-          : (matchedSiteForPreset ? (matchedSiteForPreset.scope || "site") : ((state.scope === "newSite" || !state.scope) ? "site" : state.scope));
-        const defaultSiteSelect = presetSiteName
-          ? presetSiteName
-          : ((initialScope === "single" || opts.newSiteName) ? "__NEW__" : "");
+          : (matchedSiteForPreset
+              ? (matchedSiteForPreset.scope || "site")
+              : (isCalendarCtx ? calFallbackScope : ((state.scope === "newSite" || !state.scope) ? "site" : state.scope)));
+        const defaultSiteSelect = effectivePresetSiteName
+          ? effectivePresetSiteName
+          : (opts.newSiteName ? "__NEW__" : (isCalendarCtx ? "" : (initialScope === "single" ? "__NEW__" : "")));
         state.sheetCtx = {
           mode: "create",
           scope: initialScope,
@@ -25017,13 +25071,24 @@ end $$;`;
         const pool = getMobileSiteFilterPool();
         if (!state._tempCheckedSiteKeys || state._tempCheckedSiteKeys.size === 0) {
           state.checkedSiteKeys = new Set(pool.map((s) => s.siteKey));
+          state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           showToast("전체 일정(현장·단건·AS)으로 필터가 적용되었습니다.");
         } else {
           state.checkedSiteKeys = new Set(state._tempCheckedSiteKeys);
           const allSelected = pool.length > 0 && state.checkedSiteKeys.size === pool.length && pool.every((s) => state.checkedSiteKeys.has(s.siteKey));
-          state.calSitePickerCustom = !allSelected;
-          showToast(allSelected ? "전체 일정(현장·단건·AS) 필터 적용 완료" : `현장 ${state.checkedSiteKeys.size}개소 필터 적용 완료`);
+          if (allSelected) {
+            state.calSelectedScope = "all";
+            state.calSitePickerCustom = false;
+            showToast("전체 일정(현장·단건·AS) 필터 적용 완료");
+          } else {
+            const scopes = new Set(
+              pool.filter((s) => state.checkedSiteKeys.has(s.siteKey)).map((s) => s.scope || "site")
+            );
+            state.calSelectedScope = scopes.size === 1 ? Array.from(scopes)[0] : "custom";
+            state.calSitePickerCustom = true;
+            showToast(`현장 ${state.checkedSiteKeys.size}개소 필터 적용 완료`);
+          }
         }
         window.closeModal("mobileSiteFilterModal");
         markAllDirty();
@@ -25032,6 +25097,7 @@ end $$;`;
 
       window.resetAndApplyAllSitesFilter = function () {
         const pool = getAllCalActiveSites();
+        state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set(pool.map((s) => s.siteKey));
@@ -34745,11 +34811,7 @@ end $$;`;
           restoreSiteScopeFromQuote(opts);
         }
         if ((tabKey === "calendar" || tabKey === "cal") && !opts.preserveCalFilter) {
-          state.calSitePickerCustom = false;
-          state.calSitePickerOpen = false;
-          state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
-        }
-        if ((tabKey === "calendar" || tabKey === "cal") && !opts.preserveCalFilter) {
+          state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           state.calSitePickerOpen = false;
           state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -34815,6 +34877,7 @@ end $$;`;
           restoreSiteScopeFromQuote(opts);
         }
         if ((tabKey === "calendar" || tabKey === "cal") && !opts.preserveCalFilter) {
+          state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           state.calSitePickerOpen = false;
           state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -34873,6 +34936,7 @@ end $$;`;
         }
         state.scope = scope;
         state.sitesSubView = "list";
+        state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -34905,6 +34969,7 @@ end $$;`;
         state.scope = scope;
         state.sitesSubView = "list";
         state.mobileHomeTasksExpanded = false;
+        state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -34962,6 +35027,7 @@ end $$;`;
       window.clearGlobalSearch = function () { window.onGlobalSearch(""); };
       window.resetAllFilters = function () {
         state.memberFilter = ""; state.searchQuery = "";
+        state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -35055,9 +35121,10 @@ end $$;`;
       };
       window.setMobileCalMode = function (mode) { state.mobileCalMode = mode; state.dirtyMobileTabs.calendar = true; renderActiveViews(); recordNavHistory(); };
       window.toggleSiteCheck = function (siteKey, checked, ev) {
-        if (ev) ev.stopPropagation();
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
         const eff = getEffectiveCalSelectedSiteKeys();
-        if (checked) eff.add(siteKey); else eff.delete(siteKey);
+        const nextChecked = (typeof checked === "boolean") ? checked : !eff.has(siteKey);
+        if (nextChecked) eff.add(siteKey); else eff.delete(siteKey);
         state.checkedSiteKeys = eff;
         syncCalPickerCustomFlag();
         state.dirtyPcTabs.calendar = true; state.dirtyMobileTabs.calendar = true; renderActiveViews();
@@ -35091,11 +35158,17 @@ end $$;`;
         renderActiveViews();
       };
       window.toggleCalPickerSite = function (siteKey, ev) {
-        if (ev) ev.stopPropagation();
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
         const eff = getEffectiveCalSelectedSiteKeys();
-        if (eff.has(siteKey)) eff.delete(siteKey);
+        const wasChecked = eff.has(siteKey);
+        if (wasChecked) eff.delete(siteKey);
         else eff.add(siteKey);
         state.checkedSiteKeys = eff;
+        const site = getAllSites().find((s) => s.siteKey === siteKey);
+        const siteScope = site ? (site.scope || "site") : "";
+        if (!wasChecked && state.calSelectedScope && state.calSelectedScope !== "all" && state.calSelectedScope !== "custom" && siteScope && siteScope !== state.calSelectedScope) {
+          state.calSelectedScope = "custom";
+        }
         syncCalPickerCustomFlag();
         state.dirtyPcTabs.calendar = true;
         state.dirtyMobileTabs.calendar = true;
@@ -35104,18 +35177,22 @@ end $$;`;
       window.toggleCalPickerScopeGroup = function (scope, checked) {
         const eff = getEffectiveCalSelectedSiteKeys();
         getAllSites().forEach((s) => {
-          if ((s.scope || "site") === scope && !isSiteCompleted(s)) {
+          if ((s.scope || "site") === scope && (!isSiteCompleted(s) || !checked)) {
             if (checked) eff.add(s.siteKey);
             else eff.delete(s.siteKey);
           }
         });
         state.checkedSiteKeys = eff;
+        if (checked && state.calSelectedScope && state.calSelectedScope !== "all" && state.calSelectedScope !== "custom" && scope !== state.calSelectedScope) {
+          state.calSelectedScope = "custom";
+        }
         syncCalPickerCustomFlag();
         state.dirtyPcTabs.calendar = true;
         state.dirtyMobileTabs.calendar = true;
         renderActiveViews();
       };
       window.selectOnlyCalPickerScope = function (scope) {
+        state.calSelectedScope = (scope === "site" || scope === "single" || scope === "as") ? scope : "all";
         const next = new Set();
         getAllSites().forEach((s) => {
           if ((s.scope || "site") === scope && !isSiteCompleted(s)) {
@@ -35129,6 +35206,9 @@ end $$;`;
         renderActiveViews();
       };
       window.selectOnlyCalPickerSite = function (siteKey) {
+        const site = getAllSites().find((s) => s.siteKey === siteKey);
+        const sc = site ? (site.scope || "site") : "";
+        state.calSelectedScope = (site && !isSiteCompleted(site) && (sc === "site" || sc === "single" || sc === "as")) ? sc : "custom";
         state.checkedSiteKeys = new Set([siteKey]);
         state.calSitePickerCustom = true;
         state.calSitePickerOpen = false;
@@ -35137,6 +35217,7 @@ end $$;`;
         renderActiveViews();
       };
       window.selectAllCalPickerSites = function (checked) {
+        state.calSelectedScope = "all";
         if (checked) {
           state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
           state.calSitePickerCustom = false;
@@ -35149,6 +35230,7 @@ end $$;`;
         renderActiveViews();
       };
       window.resetCalSitePickerDefault = function () {
+        state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
@@ -35158,6 +35240,10 @@ end $$;`;
       };
       window.onSidebarSiteClick = function (siteKey, ev) {
         if (ev && ev.target && ev.target.tagName === "INPUT") return;
+        if (state.device === "pc" && (state.pcTab === "calendar" || state.pcTab === "cal")) {
+          window.toggleSiteCheck(siteKey, null, ev);
+          return;
+        }
         window.openSiteDetail(siteKey);
       };
       function prepareOpenSiteDetailState(siteKey) {
@@ -35234,6 +35320,8 @@ end $$;`;
       window.focusSiteOnCalendar = function (siteKey, isMobile) {
         const site = getAllSites().find((s) => s.siteKey === siteKey);
         if (site && site.scope) state.scope = site.scope;
+        const sc = site ? (site.scope || "site") : "";
+        state.calSelectedScope = (site && !isSiteCompleted(site) && (sc === "site" || sc === "single" || sc === "as")) ? sc : "custom";
         state.calSitePickerCustom = true;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set([siteKey]);
@@ -35620,6 +35708,7 @@ end $$;`;
               const retained = new Set([...state.checkedSiteKeys].filter((k) => allKeys.has(k)));
               state.checkedSiteKeys = retained;
             } else {
+              state.calSelectedScope = "all";
               state.checkedSiteKeys = null;
             }
             markAllDirty();
@@ -36002,6 +36091,7 @@ end $$;`;
         state.mobileTab = "home";
         state.calViewMode = "month";
         state.mobileCalMode = "month";
+        state.calSelectedScope = "all";
         state.calSitePickerOpen = false;
         state.calSitePickerCustom = false;
         state.checkedSiteKeys = null;
