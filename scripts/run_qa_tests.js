@@ -8246,6 +8246,443 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     );
   })());
 
+  // [TOP 1: 후속 공정 일괄 밀기 (Cascade Shift, 주말·공휴일 자동 건너뛰기) 런타임 QA]
+  pendingAsyncTests.push((async () => {
+    const dashDataScript = fs.readFileSync(path.join(__dirname, '..', 'data', 'dashboard_data.js'), 'utf8');
+    const scriptMatches = Array.from(idxRootHtml.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi));
+    const mainScript = scriptMatches.map((m) => m[1]).sort((a, b) => b.length - a.length)[0] || '';
+
+    const els = new Map();
+    const decodeEnt = (s) => String(s || '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'");
+    const makeClassList = (init = []) => {
+      const set = new Set(init);
+      return {
+        add: (...c) => c.forEach((x) => set.add(x)),
+        remove: (...c) => c.forEach((x) => set.delete(x)),
+        contains: (x) => set.has(x),
+        toggle: (x, f) => (f === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (f ? (set.add(x), true) : (set.delete(x), false)))
+      };
+    };
+    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [] };
+    const makeEl = (id) => {
+      let _innerHtml = '';
+      const el = {
+        id,
+        style: {},
+        dataset: {},
+        attrs: {},
+        children: [],
+        value: '',
+        checked: false,
+        disabled: false,
+        textContent: '',
+        onclick: null,
+        classList: makeClassList(),
+        setAttribute(k, v) { this.attrs[k] = String(v); },
+        getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+        addEventListener: () => {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        contains: () => false,
+        closest: () => null,
+        focus: () => {},
+        get innerHTML() { return _innerHtml; },
+        set innerHTML(html) {
+          _innerHtml = String(html || '');
+          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody') {
+            const bucket = bodyChildIds[id];
+            while (bucket.length) els.delete(bucket.pop());
+            const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
+            let im;
+            while ((im = inputRe.exec(_innerHtml)) !== null) {
+              const fid = im[1];
+              const fEl = makeEl(fid);
+              const valM = im[0].match(/\bvalue="([^"]*)"/i);
+              fEl.value = valM ? decodeEnt(valM[1]) : '';
+              const tagNoHandlers = im[0].replace(/\bon[a-z]+\s*=\s*"[^"]*"/gi, '');
+              fEl.checked = /\bchecked\b/i.test(tagNoHandlers);
+              els.set(fid, fEl);
+              bucket.push(fid);
+            }
+            const tagRe = /<(div|span|button)\b[^>]*\bid="([^"]+)"[^>]*>/gi;
+            let tm;
+            while ((tm = tagRe.exec(_innerHtml)) !== null) {
+              const tag = tm[1].toLowerCase();
+              const tid = tm[2];
+              const startAfterOpen = tm.index + tm[0].length;
+              let depth = 1;
+              let pos = startAfterOpen;
+              const openCloseRe = new RegExp(`<(/?)(?:${tag})\\b[^>]*>`, 'gi');
+              openCloseRe.lastIndex = startAfterOpen;
+              let nm;
+              let endIdx = _innerHtml.length;
+              while ((nm = openCloseRe.exec(_innerHtml)) !== null) {
+                if (nm[1] === '/') depth--;
+                else depth++;
+                if (depth === 0) {
+                  endIdx = nm.index;
+                  break;
+                }
+              }
+              const innerFrag = _innerHtml.slice(startAfterOpen, endIdx);
+              const tEl = makeEl(tid);
+              tEl._rawInner = innerFrag;
+              tEl.textContent = decodeEnt(innerFrag.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
+              tEl.disabled = /\bdisabled\b/i.test(tm[0]);
+              els.set(tid, tEl);
+              bucket.push(tid);
+            }
+          } else if (id === 'siteCascadeShiftModalFooter') {
+            const btnM = _innerHtml.match(/<button\b[^>]*\bid="scSubmitBtn"[^>]*>([\s\S]*?)<\/button>/i);
+            const btnEl = els.get('scSubmitBtn') || makeEl('scSubmitBtn');
+            if (btnM) {
+              btnEl.disabled = /\bdisabled\b/i.test(btnM[0]);
+              btnEl.textContent = decodeEnt(btnM[1].replace(/<[^>]+>/g, '').trim());
+            }
+            els.set('scSubmitBtn', btnEl);
+          }
+        }
+      };
+      return el;
+    };
+
+    [
+      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile', 'mFilterBar', 'mSearchWrap', 'mHeaderAddBtn',
+      'pcCalSidebar', 'pcSiteSidebar', 'pcQuoteSidebar', 'pcCalMain', 'pcSiteMain', 'pcQuoteMain',
+      'pcHomeMain', 'pcTodoMain', 'pcFinanceMain', 'pcPartnersMain',
+      'mHomeMain', 'mCalMain', 'mSitesMain', 'mQuoteMain', 'mTodoMain', 'mobileFinanceMain', 'mPartnersMain',
+      'page-home', 'page-todo', 'page-calendar', 'page-sites', 'page-quote', 'page-finance', 'page-partners',
+      'm-page-home', 'm-page-todo', 'm-page-calendar', 'm-page-sites', 'm-page-quote', 'm-page-finance', 'm-page-partners',
+      'topAccessLockOverlay', 'topAccessPinInput', 'topAccessPinError', 'wsMembersAuthDl',
+      'userSelector', 'mUserSelector', 'pcUserBadge', 'mUserBadge', 'toastBanner', 'perfBadge',
+      'taskSheetModal', 'taskSheetTitle', 'taskSheetBody', 'taskSheetFooter',
+      'pcCalDetailDrawer', 'pcCalDrawerTitle', 'pcCalDrawerBody', 'pcCalDrawerFooter',
+      'siteCascadeShiftModal', 'siteCascadeShiftModalTitle', 'siteCascadeShiftModalBody', 'siteCascadeShiftModalFooter',
+      'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter'
+    ].forEach((id) => els.set(id, makeEl(id)));
+
+    const mockStore = new Map();
+    const wsTasksUpserts = [];
+    const pendingFetchPromises = [];
+    const trackedFetch = (rawUrl, init = {}) => {
+      const p = (async () => {
+        const u = new URL(String(rawUrl));
+        const method = String((init && init.method) || 'GET').toUpperCase();
+        const pathTail = u.pathname.split('/').filter(Boolean).slice(-2).join('/');
+        if (pathTail === 'rpc/ws_rpc_select_states') {
+          const body = init && init.body ? JSON.parse(init.body) : {};
+          const keys = Array.isArray(body.p_keys) ? new Set(body.p_keys) : null;
+          const rows = Array.from(mockStore.values()).filter((r) => !keys || keys.has(r.key));
+          return { ok: true, status: 200, text: async () => JSON.stringify(JSON.parse(JSON.stringify(rows))) };
+        }
+        if (pathTail === 'rpc/ws_rpc_upsert_states') {
+          const body = init && init.body ? JSON.parse(init.body) : {};
+          (body.p_rows || []).forEach((r) => {
+            if (r && r.key) mockStore.set(String(r.key), JSON.parse(JSON.stringify(r)));
+          });
+          return { ok: true, status: 200, text: async () => '[]' };
+        }
+        if (pathTail === 'rpc/ws_rpc_sync_table') {
+          const body = init && init.body ? JSON.parse(init.body) : {};
+          if (body.p_table === 'ws_tasks' && body.p_op === 'upsert' && Array.isArray(body.p_rows)) {
+            wsTasksUpserts.push(...JSON.parse(JSON.stringify(body.p_rows)));
+          }
+          return { ok: true, status: 200, text: async () => '[]' };
+        }
+        if (u.pathname.endsWith('/ws_state_store')) {
+          if (method === 'GET') {
+            const rows = Array.from(mockStore.values());
+            return { ok: true, status: 200, text: async () => JSON.stringify(JSON.parse(JSON.stringify(rows))) };
+          }
+          if (method === 'POST') {
+            const rows = init && init.body ? JSON.parse(init.body) : [];
+            (Array.isArray(rows) ? rows : [rows]).forEach((r) => {
+              if (r && r.key) mockStore.set(String(r.key), JSON.parse(JSON.stringify(r)));
+            });
+            return { ok: true, status: 201, text: async () => '[]' };
+          }
+        }
+        if (u.pathname.endsWith('/ws_tasks') && method === 'POST') {
+          const rows = init && init.body ? JSON.parse(init.body) : [];
+          wsTasksUpserts.push(...JSON.parse(JSON.stringify(Array.isArray(rows) ? rows : [rows])));
+          return { ok: true, status: 201, text: async () => '[]' };
+        }
+        return { ok: true, status: 200, json: async () => ([]), text: async () => '[]' };
+      })();
+      pendingFetchPromises.push(p);
+      return p;
+    };
+
+    const storageMap = new Map();
+    storageMap.set('ws_supabase_v3_config_v1', JSON.stringify({
+      url: 'https://mock.supabase.local',
+      anonKey: 'mock_anon_key_123456',
+      engineMode: 'supabase',
+      dualWrite: false
+    }));
+
+    const sb = {
+      console, Math, Date, Number, String, Array, Object, Set, Map, JSON, RegExp, Promise, Error, TypeError,
+      parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent, URL, URLSearchParams,
+      fetch: trackedFetch,
+      setTimeout: (fn) => { if (typeof fn === 'function') fn(); return 0; },
+      clearTimeout: () => {},
+      requestAnimationFrame: (fn) => { if (typeof fn === 'function') fn(); return 0; },
+      performance: { now: () => 100 },
+      navigator: { maxTouchPoints: 0, userAgent: 'node-qa' },
+      innerWidth: 1440,
+      scrollTo: () => {},
+      confirm: () => false,
+      close: () => {},
+      location: { protocol: 'https:', hostname: 'kimver2.github.io', pathname: '/woosung-id/index.html', search: '', hash: '', href: 'https://kimver2.github.io/woosung-id/index.html' },
+      localStorage: {
+        getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+        setItem: (k, v) => storageMap.set(k, String(v)),
+        removeItem: (k) => storageMap.delete(k)
+      },
+      sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      history: { state: null, length: 1, pushState: () => {}, replaceState: () => {} },
+      document: {
+        body: makeEl('body'),
+        documentElement: makeEl('html'),
+        activeElement: null,
+        cookie: '',
+        getElementById: (id) => els.get(id) || null,
+        querySelector: () => null,
+        querySelectorAll: (sel) => {
+          if (sel === '.page-container') return ['home', 'calendar', 'sites', 'todo', 'quote', 'partners', 'finance'].map((t) => els.get('page-' + t));
+          if (sel === '.m-page-pane') return ['home', 'calendar', 'sites', 'todo', 'quote', 'partners', 'finance'].map((t) => els.get('m-page-sites'));
+          return [];
+        },
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      },
+      getSelection: () => ({ removeAllRanges: () => {} }),
+      getComputedStyle: () => ({ zIndex: '0' }),
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    };
+    sb.window = sb;
+    sb.global = sb;
+    sb.globalThis = sb;
+    sb.__WS_TEST_BYPASS_AUTH__ = true;
+    vm.createContext(sb);
+    vm.runInContext(dashDataScript, sb);
+    vm.runInContext(mainScript, sb);
+    sb.WSSupabaseV3.init();
+    sb.getTodayYmd = () => '2026-12-09';
+
+    sb.state.dashData = {
+      generatedAt: '2026-12-09',
+      members: ['조항만', '송지은'],
+      holidays: {
+        '2026-12-25': '성탄절',
+        '2027-01-01': '신정'
+      },
+      scopeCounts: { site: 2, single: 0, as: 0, newSite: 0 },
+      kpi: { totalSites: 2, activeSites: 2, totalTasks: 6, todayCount: 0, delayedCount: 0 },
+      siteInfoMap: {
+        '보라매우성': {
+          address: '서울 동작구 101',
+          clientShare: { enabled: true, token: 'cs_tok_cascade_1', showPayment: false, noticeText: '안내' },
+          partnerShare: { enabled: true, token: 'ps_tok_cascade_1', noticeText: '공유' }
+        }
+      },
+      sites: [
+        {
+          siteKey: '보라매우성',
+          siteName: '보라매우성',
+          scope: 'site',
+          colorCode: '1',
+          colorHex: '#2563eb',
+          tasks: [
+            { id: 'c_t_done', taskId: 'c_t_done', taskName: '철거(완료)', startDateStr: '2026-12-10', endDateStr: '2026-12-10', dateDisplay: '2026.12.10 (목)', status: '완료', manager: '송지은', partner: '', isShared: true },
+            { id: 'c_t_cancel', taskId: 'c_t_cancel', taskName: '창호(취소)', startDateStr: '2026-12-11', endDateStr: '2026-12-11', dateDisplay: '2026.12.11 (금)', status: '취소', manager: '송지은', partner: '', isShared: false },
+            { id: 'c_t_base', taskId: 'c_t_base', taskName: '목공', startDateStr: '2026-12-10', endDateStr: '2026-12-10', dateDisplay: '2026.12.10 (목)', status: '예정', manager: '송지은', partner: '목공팀', isShared: true },
+            { id: 'c_t_same', taskId: 'c_t_same', taskName: '전기입선', startDateStr: '2026-12-10', endDateStr: '2026-12-10', dateDisplay: '2026.12.10 (목)', status: '예정', manager: '송지은', partner: '전기팀', isShared: false },
+            { id: 'c_t_multi', taskId: 'c_t_multi', taskName: '타일', startDateStr: '2026-12-11', endDateStr: '2026-12-14', dateDisplay: '2026.12.11 (금) ~ 2026.12.14 (월)', status: '진행 중', manager: '송지은', partner: '타일팀', isShared: true },
+            { id: 'c_t_yearend', taskId: 'c_t_yearend', taskName: '마감청소', startDateStr: '2026-12-31', endDateStr: '2026-12-31', dateDisplay: '2026.12.31 (목)', status: '예정', manager: '송지은', partner: '청소팀', isShared: false }
+          ]
+        },
+        {
+          siteKey: 'AS::보라매우성',
+          siteName: '보라매우성',
+          scope: 'as',
+          colorCode: '4',
+          colorHex: '#ef4444',
+          tasks: [
+            { id: 'c_t_other_site', taskId: 'c_t_other_site', taskName: '별도AS', startDateStr: '2026-12-15', endDateStr: '2026-12-15', dateDisplay: '2026.12.15 (화)', status: '예정', manager: '조항만', partner: '', isShared: false }
+          ]
+        }
+      ],
+      partners: [],
+      partnerPhoneMap: {},
+      partnerBankAccountMap: {}
+    };
+    sb.state.settingsData = { members: [{ name: '조항만', role: '대표' }, { name: '송지은', role: '과장' }], partners: [], tasks: [] };
+    sb.applyAuthenticatedUser('송지은');
+
+    const flushAll = async () => {
+      for (let i = 0; i < 6; i++) {
+        await new Promise((r) => setTimeout(r, 10));
+        if (pendingFetchPromises.length) {
+          const batch = pendingFetchPromises.splice(0, pendingFetchPromises.length);
+          await Promise.all(batch);
+        }
+      }
+    };
+
+    // 1) shiftWorkdayYmd / addBusinessDaysYmd (주말·공휴일 스킵 + 연말 넘김 + 윤년/오류 방어 + skipHolidays:false)
+    const helperOk = Boolean(
+      sb.shiftWorkdayYmd('2026-12-31', 1) === '2027-01-04' &&
+      sb.addBusinessDaysYmd('2027-01-04', -1) === '2026-12-31' &&
+      sb.shiftWorkdayYmd('2026-12-24', 1) === '2026-12-28' &&
+      sb.shiftWorkdayYmd('2026-12-11', 1) === '2026-12-14' &&
+      sb.shiftWorkdayYmd('2026-12-14', -1) === '2026-12-11' &&
+      sb.shiftWorkdayYmd('2026-12-31', 1, { skipHolidays: false }) === '2027-01-01' &&
+      sb.shiftWorkdayYmd('2024-02-28', 1) === '2024-02-29' &&
+      sb.shiftWorkdayYmd('2026-02-29', 1) === '' &&
+      sb.shiftWorkdayYmd('not-a-date', 2) === '' &&
+      sb.shiftWorkdayYmd('2026-12-31', 1, { holidays: ['2027-01-01'] }) === '2027-01-04'
+    );
+
+    // 2) getCascadeTargetTasks: 동일 siteKey 내 완료/취소 제외 및 startDateStr >= origStartYmd 검증
+    const siteA = sb.state.dashData.sites[0];
+    const targetIds = sb.getCascadeTargetTasks(siteA, 'c_t_base', '2026-12-10').map((t) => t.id);
+    const targetsOk = JSON.stringify(targetIds) === JSON.stringify(['c_t_same', 'c_t_multi', 'c_t_yearend']);
+
+    // 3) 진입점 A: 수정 모달 (기본 체크 해제 안전장치 + 주말·공휴일 토글 실시간 미리보기 + 체크 저장 시 일괄 이동)
+    sb.switchDeviceMode('pc');
+    sb.openTaskEditModal('c_t_base');
+    const initiallyHidden = !els.get('sheetCascadePanel') && !els.get('sheetCascadeShiftChk');
+
+    sb.onSheetDateInput('startYmd', '2026-12-11'); // 목(12/10) -> 금(12/11): +1 근무일
+    const panelAppeared = Boolean(els.get('sheetCascadePanel')) &&
+      els.get('sheetCascadeShiftChk').checked === false &&
+      els.get('sheetCascadeSkipHolidaysChk').checked === true &&
+      els.get('taskSheetBody').innerHTML.includes('후속 미완료 공정도 함께 이동 (3건)') &&
+      els.get('sheetCascadePreview').textContent.includes('전기입선 12/10→12/11 외 2건');
+
+    // 주말·공휴일 건너뛰기 OFF -> ON 토글 시 미리보기 변경 확인
+    sb.onSheetDateInput('startYmd', '2026-12-14'); // 목(12/10) -> 월(12/14): +2 근무일 / +4 달력일
+    const bizPreviewText = els.get('sheetCascadePreview').textContent;
+    sb.onSheetCascadeSkipHolidaysToggle(false);
+    const calPreviewText = els.get('sheetCascadePreview').textContent;
+    sb.onSheetCascadeSkipHolidaysToggle(true);
+    const togglePreviewOk = bizPreviewText.includes('12/10→12/14') && calPreviewText.includes('12/10→12/14') &&
+      els.get('taskSheetBody').innerHTML.includes('+2근무일');
+
+    // 체크 해제(false) 상태로 저장 시 후속 공정 미이동 확인
+    sb.saveTaskSheetModal();
+    await flushAll();
+    const unshiftedCheckOk = Boolean(
+      siteA.tasks.find((t) => t.id === 'c_t_base').startDateStr === '2026-12-14' &&
+      siteA.tasks.find((t) => t.id === 'c_t_same').startDateStr === '2026-12-10' &&
+      siteA.tasks.find((t) => t.id === 'c_t_yearend').startDateStr === '2026-12-31'
+    );
+
+    // 다시 수정 모달 열고 2026-12-14 -> 2026-12-15 (+1 근무일) + 후속 공정 이동 체크 후 저장
+    wsTasksUpserts.length = 0;
+    sb.openTaskEditModal('c_t_base');
+    sb.onSheetDateInput('startYmd', '2026-12-15');
+    sb.onSheetCascadeToggle(true);
+    sb.saveTaskSheetModal();
+    await flushAll();
+
+    // origStartYmd=2026-12-14 기준 c_t_yearend(2026-12-31) +1 근무일 -> 2027-01-04 (신정 + 토/일 건너뛰기)!
+    // 단 c_t_same(12-10), c_t_multi(12-11)은 origStartYmd(12-14) 이전이므로 제외, 완료/취소 제외!
+    // 다시 c_t_same 날짜(12-10) 기준으로 이동 검증하기 위해 c_t_same을 12-10 -> 12-11(+1근무일)로 캐스케이드!
+    const afterYearendFrom14 = siteA.tasks.find((t) => t.id === 'c_t_yearend').startDateStr === '2027-01-04';
+    sb.openTaskEditModal('c_t_same');
+    sb.onSheetDateInput('startYmd', '2026-12-11');
+    sb.onSheetCascadeToggle(true);
+    sb.saveTaskSheetModal();
+    await flushAll();
+
+    const tMultiAfterA = siteA.tasks.find((t) => t.id === 'c_t_multi');
+    const tDoneAfterA = siteA.tasks.find((t) => t.id === 'c_t_done');
+    const tCancelAfterA = siteA.tasks.find((t) => t.id === 'c_t_cancel');
+    const tOtherSiteAfterA = sb.state.dashData.sites[1].tasks[0];
+    const modalCascadeOk = Boolean(
+      afterYearendFrom14 &&
+      tMultiAfterA.startDateStr === '2026-12-14' &&
+      tMultiAfterA.endDateStr === '2026-12-15' &&
+      tMultiAfterA.dateStr === '2026-12-14 ~ 2026-12-15' &&
+      typeof tMultiAfterA.dateMs === 'number' && tMultiAfterA.dateMs > 0 &&
+      typeof tMultiAfterA.endDateMs === 'number' && tMultiAfterA.endDateMs >= tMultiAfterA.dateMs &&
+      String(tMultiAfterA.dateDisplay || '').includes('2026.12.14') &&
+      tDoneAfterA.startDateStr === '2026-12-10' &&
+      tCancelAfterA.startDateStr === '2026-12-11' &&
+      tOtherSiteAfterA.startDateStr === '2026-12-15'
+    );
+
+    // 4) 진입점 B: PC & 모바일 현장 상세 '⏩ 일정 밀기' 버튼 노출 + 인증 잠금 차단 + 모달 일괄 이동 + 동기화/AuditLog
+    sb.state.selectedSiteKey = '보라매우성';
+    sb.switchDeviceMode('pc');
+    sb.switchMainTab('sites');
+    const pcHasShiftBtn = els.get('pcSiteMain').innerHTML.includes("openSiteCascadeShiftModal('보라매우성')");
+
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('sites', { expandSiteKey: '보라매우성' });
+    const mobHasShiftBtn = els.get('m-page-sites').innerHTML.includes("openSiteCascadeShiftModal('보라매우성')");
+    sb.switchDeviceMode('pc');
+
+    els.get('topAccessLockOverlay').classList.add('open');
+    sb.openSiteCascadeShiftModal('보라매우성');
+    const blockedByAuthLock = !els.get('siteCascadeShiftModal').classList.contains('open');
+    els.get('topAccessLockOverlay').classList.remove('open');
+
+    wsTasksUpserts.length = 0;
+    sb.openSiteCascadeShiftModal('보라매우성');
+    const previewInner = (els.get('scPreviewList') && els.get('scPreviewList')._rawInner) || '';
+    const modalOpenedOk = els.get('siteCascadeShiftModal').classList.contains('open') &&
+      els.get('scSkipHolidaysChk').checked === true &&
+      previewInner.includes('목공') &&
+      !previewInner.includes('철거(완료)') &&
+      !previewInner.includes('창호(취소)');
+
+    sb.setSiteCascadeBaseDate('2026-12-14');
+    sb.setSiteCascadeShiftDays(2);
+    sb.submitSiteCascadeShiftModal();
+    await flushAll();
+
+    // 2026-12-14 기준: c_t_base(12-16 -> +2근무일 12-18), c_t_multi(12-14~12-15 -> +2근무일 12-16~12-17), c_t_yearend(2027-01-05 -> +2근무일 2027-01-07)
+    // c_t_same(12-11)은 기준일 12-14 이전이므로 변동 없음!
+    const storeDashAfterB = (mockStore.get('dashboard_main') || {}).payload || {};
+    const storeCsAfterB = (mockStore.get('client_share::cs_tok_cascade_1') || {}).payload || {};
+    const storePsAfterB = (mockStore.get('partner_share::ps_tok_cascade_1') || {}).payload || {};
+    const storeAuditAfterB = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+    const batchAuditLogs = storeAuditAfterB.filter((l) => l.domain === '공정' && l.action === '일괄 일정 이동');
+
+    const bulkModalAndSyncOk = Boolean(
+      modalOpenedOk &&
+      !els.get('siteCascadeShiftModal').classList.contains('open') &&
+      siteA.tasks.find((t) => t.id === 'c_t_same').startDateStr === '2026-12-11' &&
+      siteA.tasks.find((t) => t.id === 'c_t_base').startDateStr === '2026-12-18' &&
+      siteA.tasks.find((t) => t.id === 'c_t_multi').startDateStr === '2026-12-16' &&
+      siteA.tasks.find((t) => t.id === 'c_t_multi').endDateStr === '2026-12-17' &&
+      siteA.tasks.find((t) => t.id === 'c_t_yearend').startDateStr === '2027-01-07' &&
+      wsTasksUpserts.some((r) => r.id === 'c_t_base' && r.work_date === '2026-12-18') &&
+      wsTasksUpserts.some((r) => r.id === 'c_t_multi' && r.work_date === '2026-12-16' && r.end_date === '2026-12-17') &&
+      (storeDashAfterB.sites || []).some((s) => s.siteKey === '보라매우성' && s.tasks.some((t) => t.id === 'c_t_yearend' && t.startDateStr === '2027-01-07')) &&
+      Array.isArray(storeCsAfterB.tasks) && storeCsAfterB.tasks.some((t) => t.taskName === '마감청소' && t.date === '2027-01-07') &&
+      Array.isArray(storePsAfterB.tasks) && storePsAfterB.tasks.some((t) => t.taskName === '마감청소' && t.date === '2027-01-07') &&
+      batchAuditLogs.length >= 2 &&
+      batchAuditLogs.some((l) => String(l.target || '').includes('보라매우성') && Array.isArray(l.changes) && l.changes.some((c) => c.label === '마감청소'))
+    );
+
+    assertTest(
+      'TOP 1 후속 공정 일괄 밀기(Cascade Shift): 근무일·공휴일·연말넘김 계산, 대상 선별, 수정 모달 캐스케이드, 현장상세(PC·모바일) 일괄밀기 모달 및 ws_tasks·공유·AuditLog 동기화 검증',
+      Boolean(helperOk && targetsOk && initiallyHidden && panelAppeared && togglePreviewOk && unshiftedCheckOk && modalCascadeOk && pcHasShiftBtn && mobHasShiftBtn && blockedByAuthLock && bulkModalAndSyncOk),
+      `helper=${helperOk}, targets=${targetsOk}, initHide=${initiallyHidden}, panel=${panelAppeared}, togglePv=${togglePreviewOk}, unshifted=${unshiftedCheckOk}, modalCascade=${modalCascadeOk}, btns=(${pcHasShiftBtn},${mobHasShiftBtn}), authLock=${blockedByAuthLock}, bulkSync=${bulkModalAndSyncOk}`
+    );
+  })());
+
 Promise.all(pendingAsyncTests).then(() => {
 if (isVerbose) {
   rawConsoleLog('\n========================================================');

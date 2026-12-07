@@ -3463,6 +3463,18 @@
     </div>
   </div>
 
+  <!-- 9.6. 현장 상세 일정 일괄 밀기 모달 (Cascade Shift) -->
+  <div class="ws-modal-backdrop" id="siteCascadeShiftModal">
+    <div class="ws-modal-card" style="max-width: 580px; width: 95%;">
+      <div class="ws-modal-header">
+        <div class="ws-modal-title" id="siteCascadeShiftModalTitle">⏩ 일정 일괄 밀기</div>
+        <button type="button" class="ws-modal-close" onclick="closeSiteCascadeShiftModal()">✕</button>
+      </div>
+      <div class="ws-modal-body" id="siteCascadeShiftModalBody" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="ws-modal-footer" id="siteCascadeShiftModalFooter"></div>
+    </div>
+  </div>
+
   <!-- 11. 화면 캡쳐 및 이미지 저장 모달 -->
   <div class="ws-modal-backdrop" id="captureModal">
     <div class="ws-modal-card" style="max-width:680px;max-height:90vh;">
@@ -3879,14 +3891,28 @@ end $$;`;
       }
       function addDaysYmd(ymd, diff) {
         if (!ymd) return "";
-        const d = new Date(ymd + "T00:00:00");
-        d.setDate(d.getDate() + diff);
-        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+        const m = String(ymd).trim().match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s(])/);
+        if (!m) return "";
+        const y = Number(m[1]), mo = Number(m[2]), d0 = Number(m[3]);
+        const chk = new Date(y, mo - 1, d0);
+        if (isNaN(chk.getTime()) || chk.getFullYear() !== y || chk.getMonth() !== mo - 1 || chk.getDate() !== d0) return "";
+        const d = new Date(y, mo - 1, d0 + Math.trunc(Number(diff) || 0));
+        if (isNaN(d.getTime())) return "";
+        return String(d.getFullYear()).padStart(4, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
       }
       function diffDaysYmd(fromYmd, toYmd) {
         if (!fromYmd || !toYmd) return 0;
-        const a = new Date(fromYmd + "T00:00:00").getTime();
-        const b = new Date(toYmd + "T00:00:00").getTime();
+        const mf = String(fromYmd).trim().match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s(])/);
+        const mt = String(toYmd).trim().match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s(])/);
+        if (!mf || !mt) return 0;
+        const fy = Number(mf[1]), fm = Number(mf[2]), fd = Number(mf[3]);
+        const ty = Number(mt[1]), tm = Number(mt[2]), td = Number(mt[3]);
+        const df = new Date(fy, fm - 1, fd);
+        const dt = new Date(ty, tm - 1, td);
+        if (isNaN(df.getTime()) || df.getFullYear() !== fy || df.getMonth() !== fm - 1 || df.getDate() !== fd) return 0;
+        if (isNaN(dt.getTime()) || dt.getFullYear() !== ty || dt.getMonth() !== tm - 1 || dt.getDate() !== td) return 0;
+        const a = Date.UTC(fy, fm - 1, fd);
+        const b = Date.UTC(ty, tm - 1, td);
         return Math.round((b - a) / 86400000);
       }
       function formatKoreanDateLabel(ymd) {
@@ -4456,6 +4482,366 @@ end $$;`;
         if ((Number(site.progressRate) || 0) >= 100) return true;
         return false;
       }
+
+      // ================= [공용 근무일·공휴일 계산 및 후속 공정 일괄 이동(Cascade Shift) 헬퍼] =================
+      function normalizeYmdStr(raw) {
+        if (raw === null || raw === undefined) return "";
+        const s = String(raw).trim();
+        if (!s) return "";
+        const m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s(])/);
+        if (!m) return "";
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const da = Number(m[3]);
+        if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(da)) return "";
+        if (mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+        const dt = new Date(y, mo - 1, da);
+        if (isNaN(dt.getTime()) || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== da) return "";
+        return `${String(y).padStart(4, "0")}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+      }
+      function resolveHolidaysSource(holidaysOpt) {
+        if (holidaysOpt !== undefined && holidaysOpt !== null) return holidaysOpt;
+        if (typeof state !== "undefined" && state && state.dashData && state.dashData.holidays) {
+          return state.dashData.holidays;
+        }
+        return {};
+      }
+      function getHolidayNameYmd(ymd, holidaysOpt) {
+        const norm = normalizeYmdStr(ymd);
+        if (!norm) return "";
+        const h = resolveHolidaysSource(holidaysOpt);
+        if (!h) return "";
+        if (Array.isArray(h)) {
+          for (let i = 0; i < h.length; i++) {
+            const item = h[i];
+            if (typeof item === "string") {
+              if (normalizeYmdStr(item) === norm) return "공휴일";
+            } else if (item && typeof item === "object") {
+              if (normalizeYmdStr(item.date || item.ymd || item.day) === norm) {
+                return String(item.name || item.title || "공휴일");
+              }
+            }
+          }
+          return "";
+        }
+        if (h instanceof Set) return h.has(norm) ? "공휴일" : "";
+        if (h instanceof Map) {
+          const mv = h.get(norm);
+          return mv ? (typeof mv === "string" ? mv : "공휴일") : "";
+        }
+        if (typeof h === "object") {
+          const val = Object.prototype.hasOwnProperty.call(h, norm) ? h[norm] : undefined;
+          if (!val) return "";
+          return typeof val === "string" ? val : "공휴일";
+        }
+        return "";
+      }
+      function isHolidayYmd(ymd, holidaysOpt) {
+        return Boolean(getHolidayNameYmd(ymd, holidaysOpt));
+      }
+      function isNonWorkdayYmd(ymd, holidaysOpt) {
+        const norm = normalizeYmdStr(ymd);
+        if (!norm) return false;
+        const parts = norm.split("-").map(Number);
+        const dow = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+        if (dow === 0 || dow === 6) return true;
+        return isHolidayYmd(norm, holidaysOpt);
+      }
+      function isWorkdayYmd(ymd, holidaysOpt) {
+        const norm = normalizeYmdStr(ymd);
+        if (!norm) return false;
+        return !isNonWorkdayYmd(norm, holidaysOpt);
+      }
+      function snapToWorkdayYmd(ymd, direction, holidaysOpt) {
+        let cur = normalizeYmdStr(ymd);
+        if (!cur) return "";
+        const step = direction < 0 ? -1 : 1;
+        for (let guard = 0; guard < 400; guard++) {
+          if (isWorkdayYmd(cur, holidaysOpt)) return cur;
+          cur = addDaysYmd(cur, step);
+          if (!cur) break;
+        }
+        return cur;
+      }
+      function shiftWorkdayYmd(ymd, deltaDays, opts) {
+        const norm = normalizeYmdStr(ymd);
+        if (!norm) return "";
+        const n = Math.trunc(Number(deltaDays) || 0);
+        const skipHolidays = typeof opts === "boolean"
+          ? opts
+          : !(opts && opts.skipHolidays === false);
+        const holidaysOpt = (opts && typeof opts === "object" && opts.holidays !== undefined) ? opts.holidays : undefined;
+        if (!skipHolidays) return addDaysYmd(norm, n);
+        if (n === 0) return (opts && opts.snapIfZero) ? snapToWorkdayYmd(norm, 1, holidaysOpt) : norm;
+        let cur = norm;
+        let remaining = Math.abs(n);
+        const step = n > 0 ? 1 : -1;
+        let guard = 0;
+        while (remaining > 0 && guard < 4000) {
+          guard++;
+          cur = addDaysYmd(cur, step);
+          if (!cur) return "";
+          if (isWorkdayYmd(cur, holidaysOpt)) {
+            remaining--;
+          }
+        }
+        return remaining === 0 ? cur : "";
+      }
+      const addBusinessDaysYmd = shiftWorkdayYmd;
+      function countWorkdaysDiffYmd(fromYmd, toYmd, holidaysOpt) {
+        const nf = normalizeYmdStr(fromYmd);
+        const nt = normalizeYmdStr(toYmd);
+        if (!nf || !nt || nf === nt) return 0;
+        const calDiff = diffDaysYmd(nf, nt);
+        if (calDiff === 0) return 0;
+        const step = calDiff > 0 ? 1 : -1;
+        let cur = nf;
+        let count = 0;
+        let guard = 0;
+        while (cur !== nt && guard < 4000) {
+          guard++;
+          cur = addDaysYmd(cur, step);
+          if (!cur) break;
+          if (isWorkdayYmd(cur, holidaysOpt)) count++;
+        }
+        return count === 0 ? step : step * count;
+      }
+      function computeShiftedTaskRangeYmd(origStartYmd, origEndYmd, shiftAmount, skipHolidays, holidaysOpt) {
+        const s = normalizeYmdStr(origStartYmd);
+        if (!s) return null;
+        const rawE = normalizeYmdStr(origEndYmd);
+        const e = (rawE && rawE >= s) ? rawE : s;
+        const n = Math.trunc(Number(shiftAmount) || 0);
+        const useBiz = skipHolidays !== false;
+        if (!useBiz) {
+          const ns = addDaysYmd(s, n);
+          const ne = addDaysYmd(e, n);
+          if (!ns) return null;
+          return { startYmd: ns, endYmd: (ne && ne >= ns) ? ne : ns };
+        }
+        const ns = n === 0
+          ? snapToWorkdayYmd(s, 1, holidaysOpt)
+          : shiftWorkdayYmd(s, n, { skipHolidays: true, holidays: holidaysOpt });
+        if (!ns) return null;
+        if (e <= s) {
+          return { startYmd: ns, endYmd: ns };
+        }
+        let bizSpan = 0;
+        let cur = s;
+        let guard = 0;
+        while (cur < e && guard < 4000) {
+          guard++;
+          cur = addDaysYmd(cur, 1);
+          if (!cur) break;
+          if (isWorkdayYmd(cur, holidaysOpt)) bizSpan++;
+        }
+        let ne = "";
+        if (bizSpan > 0) {
+          ne = shiftWorkdayYmd(ns, bizSpan, { skipHolidays: true, holidays: holidaysOpt });
+        } else {
+          const calSpan = Math.max(0, diffDaysYmd(s, e));
+          ne = snapToWorkdayYmd(addDaysYmd(ns, calSpan), 1, holidaysOpt);
+        }
+        if (ne && !isWorkdayYmd(ne, holidaysOpt)) {
+          ne = snapToWorkdayYmd(ne, 1, holidaysOpt);
+        }
+        if (!ne || ne < ns) ne = ns;
+        return { startYmd: ns, endYmd: ne };
+      }
+      function getCascadeTargetTasks(siteObj, baseTaskId, origStartYmd) {
+        if (!siteObj || !Array.isArray(siteObj.tasks)) return [];
+        const anchorYmd = normalizeYmdStr(origStartYmd);
+        if (!anchorYmd) return [];
+        const excludeId = (baseTaskId !== undefined && baseTaskId !== null) ? String(baseTaskId).trim() : "";
+        const targetSiteKey = siteObj.siteKey ? String(siteObj.siteKey) : "";
+        const out = [];
+        siteObj.tasks.forEach((t) => {
+          if (!t || typeof t !== "object") return;
+          if (t.siteKey && targetSiteKey && String(t.siteKey) !== targetSiteKey) return;
+          const tid = String(t.id || t.taskId || "").trim();
+          if (excludeId && tid && tid === excludeId) return;
+          const stClean = String(t.status || "").replace(/\s+/g, "");
+          if (stClean.indexOf("완료") !== -1 || stClean.indexOf("취소") !== -1 || stClean.indexOf("제외") !== -1) return;
+          if (typeof isTaskCompleted === "function" && isTaskCompleted(t)) return;
+          const sy = normalizeYmdStr(parseYmdFromTask(t) || t.startDateStr || "");
+          if (!sy || sy < anchorYmd) return;
+          out.push(t);
+        });
+        out.sort((a, b) => {
+          const sa = normalizeYmdStr(parseYmdFromTask(a) || a.startDateStr || "") || "9999-99-99";
+          const sb = normalizeYmdStr(parseYmdFromTask(b) || b.startDateStr || "") || "9999-99-99";
+          if (sa !== sb) return sa.localeCompare(sb);
+          const ea = normalizeYmdStr(parseEndYmdFromTask(a, sa) || a.endDateStr || sa) || sa;
+          const eb = normalizeYmdStr(parseEndYmdFromTask(b, sb) || b.endDateStr || sb) || sb;
+          return ea.localeCompare(eb);
+        });
+        return out;
+      }
+      function formatTaskDateDisplayStr(startYmd, endYmd, task) {
+        const s = normalizeYmdStr(startYmd);
+        if (!s) return "";
+        const rawE = normalizeYmdStr(endYmd);
+        const e = (rawE && rawE >= s) ? rawE : s;
+        const timeStr = task ? String(task.timeStr || task.time || "").trim() : "";
+        const startTime = task ? String(task.startTime || "").trim() : "";
+        const endTime = task ? String(task.endTime || "").trim() : "";
+        if (e > s) {
+          if (startTime) {
+            return `${formatKoreanDateLabel(s)} ${startTime} ~ ${formatKoreanDateLabel(e)}${endTime ? " " + endTime : ""}`;
+          }
+          return timeStr
+            ? `${formatKoreanDateLabel(s)} ~ ${formatKoreanDateLabel(e)} ${timeStr}`
+            : `${formatKoreanDateLabel(s)} ~ ${formatKoreanDateLabel(e)}`;
+        }
+        return timeStr ? `${formatKoreanDateLabel(s)} ${timeStr}` : formatKoreanDateLabel(s);
+      }
+      function formatCompactCascadeMmDd(ymd, refYmd) {
+        const norm = normalizeYmdStr(ymd);
+        if (!norm) return "";
+        const refNorm = normalizeYmdStr(refYmd);
+        if (refNorm && norm.slice(0, 4) !== refNorm.slice(0, 4)) {
+          return `${norm.slice(2, 4)}.${norm.slice(5, 7)}/${norm.slice(8, 10)}`;
+        }
+        return `${norm.slice(5, 7)}/${norm.slice(8, 10)}`;
+      }
+      function previewCascadeShiftTasks(targetTasks, shiftAmount, skipHolidays, holidaysOpt) {
+        if (!Array.isArray(targetTasks) || targetTasks.length === 0) return [];
+        const list = [];
+        targetTasks.forEach((t) => {
+          if (!t) return;
+          const oldStart = normalizeYmdStr(parseYmdFromTask(t) || t.startDateStr || "");
+          if (!oldStart) return;
+          const rawOldEnd = normalizeYmdStr(parseEndYmdFromTask(t, oldStart) || t.endDateStr || oldStart);
+          const oldEnd = (rawOldEnd && rawOldEnd >= oldStart) ? rawOldEnd : oldStart;
+          const shifted = computeShiftedTaskRangeYmd(oldStart, oldEnd, shiftAmount, skipHolidays, holidaysOpt);
+          if (!shifted) return;
+          const newStart = shifted.startYmd;
+          const newEnd = shifted.endYmd;
+          const oldShort = oldEnd > oldStart
+            ? `${formatCompactCascadeMmDd(oldStart)}~${formatCompactCascadeMmDd(oldEnd, oldStart)}`
+            : formatCompactCascadeMmDd(oldStart);
+          const newShort = newEnd > newStart
+            ? `${formatCompactCascadeMmDd(newStart, oldStart)}~${formatCompactCascadeMmDd(newEnd, newStart)}`
+            : formatCompactCascadeMmDd(newStart, oldStart);
+          const oldDateStr = oldEnd > oldStart ? `${oldStart} ~ ${oldEnd}` : oldStart;
+          const newDateStr = newEnd > newStart ? `${newStart} ~ ${newEnd}` : newStart;
+          list.push({
+            task: t,
+            tid: String(t.id || t.taskId || ""),
+            taskName: String(t.taskName || "공정"),
+            status: String(t.status || "예정"),
+            oldStart,
+            oldEnd,
+            newStart,
+            newEnd,
+            oldShort,
+            newShort,
+            oldDateStr,
+            newDateStr,
+            newDateDisp: formatTaskDateDisplayStr(newStart, newEnd, t)
+          });
+        });
+        return list;
+      }
+      function applyCascadeShiftToTasks(siteObj, targetTasks, shiftAmount, skipHolidays, holidaysOpt) {
+        const previews = previewCascadeShiftTasks(targetTasks, shiftAmount, skipHolidays, holidaysOpt);
+        const todayYmd = (typeof getTodayYmd === "function") ? getTodayYmd() : normalizeYmdStr(new Date().toISOString());
+        const nowMs = Date.now();
+        const shifts = [];
+        const auditChanges = [];
+        const taskIds = [];
+        previews.forEach((item) => {
+          const t = item.task;
+          const existingTime = String(t.timeStr || t.time || "").trim();
+          t.startDateStr = item.newStart;
+          t.endDateStr = item.newEnd;
+          t.dateStr = item.newDateStr;
+          t.dateDisplay = item.newDateDisp;
+          t.dateMs = new Date(item.newStart + "T00:00:00").getTime();
+          t.endDateMs = new Date(item.newEnd + "T00:00:00").getTime();
+          t.isToday = Boolean(todayYmd && item.newStart <= todayYmd && item.newEnd >= todayYmd);
+          t.isDelayed = Boolean(todayYmd && item.newEnd < todayYmd && !(typeof isTaskCompleted === "function" && isTaskCompleted(t)));
+          t.updatedAtMs = nowMs;
+          const newDateForSheet = existingTime ? `${item.newDateStr} ${existingTime}` : item.newDateStr;
+          const origDateForSheet = t.dateDisplay || item.oldDateStr;
+          if (item.tid) taskIds.push(item.tid);
+          shifts.push({
+            id: item.tid,
+            taskId: item.tid,
+            row: t.row || "",
+            taskName: item.taskName,
+            origDate: origDateForSheet,
+            origMgr: t.manager || "",
+            newDate: newDateForSheet,
+            newStart: item.newStart,
+            newEnd: item.newEnd
+          });
+          auditChanges.push({
+            key: item.tid || item.taskName,
+            label: item.taskName || "후속공정",
+            before: item.oldDateStr,
+            after: item.newDateStr
+          });
+        });
+        if (siteObj && previews.length > 0) {
+          siteObj.updatedAtMs = nowMs;
+        }
+        return {
+          shiftedCount: previews.length,
+          previews,
+          shifts,
+          auditChanges,
+          taskIds
+        };
+      }
+      function resolveTaskSheetCascadeContext(ctx) {
+        if (!ctx || ctx.mode !== "edit") return null;
+        const origStart = normalizeYmdStr(ctx.origStartYmd);
+        const curStart = normalizeYmdStr(ctx.startYmd);
+        const origEnd = normalizeYmdStr(ctx.origEndYmd || ctx.origStartYmd);
+        const curEnd = normalizeYmdStr(ctx.isRange ? ctx.endYmd : ctx.startYmd);
+        const startChanged = Boolean(origStart && curStart && curStart !== origStart);
+        const endChanged = Boolean(!startChanged && ctx.isRange && origEnd && curEnd && curEnd !== origEnd);
+        if (!startChanged && !endChanged) return null;
+        const anchorFrom = startChanged ? origStart : origEnd;
+        const anchorTo = startChanged ? curStart : curEnd;
+        const allSites = (typeof getAllSites === "function") ? getAllSites() : [];
+        let site = allSites.find((s) => s && ctx.siteKey && s.siteKey === ctx.siteKey) || null;
+        if (!site && typeof findTaskById === "function" && ctx.taskId) {
+          const found = findTaskById(ctx.taskId);
+          if (found && found.site) site = found.site;
+        }
+        if (!site) return null;
+        const targetTasks = getCascadeTargetTasks(site, ctx.taskId, origStart);
+        if (!targetTasks.length) return null;
+        const skipHolidays = ctx.cascadeSkipHolidays !== false;
+        const shiftAmount = skipHolidays ? countWorkdaysDiffYmd(anchorFrom, anchorTo) : diffDaysYmd(anchorFrom, anchorTo);
+        if (!shiftAmount) return null;
+        const previews = previewCascadeShiftTasks(targetTasks, shiftAmount, skipHolidays);
+        if (!previews.length) return null;
+        return {
+          site,
+          origStart,
+          anchorFrom,
+          anchorTo,
+          skipHolidays,
+          shiftAmount,
+          targetTasks,
+          previews
+        };
+      }
+      window.normalizeYmdStr = normalizeYmdStr;
+      window.isHolidayYmd = isHolidayYmd;
+      window.isNonWorkdayYmd = isNonWorkdayYmd;
+      window.isWorkdayYmd = isWorkdayYmd;
+      window.shiftWorkdayYmd = shiftWorkdayYmd;
+      window.addBusinessDaysYmd = addBusinessDaysYmd;
+      window.countWorkdaysDiffYmd = countWorkdaysDiffYmd;
+      window.computeShiftedTaskRangeYmd = computeShiftedTaskRangeYmd;
+      window.getCascadeTargetTasks = getCascadeTargetTasks;
+      window.previewCascadeShiftTasks = previewCascadeShiftTasks;
+      window.applyCascadeShiftToTasks = applyCascadeShiftToTasks;
+      window.resolveTaskSheetCascadeContext = resolveTaskSheetCascadeContext;
       function getSiteStartStatusBadgeInfo(site) {
         if (!site || site.isArchived) return null;
         const sc = site.scope || "site";
@@ -8082,6 +8468,7 @@ end $$;`;
                   ` : ""}
                   <button type="button" class="btn-act-blue" style="background:#0f766e;" onclick="window.openEstimatePdfModal('${escJs(selectedSite.siteKey || selectedSite.siteName)}')" title="A4 견적서(갑지+세부내역서) 작성 및 PDF 출력">📄 견적서</button>
                   <button type="button" class="btn-act-blue" onclick="openNewTaskModal('${escJs(selectedSite.siteName)}', state.selectedDayStr)">➕ 새 공정 추가</button>
+                  <button type="button" class="btn-act-white" style="border-color:#f59e0b;color:#b45309;background:#fffbeb;font-weight:700;" onclick="window.openSiteCascadeShiftModal('${escJs(selectedSite.siteKey)}')" title="기준일 이후 미완료 공정을 주말·공휴일 건너뛰고 한 번에 이동">⏩ 일정 밀기</button>
                   <button type="button" class="btn-act-danger" onclick="openDeleteConfirm('site', '${escJs(selectedSite.siteKey)}')">현장 삭제</button>
                   <button type="button" class="btn-act-white" onclick="focusSiteOnCalendar('${escJs(selectedSite.siteKey)}')">📅 현장 캘린더 보기</button>
                 </div>
@@ -19092,6 +19479,7 @@ end $$;`;
                   <button type="button" class="btn-tool-tag" onclick="openSiteInfoModal('${escJs(s.siteName)}')">✏️ 정보 수정</button>
                   <button type="button" class="btn-tool-tag" onclick="openSiteFileUploadModal('${escJs(s.siteName)}')">📤 파일 업로드</button>
                   <button type="button" class="btn-tool-tag" onclick="openNewTaskModal('${escJs(s.siteName)}', '')">+ 새 공정</button>
+                  <button type="button" class="btn-tool-tag" style="background:#fffbeb;color:#b45309;border-color:#fde68a;font-weight:700;" onclick="window.openSiteCascadeShiftModal('${escJs(s.siteKey)}')">⏩ 일정 밀기</button>
                 </div>
 
                 <div style="background:#ffffff;padding:9px 10px;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;font-size:11.5px;display:flex;flex-direction:column;gap:5px;">
@@ -20687,6 +21075,9 @@ end $$;`;
         if (id === "partnerEditModal") {
           state.partnerTabEditIdx = null;
         }
+        if (id === "siteCascadeShiftModal") {
+          state._siteCascadeCtx = null;
+        }
         const openModals = document.querySelectorAll(".ws-modal-backdrop.open");
         if (!openModals || openModals.length === 0) {
           _modalTopZIndex = 10000;
@@ -20938,6 +21329,7 @@ end $$;`;
           taskDropOpen: false,
           taskSearchQuery: "",
           origStartYmd: startYmd,
+          origEndYmd: endYmd,
           startYmd,
           endYmd,
           isRange: endYmd > startYmd,
@@ -20962,6 +21354,7 @@ end $$;`;
           newMemo: "",
           editFullMemo: false,
           cascadeShift: false,
+          cascadeSkipHolidays: true,
           sameDayList,
           sameDayIdx: sameIdx,
           hadAsMeta: Boolean(task.asMeta && (site.scope === "as" || task.sheetName === "AS" || task.status === "AS" || /^A\/?S$/i.test(String(task.taskName || "").trim()) || /^\[(?:무상AS|유상AS)(?:·[^\]]+)?\]/m.test(String(task.memo || "")))),
@@ -21251,7 +21644,9 @@ end $$;`;
             </div>`;
         }
 
-        const dateDiff = isEdit ? diffDaysYmd(ctx.origStartYmd, ctx.startYmd) : 0;
+        const cascadeInfo = (isEdit && typeof resolveTaskSheetCascadeContext === "function")
+          ? resolveTaskSheetCascadeContext(ctx)
+          : null;
         const conflicts = checkScheduleConflict(ctx);
 
         // 미니 달력 날짜 팝오버
@@ -21428,11 +21823,39 @@ end $$;`;
               </div>
             ` : ""}
             ${datePopHtml}
-            ${isEdit && dateDiff !== 0 ? `
-              <label style="display:flex;align-items:center;gap:7px;margin-top:4px;padding:7px 10px;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;font-size:12px;font-weight:700;color:#92400e;cursor:pointer;">
-                <input type="checkbox" id="sheetCascadeShiftChk" ${ctx.cascadeShift ? "checked" : ""} onchange="state_sheetUpdate('cascadeShift', this.checked)">
-                ⏩ 이 현장 이후 후속 공정들도 함께 ${dateDiff > 0 ? "+" + dateDiff : dateDiff}일 이동하기
-              </label>` : ""}
+            ${cascadeInfo ? (() => {
+              const unitLbl = cascadeInfo.skipHolidays ? "근무일" : "일";
+              const signVal = cascadeInfo.shiftAmount > 0 ? `+${cascadeInfo.shiftAmount}` : String(cascadeInfo.shiftAmount);
+              const firstPv = cascadeInfo.previews[0];
+              const restCnt = Math.max(0, cascadeInfo.previews.length - 1);
+              const previewLine = firstPv
+                ? `${firstPv.taskName} ${firstPv.oldShort}→${firstPv.newShort}${restCnt > 0 ? ` 외 ${restCnt}건` : ""}`
+                : "";
+              const detailRows = ctx.cascadeShift
+                ? cascadeInfo.previews.slice(0, 4).map((pv) => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#78350f;padding:2px 0;">
+                      <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">• ${escHtml(pv.taskName)}</span>
+                      <span style="white-space:nowrap;font-weight:700;">${escHtml(pv.oldShort)} <span style="color:#d97706;">→</span> <span style="color:#b45309;">${escHtml(pv.newShort)}</span></span>
+                    </div>`).join("")
+                  + (cascadeInfo.previews.length > 4 ? `<div style="font-size:10.5px;color:#92400e;font-weight:700;margin-top:2px;">… 외 ${cascadeInfo.previews.length - 4}건 더 포함</div>` : "")
+                : "";
+              return `
+                <div id="sheetCascadePanel" style="margin-top:6px;padding:9px 11px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;display:flex;flex-direction:column;gap:6px;">
+                  <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#92400e;cursor:pointer;margin:0;">
+                    <input type="checkbox" id="sheetCascadeShiftChk" ${ctx.cascadeShift ? "checked" : ""} onchange="onSheetCascadeToggle(this.checked)" style="width:15px;height:15px;accent-color:#d97706;">
+                    <span>⏩ 후속 미완료 공정도 함께 이동 (${cascadeInfo.targetTasks.length}건)</span>
+                    <span style="margin-left:auto;background:#fef3c7;color:#b45309;border:1px solid #fcd34d;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:800;white-space:nowrap;">${escHtml(signVal)}${escHtml(unitLbl)}</span>
+                  </label>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-left:22px;">
+                    <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#78350f;cursor:pointer;margin:0;">
+                      <input type="checkbox" id="sheetCascadeSkipHolidaysChk" ${cascadeInfo.skipHolidays ? "checked" : ""} onchange="onSheetCascadeSkipHolidaysToggle(this.checked)" style="width:14px;height:14px;accent-color:#0f766e;">
+                      <span>주말·공휴일 자동 건너뛰기</span>
+                    </label>
+                    <span id="sheetCascadePreview" style="font-size:11px;font-weight:700;color:#b45309;">${escHtml(previewLine)}</span>
+                  </div>
+                  ${detailRows ? `<div id="sheetCascadePreviewList" style="margin-left:22px;padding:5px 8px;background:#ffffff;border:1px solid #fde68a;border-radius:6px;">${detailRows}</div>` : ""}
+                </div>`;
+            })() : ""}
           </div>
 
           ${conflicts.length ? `
@@ -21667,7 +22090,20 @@ end $$;`;
       }
       window.renderTaskSheetModal = renderTaskSheetModal;
 
-      window.state_sheetUpdate = function (k, v) { if (state.sheetCtx) state.sheetCtx[k] = v; };
+      window.state_sheetUpdate = function (k, v) {
+        if (!state.sheetCtx) return;
+        state.sheetCtx[k] = (k === "cascadeShift" || k === "cascadeSkipHolidays") ? Boolean(v) : v;
+      };
+      window.onSheetCascadeToggle = function (checked) {
+        if (!state.sheetCtx) return;
+        state.sheetCtx.cascadeShift = Boolean(checked);
+        renderTaskSheetModal();
+      };
+      window.onSheetCascadeSkipHolidaysToggle = function (checked) {
+        if (!state.sheetCtx) return;
+        state.sheetCtx.cascadeSkipHolidays = Boolean(checked);
+        renderTaskSheetModal();
+      };
       window.updateTaskAsMeta = function (field, val, shouldRender) {
         const ctx = state.sheetCtx;
         if (!ctx) return;
@@ -21768,6 +22204,7 @@ end $$;`;
         const ctx = state.sheetCtx; if (!ctx) return;
         ctx[field] = val;
         if (field === "startYmd" && (!ctx.isRange || ctx.endYmd < val)) ctx.endYmd = val;
+        if (field === "endYmd" && ctx.isRange && val && ctx.startYmd && val < ctx.startYmd) ctx.startYmd = val;
         renderTaskSheetModal();
       };
       function formatPartnerPhoneInputValue(raw) {
@@ -23495,6 +23932,9 @@ end $$;`;
       }
 
       window.saveTaskSheetModal = function () {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
         const ctx = state.sheetCtx;
         if (!ctx) return;
         const finalSiteName = ctx.siteName === "__NEW__" ? (ctx.newSiteName || "").trim() : (ctx.siteName || "").trim();
@@ -23672,10 +24112,14 @@ end $$;`;
           const origMgrStr = task.manager || "";
           const origMemoStr = task.memo || "";
           const wasArchived = Boolean(task.isArchived || site.isArchived || task.sheetName === "완료현장");
-          const dateDiff = diffDaysYmd(ctx.origStartYmd, ctx.startYmd);
+          const cascadePlan = (ctx.cascadeShift && typeof resolveTaskSheetCascadeContext === "function")
+            ? resolveTaskSheetCascadeContext(ctx)
+            : null;
+          const taskEndYmd = ctx.isRange && ctx.endYmd >= ctx.startYmd ? ctx.endYmd : ctx.startYmd;
           task.taskName = ctx.taskName.trim();
           task.startDateStr = ctx.startYmd;
-          task.endDateStr = ctx.isRange ? ctx.endYmd : ctx.startYmd;
+          task.endDateStr = taskEndYmd;
+          task.dateStr = taskEndYmd > ctx.startYmd ? `${ctx.startYmd} ~ ${taskEndYmd}` : ctx.startYmd;
           task.dateDisplay = dateDisp;
           task.timeStr = timeStr;
           task.time = timeStr;
@@ -23683,6 +24127,7 @@ end $$;`;
           task.startTime = ctx.hasTime ? (ctx.startTime || "") : "";
           task.endTime = ctx.hasTime ? (ctx.endTime || "") : "";
           task.dateMs = new Date(ctx.startYmd + "T00:00:00").getTime();
+          task.endDateMs = new Date(taskEndYmd + "T00:00:00").getTime();
           task.manager1 = ctx.manager1;
           task.manager2 = ctx.manager2;
           task.manager = managerCombined;
@@ -23697,46 +24142,17 @@ end $$;`;
           if (finalMemo !== origMemoStr && String(finalMemo).trim()) {
             task.memoUpdatedAtMs = Date.now();
           }
-          task.isToday = ctx.startYmd === todayYmd;
-          task.isDelayed = ctx.startYmd < todayYmd && ctx.status !== "완료";
+          task.isToday = ctx.startYmd <= todayYmd && taskEndYmd >= todayYmd;
+          task.isDelayed = taskEndYmd < todayYmd && ctx.status !== "완료";
           if (String(ctx.status || "").indexOf("완료") === -1 && String(ctx.status || "").indexOf("취소") === -1) {
             task.isArchived = false;
             task.isCompleted = false;
           }
           const afterTaskSnap = typeof window.snapshotTaskForAudit === "function" ? window.snapshotTaskForAudit(site, task) : null;
 
-          if (ctx.cascadeShift && dateDiff !== 0) {
-            const shifts = [];
-            const auditShiftChanges = [];
-            (site.tasks || []).forEach((other) => {
-              if ((other.id || other.taskId) === (task.id || task.taskId)) return;
-              const oy = parseYmdFromTask(other);
-              if (oy && oy > ctx.origStartYmd) {
-                const prevEnd = parseEndYmdFromTask(other, oy);
-                const prevDisp = prevEnd > oy ? `${oy} ~ ${prevEnd}` : oy;
-                const ns = addDaysYmd(oy, dateDiff);
-                const ne = addDaysYmd(prevEnd, dateDiff);
-                const nextDisp = ne > ns ? `${ns} ~ ${ne}` : ns;
-                other.startDateStr = ns;
-                other.endDateStr = ne;
-                other.dateDisplay = ne > ns ? `${formatKoreanDateLabel(ns)} ~ ${formatKoreanDateLabel(ne)}` : formatKoreanDateLabel(ns);
-                other.dateMs = new Date(ns + "T00:00:00").getTime();
-                other.isDelayed = ns < todayYmd && other.status !== "완료";
-                other.updatedAtMs = Date.now();
-                shifts.push({ row: other.row, newStart: ns, newEnd: ne });
-                auditShiftChanges.push({ key: other.id || other.taskName, label: other.taskName || "후속공정", before: prevDisp, after: nextDisp });
-              }
-            });
-            if (shifts.length && window.WSDataService) {
-              const cascadeDetail = auditShiftChanges.map((c) => `${c.label}: ${c.before} → ${c.after}`).join(" · ");
-              window.WSDataService.cascadeShiftTasks({
-                site: site.siteName,
-                sheetName: task.sheetName || "현장데이터",
-                shifts: JSON.stringify(shifts),
-                _auditDetail: cascadeDetail,
-                _auditChanges: auditShiftChanges
-              }, state.dashData);
-            }
+          let cascadeRes = null;
+          if (ctx.cascadeShift && cascadePlan && cascadePlan.targetTasks.length > 0 && typeof applyCascadeShiftToTasks === "function") {
+            cascadeRes = applyCascadeShiftToTasks(site, cascadePlan.targetTasks, cascadePlan.shiftAmount, cascadePlan.skipHolidays);
           }
           recalcSiteStats(site);
           if (window.WSDataService) {
@@ -23750,6 +24166,23 @@ end $$;`;
               _auditBefore: beforeTaskSnap,
               _auditAfter: afterTaskSnap
             }, state.dashData);
+            if (cascadeRes && cascadeRes.shiftedCount > 0 && typeof window.WSDataService.cascadeShiftTasks === "function") {
+              const modeDesc = cascadePlan.skipHolidays ? "주말·공휴일 건너뛰기" : "달력일 기준";
+              const summaryTxt = cascadeRes.auditChanges.map((c) => `${c.label}: ${c.before} → ${c.after}`).join(" · ");
+              const cascadeDetail = `기준 [${task.taskName} ${ctx.origStartYmd}→${ctx.startYmd}] · 후속 ${cascadeRes.shiftedCount}건 (${modeDesc}): ${summaryTxt}`;
+              window.WSDataService.cascadeShiftTasks({
+                site: site.siteName,
+                siteKey: site.siteKey,
+                scope: site.scope || "site",
+                sheetName: task.sheetName || "현장데이터",
+                taskIds: cascadeRes.taskIds,
+                shiftsList: cascadeRes.shifts,
+                shifts: JSON.stringify(cascadeRes.shifts),
+                _auditAction: "일괄 일정 이동",
+                _auditDetail: cascadeDetail,
+                _auditChanges: cascadeRes.auditChanges
+              }, state.dashData);
+            }
             if (req && typeof req.then === "function") {
               req.then((res) => {
                 let changed = false;
@@ -23776,7 +24209,11 @@ end $$;`;
               });
             }
           }
-          showToast("✅ 공정이 수정되었습니다.");
+          showToast(
+            cascadeRes && cascadeRes.shiftedCount > 0
+              ? `✅ 공정 수정 및 후속 ${cascadeRes.shiftedCount}건 일정 이동이 완료되었습니다.`
+              : "✅ 공정이 수정되었습니다."
+          );
         } else {
           let site = getAllSites().find((s) => s.siteName === finalSiteName && s.scope === ctx.scope && !isSiteCompleted(s));
           if (!site) {
@@ -26279,10 +26716,16 @@ end $$;`;
 
       window.syncActivePartnerShareForSite = function (siteName) {
         if (!siteName || !window.WSSupabaseV3 || typeof window.WSSupabaseV3.persistSnapshot !== "function") return;
-        const info = (state.dashData && state.dashData.siteInfoMap && state.dashData.siteInfoMap[siteName]) || getSiteInfo(siteName);
-        if (!info || !info.partnerShare || !info.partnerShare.enabled || !info.partnerShare.token) return;
-        const payload = buildPartnerSharePayload(siteName, info.partnerShare);
-        Promise.resolve(window.WSSupabaseV3.persistSnapshot("partner_share::" + info.partnerShare.token, payload)).catch(() => {});
+        const mapEntry = state.dashData && state.dashData.siteInfoMap && state.dashData.siteInfoMap[siteName];
+        const legacyEntry = state.dashData && state.dashData.siteInfos && state.dashData.siteInfos[siteName];
+        const fallbackInfo = getSiteInfo(siteName);
+        const ps = (mapEntry && mapEntry.partnerShare)
+          || (legacyEntry && legacyEntry.partnerShare)
+          || (fallbackInfo && fallbackInfo.partnerShare)
+          || null;
+        if (!ps || !ps.enabled || !ps.token) return;
+        const payload = buildPartnerSharePayload(siteName, ps);
+        Promise.resolve(window.WSSupabaseV3.persistSnapshot("partner_share::" + ps.token, payload)).catch(() => {});
       };
 
       window.openPartnerShareModal = function (siteName, opts) {
@@ -26637,6 +27080,267 @@ end $$;`;
         markAllDirty();
         renderActiveViews();
         showToast(`✅ 선택된 ${cnt}건 일괄 반영 완료!`);
+      };
+
+      // ================= 모달 5.5: 현장 상세 일정 일괄 밀기 모달 (Cascade Shift) =================
+      function resolveEarliestIncompleteYmdForSite(site) {
+        if (!site || !Array.isArray(site.tasks)) return "";
+        const dates = [];
+        site.tasks.forEach((t) => {
+          if (!t || isTaskCompleted(t)) return;
+          const sy = normalizeYmdStr(parseYmdFromTask(t) || t.startDateStr || "");
+          if (sy) dates.push(sy);
+        });
+        dates.sort();
+        return dates[0] || "";
+      }
+
+      window.openSiteCascadeShiftModal = function (siteKey) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const site = getAllSites().find((s) => s && (s.siteKey === siteKey || s.siteName === siteKey));
+        if (!site) return showToast("⚠️ 현장 정보를 찾을 수 없습니다.");
+        const earliestIncomplete = resolveEarliestIncompleteYmdForSite(site);
+        const defaultBase = earliestIncomplete || getTodayYmd();
+        state._siteCascadeCtx = {
+          siteKey: site.siteKey,
+          siteName: site.siteName,
+          scope: site.scope || "site",
+          baseDateYmd: defaultBase,
+          earliestIncompleteYmd: earliestIncomplete,
+          shiftDays: 1,
+          skipHolidays: true
+        };
+        renderSiteCascadeShiftModal();
+        openModal("siteCascadeShiftModal");
+      };
+
+      window.closeSiteCascadeShiftModal = function () {
+        closeModal("siteCascadeShiftModal");
+      };
+
+      window.setSiteCascadeBaseDate = function (ymd) {
+        if (!state._siteCascadeCtx) return;
+        const norm = normalizeYmdStr(ymd);
+        state._siteCascadeCtx.baseDateYmd = norm || String(ymd || "").trim();
+        renderSiteCascadeShiftModal();
+      };
+
+      window.setSiteCascadeShiftDays = function (daysVal) {
+        if (!state._siteCascadeCtx) return;
+        const n = Math.trunc(Number(daysVal) || 0);
+        state._siteCascadeCtx.shiftDays = n;
+        renderSiteCascadeShiftModal();
+      };
+
+      window.onSiteCascadeShiftDaysInput = function (rawVal) {
+        if (!state._siteCascadeCtx) return;
+        const trimmed = String(rawVal || "").trim();
+        const parsed = trimmed === "" || trimmed === "-" ? 0 : Math.trunc(Number(trimmed) || 0);
+        state._siteCascadeCtx.shiftDays = parsed;
+        updateSiteCascadeShiftPreviewOnly();
+      };
+
+      window.toggleSiteCascadeSkipHolidays = function (checked) {
+        if (!state._siteCascadeCtx) return;
+        state._siteCascadeCtx.skipHolidays = Boolean(checked);
+        renderSiteCascadeShiftModal();
+      };
+
+      function buildSiteCascadeShiftPreviewState(ctx) {
+        if (!ctx) return { site: null, targetTasks: [], previews: [], validShift: false };
+        const site = getAllSites().find((s) => s && (s.siteKey === ctx.siteKey || s.siteName === ctx.siteName));
+        if (!site) return { site: null, targetTasks: [], previews: [], validShift: false };
+        const baseYmd = normalizeYmdStr(ctx.baseDateYmd);
+        const shiftDays = Math.trunc(Number(ctx.shiftDays) || 0);
+        const skipHolidays = ctx.skipHolidays !== false;
+        const targetTasks = baseYmd ? getCascadeTargetTasks(site, null, baseYmd) : [];
+        const previews = (baseYmd && shiftDays !== 0)
+          ? previewCascadeShiftTasks(targetTasks, shiftDays, skipHolidays)
+          : [];
+        return {
+          site,
+          baseYmd,
+          shiftDays,
+          skipHolidays,
+          targetTasks,
+          previews,
+          validShift: Boolean(baseYmd && shiftDays !== 0 && previews.length > 0)
+        };
+      }
+
+      function buildSiteCascadePreviewHtml(st) {
+        if (!st.baseYmd) {
+          return `<div style="padding:14px;text-align:center;color:#64748b;font-size:12px;">올바른 기준 시작일을 선택해 주세요.</div>`;
+        }
+        if (st.targetTasks.length === 0) {
+          return `<div style="padding:14px;text-align:center;color:#64748b;font-size:12px;">기준일(<strong>${escHtml(st.baseYmd)}</strong>) 이후 이동 가능한 미완료 공정이 없습니다.<br><span style="font-size:11px;color:#94a3b8;">(완료·취소 공정은 자동으로 제외됩니다)</span></div>`;
+        }
+        if (!st.shiftDays) {
+          return `<div style="padding:14px;text-align:center;color:#d97706;font-size:12px;font-weight:700;">이동할 일수(0일 제외)를 선택하거나 입력해 주세요.</div>`;
+        }
+        return st.previews.map((pv) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #f1f5f9;font-size:12px;">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+              <span style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:4px;background:${pv.status === "진행 중" || pv.status === "진행" ? "#fef3c7" : "#eff6ff"};color:${pv.status === "진행 중" || pv.status === "진행" ? "#b45309" : "#1d4ed8"};flex-shrink:0;">${escHtml(pv.status)}</span>
+              <span style="font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(pv.taskName)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;font-size:11.5px;font-weight:700;">
+              <span style="color:#64748b;">${escHtml(pv.oldDateStr)}</span>
+              <span style="color:#d97706;font-weight:900;">→</span>
+              <span style="color:#b45309;background:#fffbeb;border:1px solid #fde68a;padding:1px 6px;border-radius:4px;">${escHtml(pv.newDateStr)}</span>
+            </div>
+          </div>`).join("");
+      }
+
+      function updateSiteCascadeShiftPreviewOnly() {
+        const ctx = state._siteCascadeCtx;
+        const st = buildSiteCascadeShiftPreviewState(ctx);
+        const countEl = document.getElementById("scTargetCountBadge");
+        const listEl = document.getElementById("scPreviewList");
+        const btnEl = document.getElementById("scSubmitBtn");
+        if (countEl) countEl.textContent = `${st.targetTasks.length}건`;
+        if (listEl) listEl.innerHTML = buildSiteCascadePreviewHtml(st);
+        if (btnEl) {
+          btnEl.disabled = !st.validShift;
+          btnEl.textContent = st.validShift ? `⏩ ${st.previews.length}건 일괄 이동 적용` : "⏩ 일괄 이동 적용";
+        }
+      }
+
+      function renderSiteCascadeShiftModal() {
+        const ctx = state._siteCascadeCtx;
+        if (!ctx) return;
+        const titleEl = document.getElementById("siteCascadeShiftModalTitle");
+        const bodyEl = document.getElementById("siteCascadeShiftModalBody");
+        const footEl = document.getElementById("siteCascadeShiftModalFooter");
+        if (!titleEl || !bodyEl || !footEl) return;
+
+        const st = buildSiteCascadeShiftPreviewState(ctx);
+        const todayYmd = getTodayYmd();
+        const presets = [1, 2, 3, -1];
+        titleEl.innerHTML = `⏩ <span style="color:#1e40af;">${escHtml(ctx.siteName)}</span> 일정 일괄 밀기`;
+
+        bodyEl.innerHTML = `
+          <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:9px 11px;font-size:12px;color:#92400e;line-height:1.45;">
+            선택한 <strong>기준 시작일 이후 미완료 공정</strong>을 한 번에 이동합니다. <span style="color:#78350f;">(완료·취소 공정 제외)</span>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="fg" style="margin:0;">
+              <label style="display:flex;justify-content:space-between;align-items:center;">
+                <span>기준 시작일 (이상)</span>
+                <span style="display:inline-flex;gap:4px;">
+                  <button type="button" class="btn-tool-tag" style="padding:1px 6px;font-size:10.5px;" onclick="setSiteCascadeBaseDate('${escJs(todayYmd)}')">오늘</button>
+                  ${ctx.earliestIncompleteYmd ? `<button type="button" class="btn-tool-tag" style="padding:1px 6px;font-size:10.5px;" onclick="setSiteCascadeBaseDate('${escJs(ctx.earliestIncompleteYmd)}')">첫 미완료</button>` : ""}
+                </span>
+              </label>
+              <input type="date" id="scBaseDateInput" class="ws-input" value="${escHtml(ctx.baseDateYmd || "")}" onchange="setSiteCascadeBaseDate(this.value)">
+            </div>
+            <div class="fg" style="margin:0;">
+              <label>이동 일수 (${ctx.skipHolidays ? "근무일 기준" : "달력일 기준"})</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="number" id="scShiftDaysInput" class="ws-input" step="1" value="${escHtml(String(ctx.shiftDays))}" oninput="onSiteCascadeShiftDaysInput(this.value)" placeholder="예: 2 또는 -1" style="width:92px;text-align:center;font-weight:800;">
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  ${presets.map((d) => {
+                    const isAct = Number(ctx.shiftDays) === d;
+                    const lbl = d > 0 ? `+${d}일` : `${d}일`;
+                    return `<button type="button" class="btn-tool-tag sc-preset-btn ${isAct ? "active" : ""}" data-shift-days="${d}" onclick="setSiteCascadeShiftDays(${d})" style="${isAct ? "background:#d97706;color:#fff;border-color:#d97706;font-weight:800;" : "font-weight:700;"}">${lbl}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label style="display:flex;align-items:center;gap:7px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;font-size:12px;font-weight:700;color:#0f172a;cursor:pointer;">
+            <input type="checkbox" id="scSkipHolidaysChk" ${ctx.skipHolidays ? "checked" : ""} onchange="toggleSiteCascadeSkipHolidays(this.checked)" style="width:15px;height:15px;accent-color:#0f766e;">
+            <span>주말·공휴일 자동 건너뛰기</span>
+            <span style="margin-left:auto;font-size:11px;color:#64748b;font-weight:500;">토·일·법정공휴일 제외</span>
+          </label>
+
+          <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;background:#f8fafc;border-bottom:1px solid var(--border);font-size:12px;font-weight:800;color:#334155;">
+              <span>📋 이동 대상 공정 미리보기</span>
+              <span id="scTargetCountBadge" style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:999px;padding:1px 8px;font-size:11px;">${st.targetTasks.length}건</span>
+            </div>
+            <div id="scPreviewList" style="max-height:220px;overflow-y:auto;background:#ffffff;">
+              ${buildSiteCascadePreviewHtml(st)}
+            </div>
+          </div>
+        `;
+
+        footEl.innerHTML = `
+          <button type="button" class="btn-act-white" onclick="closeSiteCascadeShiftModal()">취소</button>
+          <button type="button" id="scSubmitBtn" class="btn-act-blue" style="background:#d97706;border-color:#d97706;" ${st.validShift ? "" : "disabled"} onclick="submitSiteCascadeShiftModal()">
+            ${st.validShift ? `⏩ ${st.previews.length}건 일괄 이동 적용` : "⏩ 일괄 이동 적용"}
+          </button>
+        `;
+      }
+      window.renderSiteCascadeShiftModal = renderSiteCascadeShiftModal;
+
+      window.submitSiteCascadeShiftModal = function () {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const ctx = state._siteCascadeCtx;
+        if (!ctx) return;
+        const baseInput = document.getElementById("scBaseDateInput");
+        const daysInput = document.getElementById("scShiftDaysInput");
+        const skipChk = document.getElementById("scSkipHolidaysChk");
+        if (baseInput && baseInput.value) ctx.baseDateYmd = normalizeYmdStr(baseInput.value) || ctx.baseDateYmd;
+        if (daysInput && daysInput.value !== "") ctx.shiftDays = Math.trunc(Number(daysInput.value) || 0);
+        if (skipChk) ctx.skipHolidays = Boolean(skipChk.checked);
+
+        const st = buildSiteCascadeShiftPreviewState(ctx);
+        if (!st.site) return showToast("⚠️ 현장 정보를 찾을 수 없습니다.");
+        if (!st.baseYmd) return showToast("⚠️ 올바른 기준 시작일을 선택해 주세요.");
+        if (!st.shiftDays) return showToast("⚠️ 이동할 일수(0일 제외)를 입력해 주세요.");
+        if (!st.targetTasks.length) return showToast("ℹ️ 이동할 미완료 공정이 없습니다.");
+
+        const res = applyCascadeShiftToTasks(st.site, st.targetTasks, st.shiftDays, st.skipHolidays);
+        recalcSiteStats(st.site);
+        if (typeof recalcDashMeta === "function") recalcDashMeta(state.dashData);
+
+        const signStr = st.shiftDays > 0 ? `+${st.shiftDays}` : String(st.shiftDays);
+        const modeDesc = st.skipHolidays ? "주말·공휴일 건너뛰기" : "달력일 기준";
+        const unitLbl = st.skipHolidays ? "근무일" : "일";
+        const summaryTxt = res.auditChanges.map((c) => `${c.label}: ${c.before} → ${c.after}`).join(" · ");
+        const cascadeDetail = `기준일 ${st.baseYmd} 이후 ${signStr}${unitLbl} (${modeDesc}) · ${res.shiftedCount}건: ${summaryTxt}`;
+        const sampleTask = st.targetTasks[0] || {};
+        const sheetName = sampleTask.sheetName || (st.site.scope === "single" ? "단건" : st.site.scope === "as" ? "AS" : "현장데이터");
+
+        if (window.WSDataService && typeof window.WSDataService.cascadeShiftTasks === "function") {
+          window.WSDataService.cascadeShiftTasks({
+            site: st.site.siteName,
+            siteKey: st.site.siteKey,
+            scope: st.site.scope || "site",
+            sheetName,
+            taskIds: res.taskIds,
+            shiftsList: res.shifts,
+            shifts: JSON.stringify(res.shifts),
+            _auditAction: "일괄 일정 이동",
+            _auditDetail: cascadeDetail,
+            _auditChanges: res.auditChanges
+          }, state.dashData);
+        } else {
+          if (typeof window.recordAuditLog === "function") {
+            window.recordAuditLog("공정", "일괄 일정 이동", `[${st.site.siteName}]`, { detail: cascadeDetail, changes: res.auditChanges });
+          }
+          if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.markLocalDashMutation === "function") {
+            window.WSSupabaseV3.markLocalDashMutation({ siteKey: st.site.siteKey, siteName: st.site.siteName, scope: st.site.scope || "site", isSiteMeta: true });
+            res.taskIds.forEach((tid) => {
+              window.WSSupabaseV3.markLocalDashMutation({ taskId: tid, siteKey: st.site.siteKey, siteName: st.site.siteName, scope: st.site.scope || "site" });
+            });
+          }
+          if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.persistSnapshot === "function") {
+            window.WSSupabaseV3.persistSnapshot("dashboard_main", state.dashData);
+          }
+        }
+
+        closeSiteCascadeShiftModal();
+        markAllDirty();
+        renderActiveViews();
+        showToast(`✅ [${st.site.siteName}] 미완료 공정 ${res.shiftedCount}건 일정이 일괄 이동되었습니다.`);
       };
 
       // ================= 모달 6: To-Do 업무 추가/수정 모달 & 체크박스 =================
@@ -32363,11 +33067,21 @@ end $$;`;
               }
               clientShareSites.forEach((sn) => window.syncActiveClientShareForSite(sn));
             }
-            if (key === "dashboard_main" && typeof window.syncActivePartnerShareForSite === "function" && shareDashSource && shareDashSource.siteInfoMap) {
-              Object.keys(shareDashSource.siteInfoMap).forEach((sn) => {
-                const ps = shareDashSource.siteInfoMap[sn] && shareDashSource.siteInfoMap[sn].partnerShare;
-                if (ps && ps.enabled && ps.token && canSyncSiteShare(sn)) window.syncActivePartnerShareForSite(sn);
-              });
+            if (key === "dashboard_main" && typeof window.syncActivePartnerShareForSite === "function" && shareDashSource) {
+              const partnerShareSites = new Set();
+              if (shareDashSource.siteInfoMap && typeof shareDashSource.siteInfoMap === "object") {
+                Object.keys(shareDashSource.siteInfoMap).forEach((sn) => {
+                  const ps = shareDashSource.siteInfoMap[sn] && shareDashSource.siteInfoMap[sn].partnerShare;
+                  if (ps && ps.enabled && ps.token && canSyncSiteShare(sn)) partnerShareSites.add(sn);
+                });
+              }
+              if (shareDashSource.siteInfos && typeof shareDashSource.siteInfos === "object") {
+                Object.keys(shareDashSource.siteInfos).forEach((sn) => {
+                  const ps = shareDashSource.siteInfos[sn] && shareDashSource.siteInfos[sn].partnerShare;
+                  if (ps && ps.enabled && ps.token && canSyncSiteShare(sn)) partnerShareSites.add(sn);
+                });
+              }
+              partnerShareSites.forEach((sn) => window.syncActivePartnerShareForSite(sn));
             }
           }
           lastLatencyMs = Math.round(performance.now() - t0);
@@ -32457,9 +33171,18 @@ end $$;`;
           }
           let taskRows = buildTasksRows({ sites: filteredObj.sites || [] });
           if (singleTaskId) {
-            const targetOnly = taskRows.filter(r => r.id === singleTaskId || (r.raw_json && (r.raw_json.taskId === singleTaskId || r.raw_json.id === singleTaskId)));
-            if (targetOnly.length > 0) taskRows = targetOnly;
-            else taskRows = [];
+            if (Array.isArray(singleTaskId) || singleTaskId instanceof Set) {
+              const idSet = singleTaskId instanceof Set
+                ? singleTaskId
+                : new Set(singleTaskId.map((x) => String(x || "").trim()).filter(Boolean));
+              if (idSet.size > 0) {
+                taskRows = taskRows.filter((r) => idSet.has(r.id) || (r.raw_json && (idSet.has(String(r.raw_json.taskId || "")) || idSet.has(String(r.raw_json.id || "")))));
+              }
+            } else {
+              const targetOnly = taskRows.filter(r => r.id === singleTaskId || (r.raw_json && (r.raw_json.taskId === singleTaskId || r.raw_json.id === singleTaskId)));
+              if (targetOnly.length > 0) taskRows = targetOnly;
+              else taskRows = [];
+            }
           }
           if (taskRows.length > 0) {
             await upsertRows("ws_tasks", taskRows, "id");
@@ -33595,23 +34318,42 @@ end $$;`;
 
           ds.cascadeShiftTasks = function (payload, dashData) {
             const { clean, meta } = extractAuditMeta(payload);
+            const actionLabel = (meta && meta.action) || "일괄 일정 이동";
             if (typeof window.recordAuditLog === "function" && clean && meta && meta.detail && !meta.skip) {
               const diffInput = meta.changes ? { detail: meta.detail, changes: meta.changes } : meta.detail;
-              window.recordAuditLog("공정", "후속 일정 이동", `[${clean.site || ""}]`, diffInput);
+              window.recordAuditLog("공정", actionLabel, `[${clean.site || ""}]`, diffInput);
             }
-            if (!isSupabaseActive()) return orig.cascadeShiftTasks.call(ds, clean, dashData);
+            const gasClean = clean ? {
+              site: clean.site || "",
+              sheetName: clean.sheetName || "현장데이터",
+              shifts: clean.shifts || "[]"
+            } : clean;
+            if (!isSupabaseActive()) return orig.cascadeShiftTasks.call(ds, gasClean, dashData);
             const d = dashData || state.dashData;
             if (d) ds.saveDashboardCache(d);
+            const shiftIds = Array.isArray(clean && clean.taskIds)
+              ? clean.taskIds.map((x) => String(x || "").trim()).filter(Boolean)
+              : (Array.isArray(clean && clean.shiftsList) ? clean.shiftsList.map((s) => s && String(s.id || s.taskId || "").trim()).filter(Boolean) : []);
+            const targetScope = clean && (clean.scope || (clean.sheetName === "AS" ? "as" : clean.sheetName === "단건" ? "single" : "site"));
             markLocalDashMutation({
+              siteKey: clean && clean.siteKey,
               siteName: clean && clean.site,
-              scope: clean && (clean.sheetName === "AS" ? "as" : clean.sheetName === "단건" ? "single" : "site"),
+              scope: targetScope,
               isSiteMeta: true
             });
-            bgDualWrite("cascadeShiftTasks", () => orig.cascadeShiftTasks.call(ds, clean, dashData));
+            shiftIds.forEach((tid) => {
+              markLocalDashMutation({
+                taskId: tid,
+                siteKey: clean && clean.siteKey,
+                siteName: clean && clean.site,
+                scope: targetScope
+              });
+            });
+            bgDualWrite("cascadeShiftTasks", () => orig.cascadeShiftTasks.call(ds, gasClean, dashData));
             return enqueueKeyWrite("dashboard_main", async () => {
               await persistDomainSnapshotImpl("dashboard_main", d);
               if (clean && clean.site) {
-                await syncNormalizedForSite(clean.site, d);
+                await syncNormalizedForSite(clean.site, d, shiftIds.length > 0 ? shiftIds : undefined);
               }
               return { ok: true, success: true, source: "supabase" };
             });
