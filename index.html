@@ -2151,6 +2151,16 @@
     @media (max-width: 560px) {
       .exp-bank-grid { grid-template-columns: 1fr; gap: 8px; }
     }
+    .partner-form-grid-4 { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; }
+    .partner-form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .partner-form-grid-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+    @media (max-width: 720px) {
+      .partner-form-grid-4 { grid-template-columns: 1fr 1fr; }
+      .partner-form-grid-2, .partner-form-grid-actions { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 440px) {
+      .partner-form-grid-4 { grid-template-columns: 1fr; }
+    }
 
     @media (max-width: 720px) {
       .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
@@ -3425,6 +3435,18 @@
     </div>
   </div>
 
+  <!-- 9.5. 거래처 직접 등록 / 수정 모달 (거래처 탭 전용) -->
+  <div class="ws-modal-backdrop" id="partnerEditModal">
+    <div class="ws-modal-card wide" style="max-width: 780px; width: 96%;">
+      <div class="ws-modal-header">
+        <div class="ws-modal-title" id="partnerEditModalTitle">🤝 거래처 등록 / 수정</div>
+        <button type="button" class="ws-modal-close" onclick="closePartnerTabModal()">✕</button>
+      </div>
+      <div class="ws-modal-body" id="partnerEditModalBody"></div>
+      <div class="ws-modal-footer" id="partnerEditModalFooter"></div>
+    </div>
+  </div>
+
   <!-- 11. 화면 캡쳐 및 이미지 저장 모달 -->
   <div class="ws-modal-backdrop" id="captureModal">
     <div class="ws-modal-card" style="max-width:680px;max-height:90vh;">
@@ -3764,6 +3786,8 @@ end $$;`;
         partnerTabCatFilter: "",
         partnerTabPrioFilter: "",
         partnerTabStatusFilter: "",
+        partnerTabEditIdx: null,
+        _partnersDataReady: false,
         homeTaskFilter: "all",
         homeMemoExpanded: false,
         mobileHomeTasksExpanded: false,
@@ -4250,6 +4274,80 @@ end $$;`;
         }
         return (state.dashData && state.dashData.partners) || [];
       }
+      function syncSettingsToDashData(settingsData, targetDash) {
+        const dash = targetDash || state.dashData;
+        if (!dash || !settingsData || typeof settingsData !== "object") return dash;
+        if (Array.isArray(settingsData.members)) {
+          dash.members = settingsData.members.map((m) => m && m.name).filter(Boolean);
+          const rMap = {};
+          const pMap = {};
+          settingsData.members.forEach((m) => {
+            if (!m || !m.name) return;
+            if (m.role) rMap[m.name] = m.role;
+            if (m.phone) pMap[m.name] = m.phone;
+          });
+          dash.memberRoleMap = Object.assign({}, dash.memberRoleMap || {}, rMap);
+          dash.memberPhoneMap = Object.assign({}, dash.memberPhoneMap || {}, pMap);
+        }
+        if (Array.isArray(settingsData.tasks)) {
+          dash.tasks = settingsData.tasks.map((t) => (t && (t.name || t.taskName))).filter(Boolean);
+        }
+        if (typeof ensureStandardTasksInDashData === "function") {
+          ensureStandardTasksInDashData(dash);
+        }
+        if (Array.isArray(settingsData.partners)) {
+          const nextPartners = [];
+          const nextPhoneMap = {};
+          const nextBankMap = {};
+          const assignExact = (mapObj, fn, nm, val) => {
+            if (!val) return;
+            if (fn) {
+              mapObj[fn] = val;
+              mapObj[fn.toLowerCase()] = val;
+            }
+            if (nm) {
+              mapObj[nm] = val;
+              mapObj[nm.toLowerCase()] = val;
+            }
+          };
+          const assignClean = (mapObj, nm, val) => {
+            if (!val || !nm) return;
+            const cleanName = nm.split("(")[0].trim();
+            if (cleanName && !mapObj[cleanName]) {
+              mapObj[cleanName] = val;
+              mapObj[cleanName.toLowerCase()] = val;
+            }
+          };
+          settingsData.partners.forEach((p) => {
+            if (!p) return;
+            const nm = String(p.name || "").trim();
+            const biz = String(p.biz || p.category || "").trim();
+            const fn = String(p.fullName || p.dropdownVal || (biz && nm ? `${biz}_${nm}` : nm) || "").trim();
+            if (fn) nextPartners.push(fn);
+            const ph = String(p.phone || "").trim();
+            const bk = typeof getPartnerBankAccountStr === "function"
+              ? getPartnerBankAccountStr(p)
+              : String(p.bankAccount || p.accountNumber || p.accountNo || p.account || "").trim();
+            assignExact(nextPhoneMap, fn, nm, ph);
+            assignExact(nextBankMap, fn, nm, bk);
+          });
+          settingsData.partners.forEach((p) => {
+            if (!p) return;
+            const nm = String(p.name || "").trim();
+            const ph = String(p.phone || "").trim();
+            const bk = typeof getPartnerBankAccountStr === "function"
+              ? getPartnerBankAccountStr(p)
+              : String(p.bankAccount || p.accountNumber || p.accountNo || p.account || "").trim();
+            assignClean(nextPhoneMap, nm, ph);
+            assignClean(nextBankMap, nm, bk);
+          });
+          dash.partners = nextPartners;
+          dash.partnerPhoneMap = nextPhoneMap;
+          dash.partnerBankAccountMap = nextBankMap;
+        }
+        return dash;
+      }
+      window.syncSettingsToDashData = syncSettingsToDashData;
       function getAllSites() { return (state.dashData && state.dashData.sites) || []; }
       function getEstimateScopesList() {
         const defaultScopes = ["전체공사", "주방", "욕실", "도배·마루", "붙박이·가구", "샷시·단열", "기타"];
@@ -17607,13 +17705,21 @@ end $$;`;
 
       // ================= [거래처 마스터 조회 & 필터 헬퍼 (PC & 모바일 공용)] =================
       function getPartnersListForTab() {
-        if (state.settingsData && Array.isArray(state.settingsData.partners) && state.settingsData.partners.length > 0) {
-          return state.settingsData.partners;
+        const hasDashFallback = Boolean(state.dashData && Array.isArray(state.dashData.partners) && state.dashData.partners.length > 0);
+        if (state.settingsData && Array.isArray(state.settingsData.partners)) {
+          if (state.settingsData.partners.length > 0 || state._partnersDataReady || !hasDashFallback) {
+            return state.settingsData.partners;
+          }
         }
         if (window.WSDataService && typeof window.WSDataService.getInitialSettingsData === "function") {
-          state.settingsData = window.WSDataService.getInitialSettingsData();
-          if (state.settingsData && Array.isArray(state.settingsData.partners) && state.settingsData.partners.length > 0) {
+          const initSet = window.WSDataService.getInitialSettingsData();
+          if (initSet && Array.isArray(initSet.partners) && initSet.partners.length > 0) {
+            state.settingsData = initSet;
+            state._partnersDataReady = true;
             return state.settingsData.partners;
+          }
+          if (!state.settingsData && initSet) {
+            state.settingsData = initSet;
           }
         }
         // Fallback from snapshot
@@ -17642,9 +17748,30 @@ end $$;`;
         });
         if (!state.settingsData) state.settingsData = { partners: fallback, tasks: [], members: [] };
         else if (!Array.isArray(state.settingsData.partners) || state.settingsData.partners.length === 0) state.settingsData.partners = fallback;
-        return fallback;
+        state._partnersDataReady = true;
+        return state.settingsData.partners;
       }
       window.getPartnersListForTab = getPartnersListForTab;
+
+      function ensurePartnersSettingsData() {
+        getPartnersListForTab();
+        if (!state.settingsData || typeof state.settingsData !== "object") {
+          state.settingsData = { partners: [], tasks: [], members: [] };
+        }
+        if (!Array.isArray(state.settingsData.partners)) state.settingsData.partners = [];
+        state._partnersDataReady = true;
+        return state.settingsData.partners;
+      }
+      window.ensurePartnersSettingsData = ensurePartnersSettingsData;
+
+      function resolvePartnerOriginalIdx(p, rawList) {
+        const masterList = Array.isArray(rawList) ? rawList : getPartnersListForTab();
+        let originalIdx = masterList.indexOf(p);
+        if (originalIdx === -1 && p) {
+          originalIdx = masterList.findIndex((x) => x && (x === p || (p.fullName && x.fullName === p.fullName) || (p.name && x.name === p.name)));
+        }
+        return originalIdx;
+      }
 
       function getFilteredPartnersForTab() {
         const rawList = getPartnersListForTab();
@@ -17715,7 +17842,7 @@ end $$;`;
       }
       window.getFilteredPartnersForTab = getFilteredPartnersForTab;
 
-      function renderPcPartnerRowHtml(p, idx) {
+      function renderPcPartnerRowHtml(p, idx, rawList) {
         const prioColor = (p.priority === "1팀" || p.priority === "A팀") ? "#2563eb" : ((p.priority === "2팀" || p.priority === "B팀") ? "#0f766e" : ((p.priority === "3팀" || p.priority === "C팀") ? "#d97706" : "#64748b"));
         const statusBg = p.status === "운영 중" ? "#dcfce7" : (p.status === "확인 필요" ? "#fef3c7" : (p.status === "보류" ? "#fee2e2" : "#eff6ff"));
         const statusFg = p.status === "운영 중" ? "#166534" : (p.status === "확인 필요" ? "#92400e" : (p.status === "보류" ? "#991b1b" : "#1d4ed8"));
@@ -17723,10 +17850,17 @@ end $$;`;
         const rawPhone = String(p.phone || "").trim();
         const cleanPhone = rawPhone.replace(/[^0-9]/g, "");
         const rawBankStr = getPartnerBankAccountStr(p);
+        const originalIdx = resolvePartnerOriginalIdx(p, rawList);
 
         return `
           <tr style="${p.status === '보류' ? 'opacity:0.65;background:#fff5f5;' : ''}">
             <td style="text-align:center;font-size:11.5px;color:#94a3b8;font-weight:700;white-space:nowrap;">${idx + 1}</td>
+            <td style="text-align:center;white-space:nowrap;">
+              <div style="display:inline-flex;align-items:center;gap:4px;">
+                <button type="button" class="btn-tool-tag" style="padding:3px 7px;font-size:11px;" onclick="openPartnerTabModal(${originalIdx})" title="거래처 정보 수정">✏️ 수정</button>
+                <button type="button" class="btn-tool-tag" style="padding:3px 7px;font-size:11px;color:#dc2626;" onclick="openDeleteConfirm('partner', ${originalIdx})" title="거래처 삭제">🗑️ 삭제</button>
+              </div>
+            </td>
             <td style="white-space:nowrap;">
               <strong style="color:#0f172a;font-size:13px;">${escHtml(p.name || p.fullName)}</strong>
             </td>
@@ -17765,13 +17899,14 @@ end $$;`;
         `;
       }
 
-      function renderMobilePartnerCardHtml(p) {
+      function renderMobilePartnerCardHtml(p, rawList) {
         const prioColor = (p.priority === "1팀" || p.priority === "A팀") ? "#2563eb" : ((p.priority === "2팀" || p.priority === "B팀") ? "#0f766e" : ((p.priority === "3팀" || p.priority === "C팀") ? "#d97706" : "#64748b"));
         const statusBg = p.status === "운영 중" ? "#dcfce7" : (p.status === "확인 필요" ? "#fef3c7" : (p.status === "보류" ? "#fee2e2" : "#eff6ff"));
         const statusFg = p.status === "운영 중" ? "#166534" : (p.status === "확인 필요" ? "#92400e" : (p.status === "보류" ? "#991b1b" : "#1d4ed8"));
         const dispBiz = String(p.biz || (p.fullName && p.fullName.includes("_") ? p.fullName.split("_")[0] : "") || "미지정").trim();
         const rawPhone = String(p.phone || "").trim();
         const cleanPhone = rawPhone.replace(/[^0-9]/g, "");
+        const originalIdx = resolvePartnerOriginalIdx(p, rawList);
 
         return `
           <div class="m-card-box" style="padding:12px;margin-bottom:8px;border-left:4px solid ${prioColor};">
@@ -17793,15 +17928,19 @@ end $$;`;
             ${p.feature ? `<div style="font-size:11px;color:#1e3a8a;background:#f0fdf4;padding:4px 8px;border-radius:6px;margin-top:6px;border:1px solid #bbf7d0;">🎯 <strong>주력:</strong> ${escHtml(p.feature)}</div>` : ""}
             ${renderPartnerBankAccountHtml(p, { mobile: true, emptyHtml: "" })}
             ${(p.note || p.memo) ? `<div style="font-size:11px;color:#64748b;margin-top:5px;">📝 ${escHtml(p.note || p.memo)}</div>` : ""}
-            <div style="display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;">
+            <div style="display:flex;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0;align-items:center;">
               ${rawPhone ? `
                 <a href="tel:${escHtml(cleanPhone)}" style="flex:1;text-align:center;background:#15803d;color:#ffffff;text-decoration:none;font-weight:700;font-size:11.5px;padding:7px 10px;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:4px;">
                   📞 전화 걸기 (${escHtml(rawPhone)})
                 </a>
-                <button type="button" onclick="copyText('${escJs(rawPhone)}')" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:11.5px;padding:7px 12px;border-radius:7px;cursor:pointer;">
+                <button type="button" onclick="copyText('${escJs(rawPhone)}')" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:11.5px;padding:7px 12px;border-radius:7px;cursor:pointer;white-space:nowrap;">
                   📋 복사
                 </button>
-              ` : `<div style="font-size:11px;color:#94a3b8;padding:4px 0;">등록된 연락처가 없습니다.</div>`}
+              ` : `<div style="flex:1;font-size:11px;color:#94a3b8;padding:4px 0;">등록된 연락처가 없습니다.</div>`}
+            </div>
+            <div style="display:flex;gap:6px;margin-top:6px;">
+              <button type="button" onclick="openPartnerTabModal(${originalIdx})" style="flex:1;padding:7px 10px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:7px;font-weight:700;font-size:11.5px;cursor:pointer;">✏️ 수정</button>
+              <button type="button" onclick="openDeleteConfirm('partner', ${originalIdx})" style="padding:7px 12px;background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;border-radius:7px;font-weight:700;font-size:11.5px;cursor:pointer;">🗑️ 삭제</button>
             </div>
           </div>
         `;
@@ -17854,17 +17993,20 @@ end $$;`;
       };
 
       function updatePartnerTabResultsPartial() {
+        const rawList = getPartnersListForTab();
         const filtered = getFilteredPartnersForTab();
         const pcTbody = document.getElementById("pcPartnersTbody");
         const pcCount = document.getElementById("pcPartnersCountBadge");
+        const pcTotalCount = document.getElementById("pcPartnersTotalCount");
         const pcClearBtn = document.getElementById("pcPartnerTabSearchClearBtn");
         if (pcClearBtn) pcClearBtn.style.display = state.partnerTabSearchQuery ? "inline-block" : "none";
         if (pcCount) pcCount.textContent = filtered.length + "건";
+        if (pcTotalCount) pcTotalCount.textContent = String(rawList.length);
         if (pcTbody) {
           if (filtered.length) {
-            pcTbody.innerHTML = filtered.map((p, idx) => renderPcPartnerRowHtml(p, idx)).join("");
+            pcTbody.innerHTML = filtered.map((p, idx) => renderPcPartnerRowHtml(p, idx, rawList)).join("");
           } else {
-            pcTbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:48px 16px;color:#94a3b8;font-weight:700;">일치하는 거래처 정보가 없습니다.</td></tr>`;
+            pcTbody.innerHTML = `<tr><td colspan="13" style="text-align:center;padding:48px 16px;color:#94a3b8;font-weight:700;">일치하는 거래처 정보가 없습니다.</td></tr>`;
           }
         }
         const mList = document.getElementById("mPartnersListWrap");
@@ -17874,7 +18016,7 @@ end $$;`;
         if (mCount) mCount.textContent = filtered.length + "건";
         if (mList) {
           if (filtered.length) {
-            mList.innerHTML = filtered.map((p) => renderMobilePartnerCardHtml(p)).join("");
+            mList.innerHTML = filtered.map((p) => renderMobilePartnerCardHtml(p, rawList)).join("");
           } else {
             mList.innerHTML = `<div style="text-align:center;padding:36px 16px;color:#94a3b8;font-size:13px;background:#ffffff;border-radius:10px;border:1px dashed #cbd5e1;">조건에 일치하는 거래처가 없습니다.</div>`;
           }
@@ -17914,15 +18056,19 @@ end $$;`;
         const q = state.partnerTabSearchQuery || "";
 
         setInnerHtmlPreservingActiveInput("pcPartnersMain", `
-          <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
             <div>
-              <div style="display:flex;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <h2 style="font-size:20px;font-weight:800;margin:0;color:#0f172a;">🤝 협력업체 및 반장님 연락망</h2>
                 <span class="badge-count badge-blue" id="pcPartnersCountBadge" style="font-size:12px;padding:3px 9px;">${filtered.length}건</span>
               </div>
               <p style="font-size:13px;color:var(--text-muted);margin:4px 0 0 0;">
-                현장 실무에서 즉시 활용할 수 있는 협력업체/시공팀 정보 및 원터치 전화 연결·번호 복사 (총 ${rawList.length}개사 등록)
+                현장 실무에서 즉시 활용할 수 있는 협력업체/시공팀 등록·수정·연락처·계좌 관리 (총 <span id="pcPartnersTotalCount">${rawList.length}</span>개사 등록)
               </p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-act-blue" onclick="openPartnerTabModal(-1)" style="height:36px;padding:0 14px;font-size:13px;">➕ 거래처 추가</button>
+              <button type="button" class="btn-act-white" onclick="state.settingsTab='partners'; openSettingsModal();" style="height:36px;padding:0 12px;font-size:12.5px;" title="마스터 기준정보 설정(거래처·공종·구성원) 열기">⚙️ 기준정보 설정</button>
             </div>
           </div>
 
@@ -17977,10 +18123,11 @@ end $$;`;
           </div>
 
           <div class="table-container">
-            <table class="clean-table" style="min-width:1380px;width:100%;">
+            <table class="clean-table" style="min-width:1460px;width:100%;">
               <thead>
                 <tr>
                   <th style="width:40px;text-align:center;">No.</th>
+                  <th style="width:124px;text-align:center;white-space:nowrap;">관리</th>
                   <th>업체/반장명</th>
                   <th>대표공종</th>
                   <th style="text-align:center;">대구분</th>
@@ -17995,7 +18142,7 @@ end $$;`;
                 </tr>
               </thead>
               <tbody id="pcPartnersTbody">
-                ${filtered.length ? filtered.map((p, idx) => renderPcPartnerRowHtml(p, idx)).join("") : `<tr><td colspan="12" style="text-align:center;padding:48px 16px;color:#94a3b8;font-weight:700;">일치하는 거래처 정보가 없습니다.</td></tr>`}
+                ${filtered.length ? filtered.map((p, idx) => renderPcPartnerRowHtml(p, idx, rawList)).join("") : `<tr><td colspan="13" style="text-align:center;padding:48px 16px;color:#94a3b8;font-weight:700;">일치하는 거래처 정보가 없습니다.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -18013,12 +18160,15 @@ end $$;`;
         const q = state.partnerTabSearchQuery || "";
 
         setInnerHtmlPreservingActiveInput("m-page-partners", `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:16px;font-weight:800;color:#0f172a;">🤝 거래처 연락망</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px;">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <span style="font-size:16px;font-weight:800;color:#0f172a;white-space:nowrap;">🤝 거래처 연락망</span>
               <span class="badge-count badge-blue" id="mPartnersCountBadge" style="font-size:11px;padding:2px 7px;">${filtered.length}건</span>
             </div>
-            <button type="button" onclick="resetAllPartnerTabFilters()" style="border:none;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:800;padding:4px 8px;border-radius:6px;cursor:pointer;">🔄 초기화</button>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+              <button type="button" onclick="openPartnerTabModal(-1)" style="border:none;background:#2563eb;color:#ffffff;font-size:11px;font-weight:800;padding:5px 9px;border-radius:6px;cursor:pointer;white-space:nowrap;">+ 거래처 추가</button>
+              <button type="button" onclick="resetAllPartnerTabFilters()" style="border:none;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:800;padding:5px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;">🔄 초기화</button>
+            </div>
           </div>
 
           <!-- 실시간 검색창 (한글 IME 조합 깨짐 방지: input 재생성 없이 mPartnersListWrap만 갱신) -->
@@ -18050,11 +18200,92 @@ end $$;`;
 
           <!-- 거래처 카드 목록 컨테이너 -->
           <div id="mPartnersListWrap">
-            ${filtered.length ? filtered.map((p) => renderMobilePartnerCardHtml(p)).join("") : `<div style="text-align:center;padding:36px 16px;color:#94a3b8;font-size:13px;background:#ffffff;border-radius:10px;border:1px dashed #cbd5e1;">조건에 일치하는 거래처가 없습니다.</div>`}
+            ${filtered.length ? filtered.map((p) => renderMobilePartnerCardHtml(p, rawList)).join("") : `<div style="text-align:center;padding:36px 16px;color:#94a3b8;font-size:13px;background:#ffffff;border-radius:10px;border:1px dashed #cbd5e1;">조건에 일치하는 거래처가 없습니다.</div>`}
           </div>
         `);
       }
       window.renderMobilePartnersTab = renderMobilePartnersTab;
+
+      window.openPartnerTabModal = function (idx) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        const list = ensurePartnersSettingsData();
+        const hasEdit = (typeof idx === "number" && idx >= 0 && idx < list.length && Boolean(list[idx]));
+        state.partnerTabEditIdx = hasEdit ? idx : null;
+        const editItem = hasEdit ? list[idx] : null;
+
+        const titleEl = document.getElementById("partnerEditModalTitle");
+        const bodyEl = document.getElementById("partnerEditModalBody");
+        const footerEl = document.getElementById("partnerEditModalFooter");
+        if (!titleEl || !bodyEl || !footerEl) return;
+
+        titleEl.textContent = editItem
+          ? `✏️ [${editItem.name || editItem.fullName}] 거래처 정보 수정`
+          : "➕ 신규 거래처 등록";
+        bodyEl.innerHTML = typeof buildPartnerEditorFieldsHtml === "function"
+          ? buildPartnerEditorFieldsHtml(editItem, { prefix: "pt" })
+          : "";
+        footerEl.innerHTML = `
+          ${editItem ? `<button type="button" class="btn-act-danger" onclick="deletePartnerFromTabModal()" style="margin-right:auto;">🗑️ 삭제</button>` : ""}
+          <div style="display:flex;gap:6px;align-items:center;margin-left:auto;">
+            <button type="button" class="btn-act-white" onclick="closePartnerTabModal()">취소</button>
+            <button type="button" class="btn-act-blue" onclick="submitPartnerTabModal()">${editItem ? "✓ 수정 저장" : "✓ 거래처 등록 및 저장"}</button>
+          </div>
+        `;
+        openModal("partnerEditModal");
+        setTimeout(() => {
+          const el = document.getElementById("ptPName");
+          if (el) el.focus();
+        }, 50);
+      };
+
+      window.closePartnerTabModal = function () {
+        state.partnerTabEditIdx = null;
+        if (typeof window.closeModal === "function") {
+          window.closeModal("partnerEditModal");
+        }
+      };
+
+      window.submitPartnerTabModal = function () {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
+        if (typeof readPartnerPayloadFromForm !== "function" || typeof applyPartnerPayloadToSettings !== "function") {
+          return;
+        }
+        const payload = readPartnerPayloadFromForm("pt");
+        if (!payload) return;
+
+        ensurePartnersSettingsData();
+        let beforeSettingsSnap = null;
+        try {
+          beforeSettingsSnap = JSON.parse(JSON.stringify(state.settingsData || { partners: [], tasks: [], members: [] }));
+        } catch (_) {}
+
+        const res = applyPartnerPayloadToSettings(state.partnerTabEditIdx, payload);
+        const toastMsg = res && res.mode === "edit"
+          ? `✏️ [${payload.name}] 거래처 정보가 수정 및 저장되었습니다.`
+          : `➕ [${payload.name}] 신규 거래처가 등록 및 저장되었습니다.`;
+
+        if (typeof window.commitSettingsPartnerChanges === "function") {
+          window.commitSettingsPartnerChanges(beforeSettingsSnap, {
+            toastText: toastMsg
+          });
+        }
+        window.closePartnerTabModal();
+      };
+
+      window.deletePartnerFromTabModal = function () {
+        const idx = state.partnerTabEditIdx;
+        if (typeof idx !== "number" || idx < 0) return;
+        if (typeof window.closeModal === "function") {
+          window.closeModal("partnerEditModal", { skipHistoryBack: true });
+        }
+        if (typeof window.openDeleteConfirm === "function") {
+          window.openDeleteConfirm("partner", idx);
+        }
+      };
 
       // ================= 모바일 뷰 렌더러 =================
       function renderMobileFilterBar() {
@@ -20415,6 +20646,9 @@ end $$;`;
         if (id === "siteFinanceDetailModal") {
           window.currentDetailSiteName = null;
           window.currentDetailColId = null;
+        }
+        if (id === "partnerEditModal") {
+          state.partnerTabEditIdx = null;
         }
         const openModals = document.querySelectorAll(".ws-modal-backdrop.open");
         if (!openModals || openModals.length === 0) {
@@ -23637,7 +23871,11 @@ end $$;`;
 
       // ================= 모달 2: 삭제 확인 모달 =================
       window.openDeleteConfirm = function (type, targetId) {
+        if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+          return showToast("⚠️ 로그인 후 이용해 주세요.");
+        }
         let title = "🗑️ 삭제 확인", msg = "";
+        let resolvedTargetId = targetId;
         if (type === "task") {
           const found = findTaskById(targetId);
           if (!found) return;
@@ -23653,12 +23891,26 @@ end $$;`;
           if (!t) return;
           title = "🗑️ To-Do 삭제 확인";
           msg = `<strong>${escHtml(t.title)}</strong> 업무를 삭제할까요?`;
+        } else if (type === "partner") {
+          const list = typeof getPartnersListForTab === "function"
+            ? getPartnersListForTab()
+            : ((state.settingsData && Array.isArray(state.settingsData.partners)) ? state.settingsData.partners : []);
+          let idx = parseInt(targetId, 10);
+          const p = (!isNaN(idx) && idx >= 0 && idx < list.length)
+            ? list[idx]
+            : list.find((x) => x && (x.fullName === targetId || x.name === targetId));
+          if (!p) return;
+          idx = list.indexOf(p);
+          resolvedTargetId = String(idx);
+          const dispBiz = String(p.biz || p.category || "").trim();
+          title = "🗑️ 거래처 삭제 확인";
+          msg = `<strong>${escHtml(p.name || p.fullName)}</strong>${dispBiz ? ` (${escHtml(dispBiz)})` : ""} 거래처를 정말 삭제할까요?<br><span style="font-size:12px;color:#64748b;">삭제 시 기준정보 설정 및 실시간 DB에도 즉시 반영됩니다.</span>`;
         }
         document.getElementById("deleteConfirmTitle").textContent = title;
         document.getElementById("deleteConfirmBody").innerHTML = `<div style="font-size:13.5px;line-height:1.55;color:var(--text-sub);">${msg}</div>`;
         document.getElementById("deleteConfirmFooter").innerHTML = `
           <button type="button" class="btn-act-white" onclick="closeModal('deleteConfirmModal')">취소</button>
-          <button type="button" class="btn-act-danger" onclick="executeDelete('${escJs(type)}', '${escJs(targetId)}')">네, 삭제합니다</button>
+          <button type="button" class="btn-act-danger" onclick="executeDelete('${escJs(type)}', '${escJs(resolvedTargetId)}')">네, 삭제합니다</button>
         `;
         openModal("deleteConfirmModal");
       };
@@ -24378,6 +24630,38 @@ end $$;`;
           }
           if (window.WSDataService) window.WSDataService.deleteTodo(targetId, state.todoData);
           showToast("🗑️ To-Do가 삭제되었습니다.");
+        } else if (type === "partner") {
+          if (typeof isAuthLockOpen === "function" && isAuthLockOpen()) {
+            return showToast("⚠️ 로그인 후 이용해 주세요.");
+          }
+          const list = (typeof ensurePartnersSettingsData === "function")
+            ? ensurePartnersSettingsData()
+            : ((state.settingsData && Array.isArray(state.settingsData.partners)) ? state.settingsData.partners : []);
+          let idx = parseInt(targetId, 10);
+          if (isNaN(idx) || idx < 0 || idx >= list.length) {
+            idx = list.findIndex((p) => p && (p.fullName === targetId || p.name === targetId));
+          }
+          if (idx >= 0 && idx < list.length) {
+            let beforeSettingsSnap = null;
+            try {
+              beforeSettingsSnap = JSON.parse(JSON.stringify(state.settingsData || { partners: [], tasks: [], members: [] }));
+            } catch (_) {}
+            const removed = list.splice(idx, 1)[0];
+            if (removed && typeof recordDeletedSettingsGuard === "function") {
+              recordDeletedSettingsGuard("partners", [removed], { skipRemoteSync: true });
+            }
+            const delLabel = (removed && (removed.name || removed.fullName)) || "거래처";
+            if (typeof window.commitSettingsPartnerChanges === "function") {
+              window.commitSettingsPartnerChanges(beforeSettingsSnap, {
+                toastText: `🗑️ [${delLabel}] 거래처가 삭제되었습니다.`,
+                quietAsyncSuccessToast: true
+              });
+            } else {
+              if (typeof syncSettingsToDashData === "function") syncSettingsToDashData(state.settingsData, state.dashData);
+              if (window.WSDataService && window.WSDataService.saveSettings) window.WSDataService.saveSettings(state.settingsData);
+              showToast(`🗑️ [${delLabel}] 거래처가 삭제되었습니다.`);
+            }
+          }
         }
         window.closeModal("deleteConfirmModal");
         markAllDirty();
@@ -29433,11 +29717,12 @@ end $$;`;
         renderSettingsModal();
       };
 
-      window.syncPartnerBankHidden = function () {
-        const bEl = document.getElementById("stPBankName");
-        const aEl = document.getElementById("stPAccountNo");
-        const hEl = document.getElementById("stPAccountHolder");
-        const hiddenEl = document.getElementById("stPBankAccount");
+      window.syncPartnerBankHidden = function (prefix) {
+        const pfx = (typeof prefix === "string" && prefix) ? prefix : "st";
+        const bEl = document.getElementById(pfx + "PBankName");
+        const aEl = document.getElementById(pfx + "PAccountNo");
+        const hEl = document.getElementById(pfx + "PAccountHolder");
+        const hiddenEl = document.getElementById(pfx + "PBankAccount");
         if (!bEl && !aEl && !hEl) return (hiddenEl && hiddenEl.value) || "";
         const formatted = formatBankAccountParts(
           bEl ? bEl.value : "",
@@ -29445,37 +29730,153 @@ end $$;`;
           hEl ? hEl.value : ""
         );
         if (hiddenEl) hiddenEl.value = formatted;
-        const previewEl = document.getElementById("stPBankPreview");
+        const previewEl = document.getElementById(pfx + "PBankPreview");
         if (previewEl) {
           previewEl.textContent = formatted ? `저장 형식: ${formatted}` : "미입력 시 비워두세요";
         }
         return formatted;
       };
 
-      window.onPartnerBankInput = function () {
-        return window.syncPartnerBankHidden();
+      window.onPartnerBankInput = function (prefix) {
+        return window.syncPartnerBankHidden(prefix);
       };
 
-      window.submitPartnerForm = function () {
-        const nameEl = document.getElementById("stPName");
-        const name = (nameEl ? nameEl.value : "").trim();
-        if (!name) return showToast("⚠️ 업체/반장명을 입력해주세요.");
+      function buildPartnerEditorFieldsHtml(editItem, opts) {
+        const o = opts || {};
+        const pfx = o.prefix || "st";
+        const editBankRaw = editItem ? getPartnerBankAccountStr(editItem) : "";
+        const editBankParts = editBankRaw ? parseBankAccountParts(editBankRaw) : { bank: "", account: "", holder: "" };
+        const editBankFormatted = formatBankAccountParts(editBankParts);
 
-        const biz = ((document.getElementById("stPBiz") || {}).value || "").trim();
-        const category = ((document.getElementById("stPCat") || {}).value || "시공").trim();
-        const priority = ((document.getElementById("stPPrio") || {}).value || "미지정").trim();
-        const manager = ((document.getElementById("stPMgr") || {}).value || "").trim();
-        let phone = ((document.getElementById("stPPhone") || {}).value || "").trim().replace(/\s+/g, "");
+        const curCat = (editItem && String(editItem.category || "").trim()) || "시공";
+        const catOpts = ["시공", "자재", "가구", "설비", "철거", "단품", "AS", "기타"];
+        if (!catOpts.includes(curCat)) catOpts.push(curCat);
+
+        const curPrio = (editItem && String(editItem.priority || "").trim()) || "일반";
+        const prioOpts = ["1팀", "2팀", "3팀", "A팀", "B팀", "C팀", "일반", "미지정"];
+        if (!prioOpts.includes(curPrio)) prioOpts.push(curPrio);
+
+        const curStatus = (editItem && String(editItem.status || "").trim()) || "운영 중";
+        const statusOpts = ["운영 중", "확인 필요", "신규 발굴", "보류"];
+        if (!statusOpts.includes(curStatus)) statusOpts.push(curStatus);
+
+        const bottomRowHtml = o.inlineFooterActionsHtml ? `
+          <div class="partner-form-grid-actions">
+            <div>
+              <label for="${pfx}PFeature" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">주력분야 및 특징</label>
+              <input class="ws-input" id="${pfx}PFeature" value="${escHtml((editItem && editItem.feature) || "")}" placeholder="예: 30평형 전문 / 마감 디테일 우수">
+            </div>
+            <div>
+              <label for="${pfx}PNote" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">비고 / 메모</label>
+              <input class="ws-input" id="${pfx}PNote" value="${escHtml((editItem && (editItem.note || editItem.memo)) || "")}" placeholder="특이사항 및 메모">
+            </div>
+            <div style="display:flex;gap:6px;">${o.inlineFooterActionsHtml}</div>
+          </div>` : `
+          <div class="partner-form-grid-2">
+            <div>
+              <label for="${pfx}PFeature" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">주력분야 및 특징</label>
+              <input class="ws-input" id="${pfx}PFeature" value="${escHtml((editItem && editItem.feature) || "")}" placeholder="예: 30평형 전문 / 마감 디테일 우수">
+            </div>
+            <div>
+              <label for="${pfx}PNote" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">비고 / 메모</label>
+              <input class="ws-input" id="${pfx}PNote" value="${escHtml((editItem && (editItem.note || editItem.memo)) || "")}" placeholder="특이사항 및 메모">
+            </div>
+          </div>`;
+
+        return `
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="partner-form-grid-4">
+              <div>
+                <label for="${pfx}PName" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">상호 / 업체 / 반장명 <span style="color:#ef4444;">*</span></label>
+                <input class="ws-input" id="${pfx}PName" value="${escHtml((editItem && editItem.name) || "")}" placeholder="예: 큐브타일 (보경팀)">
+              </div>
+              <div>
+                <label for="${pfx}PBiz" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">대표 공종</label>
+                <input class="ws-input" id="${pfx}PBiz" value="${escHtml((editItem && (editItem.biz || editItem.category)) || "")}" placeholder="예: 타일, 도배, 목공">
+              </div>
+              <div>
+                <label for="${pfx}PCat" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">대구분</label>
+                <select class="ws-select" id="${pfx}PCat">
+                  ${catOpts.map((c) => `<option value="${escHtml(c)}" ${curCat === c ? "selected" : ""}>${escHtml(c)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label for="${pfx}PPrio" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">우선순위 (팀)</label>
+                <select class="ws-select" id="${pfx}PPrio">
+                  ${prioOpts.map((pr) => `<option value="${escHtml(pr)}" ${curPrio === pr ? "selected" : ""}>${escHtml(pr)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="partner-form-grid-4">
+              <div>
+                <label for="${pfx}PMgr" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">담당자 / 직책</label>
+                <input class="ws-input" id="${pfx}PMgr" value="${escHtml((editItem && editItem.manager) || "")}" placeholder="예: 김소장, 박대표">
+              </div>
+              <div>
+                <label for="${pfx}PPhone" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">연락처 (전화번호)</label>
+                <input class="ws-input" id="${pfx}PPhone" value="${escHtml((editItem && editItem.phone) || "")}" placeholder="010-0000-0000">
+              </div>
+              <div>
+                <label for="${pfx}PStatus" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">관리상태</label>
+                <select class="ws-select" id="${pfx}PStatus">
+                  ${statusOpts.map((st) => `<option value="${escHtml(st)}" ${curStatus === st ? "selected" : ""}>${escHtml(st)}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label for="${pfx}POrder" style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">발주 / 접수방식</label>
+                <input class="ws-input" id="${pfx}POrder" value="${escHtml((editItem && editItem.orderMethod) || "")}" placeholder="예: 카톡, 문자, 전화">
+              </div>
+            </div>
+            <div style="background:#ffffff;padding:10px 12px;border-radius:8px;border:1px solid #cbd5e1;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <label style="font-size:11.5px;font-weight:800;color:#1e3a8a;margin:0;">🏦 입금 계좌 정보 (은행 · 계좌번호 · 예금주)</label>
+                <span id="${pfx}PBankPreview" style="font-size:11px;color:#0f766e;font-weight:700;">${editBankFormatted ? `저장 형식: ${escHtml(editBankFormatted)}` : "미입력 시 비워두세요"}</span>
+              </div>
+              <div class="exp-bank-grid">
+                <div>
+                  <label for="${pfx}PBankName" style="font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;display:block;white-space:nowrap;">은행</label>
+                  <input class="ws-input" id="${pfx}PBankName" value="${escHtml(editBankParts.bank)}" placeholder="예: 국민, 신한, 한국씨티은행" oninput="onPartnerBankInput('${pfx}')">
+                </div>
+                <div>
+                  <label for="${pfx}PAccountNo" style="font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;display:block;white-space:nowrap;">계좌번호</label>
+                  <input class="ws-input" id="${pfx}PAccountNo" value="${escHtml(editBankParts.account)}" placeholder="예: 123-456-789012" oninput="onPartnerBankInput('${pfx}')">
+                </div>
+                <div>
+                  <label for="${pfx}PAccountHolder" style="font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;display:block;white-space:nowrap;">예금주</label>
+                  <input class="ws-input" id="${pfx}PAccountHolder" value="${escHtml(editBankParts.holder)}" placeholder="예: 홍길동, (주)한샘" oninput="onPartnerBankInput('${pfx}')">
+                </div>
+              </div>
+              <input type="hidden" id="${pfx}PBankAccount" value="${escHtml(editBankFormatted || editBankRaw)}">
+            </div>
+            ${bottomRowHtml}
+          </div>`;
+      }
+
+      function readPartnerPayloadFromForm(prefix) {
+        const pfx = (typeof prefix === "string" && prefix) ? prefix : "st";
+        const nameEl = document.getElementById(pfx + "PName");
+        const name = (nameEl ? nameEl.value : "").trim();
+        if (!name) {
+          showToast("⚠️ 업체/반장명을 입력해주세요.");
+          if (nameEl && typeof nameEl.focus === "function") nameEl.focus();
+          return null;
+        }
+
+        const biz = ((document.getElementById(pfx + "PBiz") || {}).value || "").trim();
+        const category = ((document.getElementById(pfx + "PCat") || {}).value || "시공").trim();
+        const priority = ((document.getElementById(pfx + "PPrio") || {}).value || "미지정").trim();
+        const manager = ((document.getElementById(pfx + "PMgr") || {}).value || "").trim();
+        let phone = ((document.getElementById(pfx + "PPhone") || {}).value || "").trim().replace(/\s+/g, "");
         if (/^010\d{8}$/.test(phone)) phone = phone.replace(/^(010)(\d{4})(\d{4})$/, "$1-$2-$3");
         else if (/^02\d{7,8}$/.test(phone)) phone = phone.replace(/^(02)(\d{3,4})(\d{4})$/, "$1-$2-$3");
 
-        const status = ((document.getElementById("stPStatus") || {}).value || "운영 중").trim();
-        const orderMethod = ((document.getElementById("stPOrder") || {}).value || "").trim();
-        const feature = ((document.getElementById("stPFeature") || {}).value || "").trim();
-        const bEl = document.getElementById("stPBankName");
-        const aEl = document.getElementById("stPAccountNo");
-        const hEl = document.getElementById("stPAccountHolder");
-        const hiddenBankEl = document.getElementById("stPBankAccount");
+        const status = ((document.getElementById(pfx + "PStatus") || {}).value || "운영 중").trim();
+        const orderMethod = ((document.getElementById(pfx + "POrder") || {}).value || "").trim();
+        const feature = ((document.getElementById(pfx + "PFeature") || {}).value || "").trim();
+        const bEl = document.getElementById(pfx + "PBankName");
+        const aEl = document.getElementById(pfx + "PAccountNo");
+        const hEl = document.getElementById(pfx + "PAccountHolder");
+        const hiddenBankEl = document.getElementById(pfx + "PBankAccount");
         let bankAccount = "";
         if (bEl || aEl || hEl) {
           const bVal = (bEl ? bEl.value : "").trim();
@@ -29486,10 +29887,10 @@ end $$;`;
         } else {
           bankAccount = ((hiddenBankEl || {}).value || "").trim();
         }
-        const note = ((document.getElementById("stPNote") || {}).value || "").trim();
+        const note = ((document.getElementById(pfx + "PNote") || {}).value || "").trim();
         const fullName = biz ? `${biz}_${name}` : (category ? `${category}_${name}` : name);
 
-        const payload = {
+        return {
           name,
           biz: biz || category,
           category,
@@ -29505,6 +29906,40 @@ end $$;`;
           fullName,
           dropdownVal: fullName
         };
+      }
+
+      function applyPartnerPayloadToSettings(editIdx, payload) {
+        if (!state.settingsData || typeof state.settingsData !== "object") {
+          state.settingsData = { partners: [], tasks: [], members: [] };
+        }
+        if (!Array.isArray(state.settingsData.partners)) state.settingsData.partners = [];
+        const s = state.settingsData;
+        state._partnersDataReady = true;
+        if (typeof editIdx === "number" && editIdx >= 0 && s.partners[editIdx]) {
+          const target = s.partners[editIdx];
+          delete target.bank;
+          delete target.account;
+          delete target.accountNumber;
+          delete target.accountNo;
+          delete target.holder;
+          delete target.accountHolder;
+          Object.assign(target, payload);
+          if (typeof clearDeletedSettingsGuard === "function") {
+            clearDeletedSettingsGuard("partners", [target], { skipRemoteSync: true });
+          }
+          return { mode: "edit", item: target, idx: editIdx };
+        }
+        payload.createdAtMs = Date.now();
+        if (typeof clearDeletedSettingsGuard === "function") {
+          clearDeletedSettingsGuard("partners", [payload], { skipRemoteSync: true });
+        }
+        s.partners.unshift(payload);
+        return { mode: "add", item: payload, idx: 0 };
+      }
+
+      window.submitPartnerForm = function () {
+        const payload = readPartnerPayloadFromForm("st");
+        if (!payload) return;
 
         const s = state.settingsData;
         if (typeof state.editingPartnerIndex === "number" && state.editingPartnerIndex >= 0 && s.partners[state.editingPartnerIndex]) {
@@ -29516,13 +29951,15 @@ end $$;`;
           delete target.holder;
           delete target.accountHolder;
           Object.assign(target, payload);
-          showToast(`✏️ [${name}] 거래처 정보가 수정되었습니다.`);
+          if (!state._pendingSettingsRecreates) state._pendingSettingsRecreates = { partners: [], tasks: [], members: [] };
+          state._pendingSettingsRecreates.partners.push(target);
+          showToast(`✏️ [${payload.name}] 거래처 정보가 수정되었습니다.`);
         } else {
           payload.createdAtMs = Date.now();
           if (!state._pendingSettingsRecreates) state._pendingSettingsRecreates = { partners: [], tasks: [], members: [] };
           state._pendingSettingsRecreates.partners.push(payload);
           s.partners.unshift(payload);
-          showToast(`➕ [${name}] 신규 거래처가 추가되었습니다.`);
+          showToast(`➕ [${payload.name}] 신규 거래처가 추가되었습니다.`);
         }
         state.showPartnerForm = false;
         state.editingPartnerIndex = null;
@@ -29717,9 +30154,6 @@ end $$;`;
 
           const editIdx = state.editingPartnerIndex;
           const editItem = (typeof editIdx === "number" && editIdx >= 0) ? rawList[editIdx] : null;
-          const editBankRaw = editItem ? getPartnerBankAccountStr(editItem) : "";
-          const editBankParts = editBankRaw ? parseBankAccountParts(editBankRaw) : { bank: "", account: "", holder: "" };
-          const editBankFormatted = formatBankAccountParts(editBankParts);
 
           const formHtml = state.showPartnerForm ? `
             <div style="background:#f8fafc;padding:14px;border-radius:10px;border:1.5px solid #93c5fd;box-shadow:0 2px 6px rgba(37,99,235,0.06);margin-bottom:12px;display:flex;flex-direction:column;gap:10px;">
@@ -29727,83 +30161,13 @@ end $$;`;
                 <span style="font-weight:800;font-size:13.5px;color:#1e3a8a;">${editItem ? `✏️ [${escHtml(editItem.name)}] 거래처 정보 수정` : "➕ 신규 거래처 등록"}</span>
                 <button type="button" onclick="closePartnerForm()" style="border:none;background:transparent;color:#64748b;font-weight:700;font-size:13px;cursor:pointer;">✕ 닫기</button>
               </div>
-              <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;">
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">상호 / 업체 / 반장명 <span style="color:#ef4444;">*</span></label>
-                  <input class="ws-input" id="stPName" value="${escHtml((editItem && editItem.name) || "")}" placeholder="예: 큐브타일 (보경팀)">
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">대표 공종</label>
-                  <input class="ws-input" id="stPBiz" value="${escHtml((editItem && (editItem.biz || editItem.category)) || "")}" placeholder="예: 타일, 도배, 목공">
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">대구분</label>
-                  <select class="ws-select" id="stPCat">
-                    ${["시공", "자재", "가구", "설비", "철거", "단품", "기타"].map((c) => `<option value="${c}" ${(editItem && editItem.category === c) ? "selected" : (c === "시공" ? "selected" : "")}>${c}</option>`).join("")}
-                  </select>
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">우선순위 (팀)</label>
-                  <select class="ws-select" id="stPPrio">
-                    ${["1팀", "2팀", "3팀", "A팀", "B팀", "C팀", "일반", "미지정"].map((pr) => `<option value="${pr}" ${(editItem && editItem.priority === pr) ? "selected" : (pr === "일반" ? "selected" : "")}>${pr}</option>`).join("")}
-                  </select>
-                </div>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr 1fr;gap:8px;">
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">담당자 / 직책</label>
-                  <input class="ws-input" id="stPMgr" value="${escHtml((editItem && editItem.manager) || "")}" placeholder="예: 김소장, 박대표">
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">연락처 (전화번호)</label>
-                  <input class="ws-input" id="stPPhone" value="${escHtml((editItem && editItem.phone) || "")}" placeholder="010-0000-0000">
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">관리상태</label>
-                  <select class="ws-select" id="stPStatus">
-                    ${["운영 중", "확인 필요", "신규 발굴", "보류"].map((st) => `<option value="${st}" ${(editItem && editItem.status === st) ? "selected" : (st === "운영 중" ? "selected" : "")}>${st}</option>`).join("")}
-                  </select>
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">발주 / 접수방식</label>
-                  <input class="ws-input" id="stPOrder" value="${escHtml((editItem && editItem.orderMethod) || "")}" placeholder="예: 카톡, 문자, 전화">
-                </div>
-              </div>
-              <div style="background:#ffffff;padding:10px 12px;border-radius:8px;border:1px solid #cbd5e1;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                  <label style="font-size:11.5px;font-weight:800;color:#1e3a8a;margin:0;">🏦 입금 계좌 정보 (은행 · 계좌번호 · 예금주)</label>
-                  <span id="stPBankPreview" style="font-size:11px;color:#0f766e;font-weight:700;">${editBankFormatted ? `저장 형식: ${escHtml(editBankFormatted)}` : "미입력 시 비워두세요"}</span>
-                </div>
-                <div class="exp-bank-grid">
-                  <div>
-                    <label for="stPBankName" style="font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;display:block;white-space:nowrap;">은행</label>
-                    <input class="ws-input" id="stPBankName" value="${escHtml(editBankParts.bank)}" placeholder="예: 국민, 신한, 한국씨티은행" oninput="onPartnerBankInput()">
-                  </div>
-                  <div>
-                    <label for="stPAccountNo" style="font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;display:block;white-space:nowrap;">계좌번호</label>
-                    <input class="ws-input" id="stPAccountNo" value="${escHtml(editBankParts.account)}" placeholder="예: 123-456-789012" oninput="onPartnerBankInput()">
-                  </div>
-                  <div>
-                    <label for="stPAccountHolder" style="font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;display:block;white-space:nowrap;">예금주</label>
-                    <input class="ws-input" id="stPAccountHolder" value="${escHtml(editBankParts.holder)}" placeholder="예: 홍길동, (주)한샘" oninput="onPartnerBankInput()">
-                  </div>
-                </div>
-                <input type="hidden" id="stPBankAccount" value="${escHtml(editBankFormatted || editBankRaw)}">
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">주력분야 및 특징</label>
-                  <input class="ws-input" id="stPFeature" value="${escHtml((editItem && editItem.feature) || "")}" placeholder="예: 30평형 전문 / 마감 디테일 우수">
-                </div>
-                <div>
-                  <label style="font-size:11px;font-weight:700;color:#334155;margin-bottom:3px;display:block;white-space:nowrap;">비고 / 메모</label>
-                  <input class="ws-input" id="stPNote" value="${escHtml((editItem && (editItem.note || editItem.memo)) || "")}" placeholder="특이사항 및 메모">
-                </div>
-                <div style="display:flex;gap:6px;">
+              ${buildPartnerEditorFieldsHtml(editItem, {
+                prefix: "st",
+                inlineFooterActionsHtml: `
                   <button type="button" class="btn-act-white" onclick="closePartnerForm()" style="height:32px;padding:0 12px;font-size:12px;">취소</button>
                   <button type="button" class="btn-act-blue" onclick="submitPartnerForm()" style="height:32px;padding:0 14px;font-size:12px;">${editItem ? "✓ 수정 완료" : "✓ 거래처 등록"}</button>
-                </div>
-              </div>
+                `
+              })}
             </div>` : "";
 
           const hasActiveFilters = !!(state.partnerSearchQuery || state.partnerBizFilter || state.partnerCatFilter || state.partnerPrioFilter || state.partnerStatusFilter);
@@ -30325,6 +30689,10 @@ end $$;`;
         }
         state._pendingSettingsDeletes = { partners: [], tasks: [], members: [] };
         state._pendingSettingsRecreates = { partners: [], tasks: [], members: [] };
+        state._partnersDataReady = true;
+        if (state.settingsData && state.dashData && typeof syncSettingsToDashData === "function") {
+          syncSettingsToDashData(state.settingsData, state.dashData);
+        }
         if (window.WSDataService) {
           const payloadSettings = state.settingsData;
           if (beforeSettingsSnap && typeof window.recordAuditLog === "function" && typeof window.computeSettingsAuditDiff === "function") {
@@ -30349,6 +30717,62 @@ end $$;`;
         window.closeModal("settingsModal");
         markAllDirty();
         renderActiveViews();
+      };
+
+      window.commitSettingsPartnerChanges = function (beforeSettingsSnap, opts) {
+        const o = opts || {};
+        if (!state.settingsData || typeof state.settingsData !== "object") {
+          state.settingsData = { partners: [], tasks: [], members: [] };
+        }
+        if (!Array.isArray(state.settingsData.partners)) state.settingsData.partners = [];
+        state._partnersDataReady = true;
+        if (typeof ensureStandardTasksInSettings === "function") {
+          ensureStandardTasksInSettings(state.settingsData);
+        }
+        const payloadSettings = state.settingsData;
+        if (typeof syncSettingsToDashData === "function") {
+          syncSettingsToDashData(payloadSettings, state.dashData);
+        }
+        if (beforeSettingsSnap && typeof window.recordAuditLog === "function" && typeof window.computeSettingsAuditDiff === "function") {
+          const diffRes = window.computeSettingsAuditDiff(beforeSettingsSnap, payloadSettings);
+          window.recordAuditLog("시스템", "설정 변경", "기준정보(거래처·공종·구성원)", diffRes);
+        }
+        let savePromise = null;
+        if (window.WSDataService) {
+          if (typeof window.WSDataService.saveSettingsCache === "function") {
+            window.WSDataService.saveSettingsCache(payloadSettings);
+          }
+          if (state.dashData && typeof window.WSDataService.saveDashboardCache === "function") {
+            window.WSDataService.saveDashboardCache(state.dashData);
+          }
+          if (typeof window.WSDataService.saveSettings === "function") {
+            savePromise = window.WSDataService.saveSettings(payloadSettings);
+            if (savePromise && typeof savePromise.then === "function") {
+              savePromise.then((r) => {
+                if (r && r.success === false && r.error) {
+                  showToast("⚠️ 저장 중 오류: " + r.error);
+                } else if (!o.quietAsyncSuccessToast && !o.toastText) {
+                  showToast("✅ " + ((r && r.message) || "거래처 정보가 저장되었습니다."));
+                }
+              }).catch((err) => {
+                showToast("⚠️ 저장 중 오류: " + (err && err.message ? err.message : String(err)));
+              });
+            }
+          }
+        }
+        try {
+          state._settingsBeforeSnap = JSON.parse(JSON.stringify(payloadSettings));
+        } catch (_) {}
+        if (typeof sanitizeUnregisteredMembers === "function") sanitizeUnregisteredMembers();
+        if (typeof syncUserSelectorOptions === "function") syncUserSelectorOptions();
+        if (typeof markAllDirty === "function") markAllDirty();
+        if (typeof renderActiveViews === "function") renderActiveViews();
+        const settingsEl = document.getElementById("settingsModal");
+        if (settingsEl && settingsEl.classList && settingsEl.classList.contains("open") && typeof renderSettingsModal === "function") {
+          renderSettingsModal();
+        }
+        if (o.toastText) showToast(o.toastText);
+        return savePromise;
       };
 
       // ================= [v3 Supabase 하이브리드 엔진 & 실시간 동기화] =================
@@ -31754,6 +32178,7 @@ end $$;`;
                   if (mergedDash.tasks) rawPayload.tasks = mergedDash.tasks;
                   if (mergedDash.partners) rawPayload.partners = mergedDash.partners;
                   if (mergedDash.partnerPhoneMap) rawPayload.partnerPhoneMap = mergedDash.partnerPhoneMap;
+                  if (mergedDash.partnerBankAccountMap) rawPayload.partnerBankAccountMap = mergedDash.partnerBankAccountMap;
                   if (mergedDash.memberPhoneMap) rawPayload.memberPhoneMap = mergedDash.memberPhoneMap;
                   if (mergedDash.memberRoleMap) rawPayload.memberRoleMap = mergedDash.memberRoleMap;
                   if (mergedDash.holidays) rawPayload.holidays = mergedDash.holidays;
@@ -32191,8 +32616,16 @@ end $$;`;
               label = "To-Do";
             } else if (key === "settings_main") {
               state.settingsData = typeof applyDeletedGuardsToSettingsData === "function" ? applyDeletedGuardsToSettingsData(data) : data;
+              state._partnersDataReady = true;
               if (typeof ensureStandardTasksInSettings === "function") ensureStandardTasksInSettings(state.settingsData);
-              if (state.dashData && typeof ensureStandardTasksInDashData === "function") ensureStandardTasksInDashData(state.dashData);
+              if (state.dashData && typeof syncSettingsToDashData === "function") {
+                syncSettingsToDashData(state.settingsData, state.dashData);
+                if (window.WSDataService && window.WSDataService.saveDashboardCache) {
+                  window.WSDataService.saveDashboardCache(state.dashData);
+                }
+              } else if (state.dashData && typeof ensureStandardTasksInDashData === "function") {
+                ensureStandardTasksInDashData(state.dashData);
+              }
               if (window.WSDataService && window.WSDataService.saveSettingsCache) {
                 window.WSDataService.saveSettingsCache(state.settingsData);
               }
@@ -32411,6 +32844,9 @@ end $$;`;
           }
           if (byKey.settings_main && typeof ensureStandardTasksInSettings === "function") {
             ensureStandardTasksInSettings(byKey.settings_main);
+          }
+          if (byKey.settings_main && byKey.dashboard_main && !byKey.dashboard_main.partnerBankAccountMap && typeof syncSettingsToDashData === "function") {
+            syncSettingsToDashData(byKey.settings_main, byKey.dashboard_main);
           }
           if (byKey.finance_db && typeof applyDeletedGuardsToFinanceData === "function") {
             byKey.finance_db = applyDeletedGuardsToFinanceData(byKey.finance_db);
@@ -33537,6 +33973,10 @@ end $$;`;
             if (settingsData && typeof ensureStandardTasksInSettings === "function") {
               ensureStandardTasksInSettings(settingsData);
             }
+            if (state.dashData && settingsData && typeof syncSettingsToDashData === "function") {
+              syncSettingsToDashData(settingsData, state.dashData);
+              if (ds.saveDashboardCache) ds.saveDashboardCache(state.dashData);
+            }
             if (!isSupabaseActive()) return orig.saveSettings.call(ds, settingsData);
             if (settingsData) ds.saveSettingsCache(settingsData);
             bgDualWrite("saveSettings", () => orig.saveSettings.call(ds, settingsData));
@@ -33546,34 +33986,43 @@ end $$;`;
               }
               await persistDomainSnapshot("settings_main", settingsData);
               if (state.dashData && settingsData) {
-                if (Array.isArray(settingsData.members)) {
-                  state.dashData.members = settingsData.members.map(m => m && m.name).filter(Boolean);
-                  const rMap = {};
-                  const pMap = {};
-                  settingsData.members.forEach(m => {
-                    if (!m || !m.name) return;
-                    if (m.role) rMap[m.name] = m.role;
-                    if (m.phone) pMap[m.name] = m.phone;
-                  });
-                  state.dashData.memberRoleMap = Object.assign({}, state.dashData.memberRoleMap || {}, rMap);
-                  state.dashData.memberPhoneMap = Object.assign({}, state.dashData.memberPhoneMap || {}, pMap);
-                }
-                if (Array.isArray(settingsData.tasks)) {
-                  state.dashData.tasks = settingsData.tasks.map(t => (t && (t.name || t.taskName))).filter(Boolean);
-                }
-                if (typeof ensureStandardTasksInDashData === "function") {
-                  ensureStandardTasksInDashData(state.dashData);
-                }
-                if (Array.isArray(settingsData.partners)) {
-                  state.dashData.partners = settingsData.partners.map(p => (p && (p.fullName || p.dropdownVal || (p.biz ? `${p.biz}_${p.name}` : p.name)))).filter(Boolean);
-                  const ppMap = {};
-                  settingsData.partners.forEach(p => {
-                    if (!p) return;
-                    const fn = p.fullName || p.dropdownVal || (p.biz ? `${p.biz}_${p.name}` : p.name);
-                    if (fn && p.phone) ppMap[fn] = p.phone;
-                    if (p.name && p.phone) ppMap[p.name] = p.phone;
-                  });
-                  state.dashData.partnerPhoneMap = Object.assign({}, state.dashData.partnerPhoneMap || {}, ppMap);
+                if (typeof syncSettingsToDashData === "function") {
+                  syncSettingsToDashData(settingsData, state.dashData);
+                } else {
+                  if (Array.isArray(settingsData.members)) {
+                    state.dashData.members = settingsData.members.map(m => m && m.name).filter(Boolean);
+                    const rMap = {};
+                    const pMap = {};
+                    settingsData.members.forEach(m => {
+                      if (!m || !m.name) return;
+                      if (m.role) rMap[m.name] = m.role;
+                      if (m.phone) pMap[m.name] = m.phone;
+                    });
+                    state.dashData.memberRoleMap = Object.assign({}, state.dashData.memberRoleMap || {}, rMap);
+                    state.dashData.memberPhoneMap = Object.assign({}, state.dashData.memberPhoneMap || {}, pMap);
+                  }
+                  if (Array.isArray(settingsData.tasks)) {
+                    state.dashData.tasks = settingsData.tasks.map(t => (t && (t.name || t.taskName))).filter(Boolean);
+                  }
+                  if (typeof ensureStandardTasksInDashData === "function") {
+                    ensureStandardTasksInDashData(state.dashData);
+                  }
+                  if (Array.isArray(settingsData.partners)) {
+                    state.dashData.partners = settingsData.partners.map(p => (p && (p.fullName || p.dropdownVal || (p.biz ? `${p.biz}_${p.name}` : p.name)))).filter(Boolean);
+                    const ppMap = {};
+                    const pbMap = {};
+                    settingsData.partners.forEach(p => {
+                      if (!p) return;
+                      const fn = p.fullName || p.dropdownVal || (p.biz ? `${p.biz}_${p.name}` : p.name);
+                      if (fn && p.phone) ppMap[fn] = p.phone;
+                      if (p.name && p.phone) ppMap[p.name] = p.phone;
+                      const bk = typeof getPartnerBankAccountStr === "function" ? getPartnerBankAccountStr(p) : String(p.bankAccount || p.account || "").trim();
+                      if (fn && bk) pbMap[fn] = bk;
+                      if (p.name && bk) pbMap[p.name] = bk;
+                    });
+                    state.dashData.partnerPhoneMap = ppMap;
+                    state.dashData.partnerBankAccountMap = pbMap;
+                  }
                 }
                 if (typeof applyDeletedGuardsToDashData === "function") applyDeletedGuardsToDashData(state.dashData);
                 markLocalDashMutation({ isMeta: true });
@@ -35676,7 +36125,11 @@ end $$;`;
           }
           if (settingsData) {
             state.settingsData = typeof applyDeletedGuardsToSettingsData === "function" ? applyDeletedGuardsToSettingsData(settingsData, { fromGas: !useSb }) : settingsData;
+            state._partnersDataReady = true;
             if (typeof ensureStandardTasksInSettings === "function") ensureStandardTasksInSettings(state.settingsData);
+            if (state.dashData && !state.dashData.partnerBankAccountMap && typeof syncSettingsToDashData === "function") {
+              syncSettingsToDashData(state.settingsData, state.dashData);
+            }
             if (!useSb && window.WSDataService && typeof window.WSDataService.saveSettingsCache === "function") {
               window.WSDataService.saveSettingsCache(state.settingsData);
             }

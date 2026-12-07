@@ -7676,6 +7676,443 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     );
   })());
 
+  // ========================================================
+  // [거래처 메인 탭(PC·모바일) 직접 추가·수정·삭제 및 settingsData·dashData·partnerPhoneMap·partnerBankAccountMap·Supabase 동기화 런타임 QA]
+  // ========================================================
+  pendingAsyncTests.push((async () => {
+    const idxHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const marker = '<script src="data/dashboard_data.js"></script>';
+    const mPos = idxHtml.indexOf(marker);
+    const sStart = idxHtml.indexOf('<script>', mPos) + '<script>'.length;
+    const sEnd = idxHtml.lastIndexOf('</script>');
+    const mainScript = idxHtml.slice(sStart, sEnd);
+    const dashDataScript = fs.readFileSync(path.join(__dirname, '..', 'data', 'dashboard_data.js'), 'utf8');
+
+    const decodeEnt = (s) => String(s || '')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&');
+
+    const makeClassList = () => {
+      const s = new Set();
+      return {
+        add: (...cs) => cs.forEach((c) => s.add(c)),
+        remove: (...cs) => cs.forEach((c) => s.delete(c)),
+        toggle: (c, f) => (f === undefined ? (s.has(c) ? (s.delete(c), false) : (s.add(c), true)) : (f ? (s.add(c), true) : (s.delete(c), false))),
+        contains: (c) => s.has(c)
+      };
+    };
+
+    const els = new Map();
+    const formFieldIds = [];
+    const makeEl = (id, attrs = {}) => {
+      let _innerHtml = '';
+      const el = {
+        id,
+        attrs: Object.assign({}, attrs),
+        dataset: {},
+        style: { setProperty: () => {} },
+        value: '',
+        textContent: '',
+        onclick: null,
+        classList: makeClassList(),
+        setAttribute(k, v) { this.attrs[k] = String(v); },
+        getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+        addEventListener: () => {},
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        contains: () => false,
+        closest: () => null,
+        focus: () => {},
+        get innerHTML() { return _innerHtml; },
+        set innerHTML(html) {
+          _innerHtml = String(html || '');
+          if (id === 'partnerEditModalBody') {
+            while (formFieldIds.length) {
+              els.delete(formFieldIds.pop());
+            }
+            const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
+            let im;
+            while ((im = inputRe.exec(_innerHtml)) !== null) {
+              const fid = im[1];
+              const valM = im[0].match(/\bvalue="([^"]*)"/i);
+              const fEl = makeEl(fid);
+              fEl.value = valM ? decodeEnt(valM[1]) : '';
+              els.set(fid, fEl);
+              formFieldIds.push(fid);
+            }
+            const selectRe = /<select\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/select>/gi;
+            let sm;
+            while ((sm = selectRe.exec(_innerHtml)) !== null) {
+              const sid = sm[1];
+              const body = sm[2];
+              const selOpt = body.match(/<option\b[^>]*\bselected\b[^>]*\bvalue="([^"]*)"/i)
+                || body.match(/<option\b[^>]*\bvalue="([^"]*)"[^>]*\bselected\b/i)
+                || body.match(/<option\b[^>]*\bvalue="([^"]*)"/i);
+              const sEl = makeEl(sid);
+              sEl.value = selOpt ? decodeEnt(selOpt[1]) : '';
+              els.set(sid, sEl);
+              formFieldIds.push(sid);
+            }
+            const spanRe = /<span\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/span>/gi;
+            let spm;
+            while ((spm = spanRe.exec(_innerHtml)) !== null) {
+              const spId = spm[1];
+              const spEl = makeEl(spId);
+              spEl.textContent = decodeEnt(spm[2].replace(/<[^>]+>/g, ''));
+              els.set(spId, spEl);
+              formFieldIds.push(spId);
+            }
+          } else if (id === 'pcPartnersMain') {
+            const tbM = _innerHtml.match(/<tbody\b[^>]*\bid="pcPartnersTbody"[^>]*>([\s\S]*?)<\/tbody>/i);
+            const tbEl = els.get('pcPartnersTbody') || makeEl('pcPartnersTbody');
+            tbEl.innerHTML = tbM ? tbM[1] : '';
+            els.set('pcPartnersTbody', tbEl);
+          } else if (id === 'm-page-partners') {
+            const mwM = _innerHtml.match(/<div\b[^>]*\bid="mPartnersListWrap"[^>]*>([\s\S]*?)<\/div>\s*$/i);
+            const mwEl = els.get('mPartnersListWrap') || makeEl('mPartnersListWrap');
+            mwEl.innerHTML = mwM ? mwM[1] : '';
+            els.set('mPartnersListWrap', mwEl);
+          }
+        }
+      };
+      return el;
+    };
+
+    [
+      'pcViewFrame', 'mobilePhoneFrame', 'mobileScreenInner', 'btnDevPc', 'btnDevMobile', 'mFilterBar', 'mSearchWrap', 'mHeaderAddBtn',
+      'pcCalSidebar', 'pcSiteSidebar', 'pcQuoteSidebar', 'pcCalMain', 'pcSiteMain', 'pcQuoteMain',
+      'pcHomeMain', 'pcTodoMain', 'pcFinanceMain', 'pcPartnersMain',
+      'mHomeMain', 'mCalMain', 'mSitesMain', 'mQuoteMain', 'mTodoMain', 'mobileFinanceMain', 'mPartnersMain',
+      'page-home', 'page-todo', 'page-calendar', 'page-sites', 'page-quote', 'page-finance', 'page-partners',
+      'm-page-home', 'm-page-todo', 'm-page-calendar', 'm-page-sites', 'm-page-quote', 'm-page-finance', 'm-page-partners',
+      'topAccessLockOverlay', 'topAccessPinInput', 'topAccessPinError', 'wsMembersAuthDl',
+      'userSelector', 'mUserSelector', 'pcUserBadge', 'mUserBadge', 'toastBanner', 'perfBadge',
+      'partnerEditModal', 'partnerEditModalTitle', 'partnerEditModalBody', 'partnerEditModalFooter',
+      'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter',
+      'settingsModal', 'settingsModalBody', 'settingsModalFooter'
+    ].forEach((id) => els.set(id, makeEl(id)));
+
+    const mockStore = new Map();
+    const pendingFetchPromises = [];
+    const trackedFetch = (rawUrl, init = {}) => {
+      const p = (async () => {
+        const u = new URL(String(rawUrl));
+        const method = String((init && init.method) || 'GET').toUpperCase();
+        const pathTail = u.pathname.split('/').filter(Boolean).slice(-2).join('/');
+        if (pathTail === 'rpc/ws_rpc_select_states') {
+          const body = init && init.body ? JSON.parse(init.body) : {};
+          const keys = Array.isArray(body.p_keys) ? new Set(body.p_keys) : null;
+          const rows = Array.from(mockStore.values()).filter((r) => !keys || keys.has(r.key));
+          return { ok: true, status: 200, text: async () => JSON.stringify(JSON.parse(JSON.stringify(rows))) };
+        }
+        if (pathTail === 'rpc/ws_rpc_upsert_states') {
+          const body = init && init.body ? JSON.parse(init.body) : {};
+          (body.p_rows || []).forEach((r) => {
+            if (r && r.key) mockStore.set(String(r.key), JSON.parse(JSON.stringify(r)));
+          });
+          return { ok: true, status: 200, text: async () => '[]' };
+        }
+        if (u.pathname.endsWith('/ws_state_store')) {
+          if (method === 'GET') {
+            const rows = Array.from(mockStore.values());
+            return { ok: true, status: 200, text: async () => JSON.stringify(JSON.parse(JSON.stringify(rows))) };
+          }
+          if (method === 'POST') {
+            const rows = init && init.body ? JSON.parse(init.body) : [];
+            (Array.isArray(rows) ? rows : [rows]).forEach((r) => {
+              if (r && r.key) mockStore.set(String(r.key), JSON.parse(JSON.stringify(r)));
+            });
+            return { ok: true, status: 201, text: async () => '[]' };
+          }
+        }
+        return { ok: true, status: 200, json: async () => ([]), text: async () => '[]' };
+      })();
+      pendingFetchPromises.push(p);
+      return p;
+    };
+
+    const storageMap = new Map();
+    storageMap.set('ws_supabase_v3_config_v1', JSON.stringify({
+      url: 'https://mock.supabase.local',
+      anonKey: 'mock_anon_key_123456',
+      engineMode: 'supabase',
+      dualWrite: false
+    }));
+
+    const sb = {
+      console, Math, Date, Number, String, Array, Object, Set, Map, JSON, RegExp, Promise, Error, TypeError,
+      parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent, URL, URLSearchParams,
+      fetch: trackedFetch,
+      setTimeout: (fn) => { if (typeof fn === 'function') fn(); return 0; },
+      clearTimeout: () => {},
+      requestAnimationFrame: (fn) => { if (typeof fn === 'function') fn(); return 0; },
+      performance: { now: () => 100 },
+      navigator: { maxTouchPoints: 0, userAgent: 'node-qa' },
+      innerWidth: 1440,
+      scrollTo: () => {},
+      confirm: () => false,
+      close: () => {},
+      location: { protocol: 'https:', hostname: 'kimver2.github.io', pathname: '/woosung-id/index.html', search: '', hash: '', href: 'https://kimver2.github.io/woosung-id/index.html' },
+      localStorage: {
+        getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+        setItem: (k, v) => storageMap.set(k, String(v)),
+        removeItem: (k) => storageMap.delete(k)
+      },
+      sessionStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      history: { state: null, length: 1, pushState: () => {}, replaceState: () => {} },
+      document: {
+        body: makeEl('body'),
+        documentElement: makeEl('html'),
+        activeElement: null,
+        cookie: '',
+        getElementById: (id) => els.get(id) || null,
+        querySelector: () => null,
+        querySelectorAll: (sel) => {
+          if (sel === '.page-container') return ['home', 'calendar', 'sites', 'todo', 'quote', 'partners', 'finance'].map((t) => els.get('page-' + t));
+          if (sel === '.m-page-pane') return ['home', 'calendar', 'sites', 'todo', 'quote', 'partners', 'finance'].map((t) => els.get('m-page-' + t));
+          return [];
+        },
+        addEventListener: () => {},
+        removeEventListener: () => {}
+      },
+      getSelection: () => ({ removeAllRanges: () => {} }),
+      getComputedStyle: () => ({ zIndex: '0' }),
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    };
+    sb.window = sb;
+    sb.global = sb;
+    sb.globalThis = sb;
+    sb.__WS_TEST_BYPASS_AUTH__ = true;
+    vm.createContext(sb);
+    vm.runInContext(dashDataScript, sb);
+    vm.runInContext(mainScript, sb);
+
+    sb.WSSupabaseV3.init();
+    const seedPartner = {
+      name: '기존전기',
+      biz: '전기',
+      category: '시공',
+      priority: '2팀',
+      manager: '이반장',
+      phone: '010-0000-0001',
+      status: '운영 중',
+      orderMethod: '전화',
+      feature: '조명 배선',
+      bankAccount: '신한 / 111-222-333 (기존전기)',
+      note: '기본업체',
+      memo: '기본업체',
+      fullName: '전기_기존전기',
+      dropdownVal: '전기_기존전기'
+    };
+    sb.state.dashData = {
+      generatedAt: '2026-12-07',
+      members: ['조항만', '송지은'],
+      holidays: {},
+      scopeCounts: { site: 0, single: 0, as: 0, newSite: 0 },
+      siteInfoMap: {},
+      sites: [],
+      partners: ['전기_기존전기'],
+      partnerPhoneMap: { '전기_기존전기': '010-0000-0001', '기존전기': '010-0000-0001' },
+      partnerBankAccountMap: { '전기_기존전기': '신한 / 111-222-333 (기존전기)', '기존전기': '신한 / 111-222-333 (기존전기)' }
+    };
+    sb.state.settingsData = {
+      members: [{ name: '조항만', role: '대표' }, { name: '송지은', role: '과장' }],
+      partners: [JSON.parse(JSON.stringify(seedPartner))],
+      tasks: [{ name: '착공', taskName: '착공', category: '사전/준비', note: '' }]
+    };
+    sb.state._partnersDataReady = true;
+    sb.applyAuthenticatedUser('송지은');
+
+    const flushAll = async () => {
+      for (let i = 0; i < 6; i++) {
+        await new Promise((r) => setTimeout(r, 10));
+        if (pendingFetchPromises.length) {
+          const batch = pendingFetchPromises.splice(0, pendingFetchPromises.length);
+          await Promise.all(batch);
+        }
+      }
+    };
+
+    // 1) 인증 잠금 상태에서는 추가/삭제 차단 안전장치 검증
+    els.get('topAccessLockOverlay').classList.add('open');
+    sb.openPartnerTabModal(-1);
+    const blockedOpenModal = !els.get('partnerEditModal').classList.contains('open');
+    sb.openDeleteConfirm('partner', 0);
+    const blockedDeleteConfirm = !els.get('deleteConfirmModal').classList.contains('open');
+    sb.executeDelete('partner', '0');
+    const blockedExecDelete = sb.state.settingsData.partners.length === 1;
+    els.get('topAccessLockOverlay').classList.remove('open');
+
+    // 2) PC & 모바일 거래처 탭 렌더링 및 추가/수정/삭제 컨트롤 노출 확인
+    sb.switchDeviceMode('pc');
+    sb.switchMainTab('partners');
+    const pcInitHtml = els.get('pcPartnersMain').innerHTML;
+    const pcHasControls = pcInitHtml.includes('openPartnerTabModal(-1)') && pcInitHtml.includes("openDeleteConfirm('partner', 0)");
+
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('partners');
+    const mobInitHtml = els.get('m-page-partners').innerHTML;
+    const mobHasControls = mobInitHtml.includes('openPartnerTabModal(-1)') && mobInitHtml.includes("openDeleteConfirm('partner', 0)");
+    sb.switchDeviceMode('pc');
+
+    // 3) 거래처 탭에서 신규 거래처 추가 + 저장 -> settingsData, dashData, maps, settings_main, audit_logs 동기화 검증
+    sb.openPartnerTabModal(-1);
+    const addModalOpenOk = els.get('partnerEditModal').classList.contains('open') && Boolean(els.get('ptPName'));
+    els.get('ptPName').value = '큐브타일';
+    els.get('ptPBiz').value = '타일';
+    els.get('ptPCat').value = '시공';
+    els.get('ptPPrio').value = '1팀';
+    els.get('ptPMgr').value = '박소장';
+    els.get('ptPPhone').value = '01012345678';
+    els.get('ptPStatus').value = '운영 중';
+    els.get('ptPOrder').value = '카톡';
+    els.get('ptPBankName').value = '국민';
+    els.get('ptPAccountNo').value = '123-456-789012';
+    els.get('ptPAccountHolder').value = '박소장';
+    sb.onPartnerBankInput('pt');
+    els.get('ptPFeature').value = '대형타일 전문';
+    els.get('ptPNote').value = '오전 8시 시작';
+    const bankPreviewOk = els.get('ptPBankAccount').value === '국민 / 123-456-789012 (박소장)';
+    sb.submitPartnerTabModal();
+    await flushAll();
+
+    const addedItem = sb.state.settingsData.partners[0];
+    const storeSetAfterAdd = (mockStore.get('settings_main') || {}).payload || {};
+    const storeDashAfterAdd = (mockStore.get('dashboard_main') || {}).payload || {};
+    const storeAuditAfterAdd = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+    const pcAfterAddHtml = els.get('pcPartnersMain').innerHTML;
+
+    const addSyncOk = Boolean(
+      addModalOpenOk &&
+      bankPreviewOk &&
+      !els.get('partnerEditModal').classList.contains('open') &&
+      addedItem &&
+      addedItem.fullName === '타일_큐브타일' &&
+      addedItem.phone === '010-1234-5678' &&
+      addedItem.bankAccount === '국민 / 123-456-789012 (박소장)' &&
+      sb.state.dashData.partners.includes('타일_큐브타일') &&
+      sb.state.dashData.partnerPhoneMap['타일_큐브타일'] === '010-1234-5678' &&
+      sb.state.dashData.partnerPhoneMap['큐브타일'] === '010-1234-5678' &&
+      sb.state.dashData.partnerBankAccountMap['타일_큐브타일'] === '국민 / 123-456-789012 (박소장)' &&
+      sb.state.dashData.partnerBankAccountMap['큐브타일'] === '국민 / 123-456-789012 (박소장)' &&
+      (storeSetAfterAdd.partners || []).some((p) => p.fullName === '타일_큐브타일' && p.bankAccount === '국민 / 123-456-789012 (박소장)') &&
+      (storeDashAfterAdd.partners || []).includes('타일_큐브타일') &&
+      storeDashAfterAdd.partnerPhoneMap['타일_큐브타일'] === '010-1234-5678' &&
+      storeDashAfterAdd.partnerBankAccountMap['타일_큐브타일'] === '국민 / 123-456-789012 (박소장)' &&
+      storeAuditAfterAdd.some((l) => l.action === '설정 변경' && String(l.detail || '').includes('큐브타일')) &&
+      pcAfterAddHtml.includes('큐브타일') &&
+      pcAfterAddHtml.includes('123-456-789012')
+    );
+
+    // 4) 필터 적용 시에도 원본 인덱스(originalIdx) 정확 매핑 + 수정 시 전체 항목(우선순위 포함) 보존·갱신 검증
+    sb.onPartnerTabSearchInput('기존전기');
+    const filteredTbodyHtml = (els.get('pcPartnersTbody') || {}).innerHTML || '';
+    const filterOriginalIdxOk = filteredTbodyHtml.includes('기존전기') &&
+      !filteredTbodyHtml.includes('큐브타일') &&
+      filteredTbodyHtml.includes('openPartnerTabModal(1)') &&
+      filteredTbodyHtml.includes("openDeleteConfirm('partner', 1)");
+    const renderedFilteredRow = sb.getFilteredPartnersForTab();
+    const origIdxForSeed = sb.getPartnersListForTab().indexOf(renderedFilteredRow[0]);
+    sb.clearPartnerTabSearch('pc');
+
+    sb.openPartnerTabModal(0);
+    const editLoadedPrioOk = els.get('ptPPrio').value === '1팀';
+    els.get('ptPBiz').value = '석재';
+    els.get('ptPPhone').value = '01098765432';
+    els.get('ptPBankName').value = '하나';
+    els.get('ptPAccountNo').value = '999-888-777666';
+    els.get('ptPAccountHolder').value = '큐브';
+    sb.onPartnerBankInput('pt');
+    els.get('ptPOrder').value = '문자';
+    els.get('ptPFeature').value = '수입석재 시공';
+    els.get('ptPNote').value = '수정된 비고';
+    sb.submitPartnerTabModal();
+    await flushAll();
+
+    const editedItem = sb.state.settingsData.partners[0];
+    const storeSetAfterEdit = (mockStore.get('settings_main') || {}).payload || {};
+    sb.state.settingsTab = 'partners';
+    sb.openSettingsModal();
+    const settingsModalHasEdited = els.get('settingsModalBody').innerHTML.includes('큐브타일') && els.get('settingsModalBody').innerHTML.includes('999-888-777666');
+    sb.closeModal('settingsModal');
+
+    const editSyncOk = Boolean(
+      filterOriginalIdxOk &&
+      origIdxForSeed === 1 &&
+      editLoadedPrioOk &&
+      editedItem &&
+      editedItem.fullName === '석재_큐브타일' &&
+      editedItem.phone === '010-9876-5432' &&
+      editedItem.bankAccount === '하나 / 999-888-777666 (큐브)' &&
+      editedItem.orderMethod === '문자' &&
+      editedItem.feature === '수입석재 시공' &&
+      editedItem.note === '수정된 비고' &&
+      sb.state.dashData.partners.includes('석재_큐브타일') &&
+      !sb.state.dashData.partners.includes('타일_큐브타일') &&
+      sb.state.dashData.partnerPhoneMap['타일_큐브타일'] === undefined &&
+      sb.state.dashData.partnerBankAccountMap['타일_큐브타일'] === undefined &&
+      sb.state.dashData.partnerPhoneMap['석재_큐브타일'] === '010-9876-5432' &&
+      sb.state.dashData.partnerBankAccountMap['석재_큐브타일'] === '하나 / 999-888-777666 (큐브)' &&
+      (storeSetAfterEdit.partners || []).some((p) => p.fullName === '석재_큐브타일' && p.phone === '010-9876-5432') &&
+      settingsModalHasEdited
+    );
+
+    // 5) 거래처 탭 직접 삭제 확인 모달 + tombstone + maps 정리 + 재등록 허용 검증
+    sb.openDeleteConfirm('partner', 0);
+    const delConfirmOpenOk = els.get('deleteConfirmModal').classList.contains('open') && els.get('deleteConfirmBody').innerHTML.includes('큐브타일');
+    sb.executeDelete('partner', '0');
+    await flushAll();
+
+    const storeSetAfterDel = (mockStore.get('settings_main') || {}).payload || {};
+    const storeTombAfterDel = (mockStore.get('deleted_tombstones') || {}).payload || {};
+    const storeAuditAfterDel = ((mockStore.get('audit_logs') || {}).payload || {}).list || [];
+    const pcAfterDelHtml = els.get('pcPartnersMain').innerHTML;
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('partners');
+    const mobAfterDelHtml = els.get('m-page-partners').innerHTML;
+    sb.switchDeviceMode('pc');
+
+    const delSyncOk = Boolean(
+      delConfirmOpenOk &&
+      !els.get('deleteConfirmModal').classList.contains('open') &&
+      sb.state.settingsData.partners.length === 1 &&
+      !sb.state.dashData.partners.includes('석재_큐브타일') &&
+      sb.state.dashData.partnerPhoneMap['석재_큐브타일'] === undefined &&
+      sb.state.dashData.partnerBankAccountMap['석재_큐브타일'] === undefined &&
+      !(storeSetAfterDel.partners || []).some((p) => p.fullName === '석재_큐브타일') &&
+      Boolean(storeTombAfterDel.settings && storeTombAfterDel.settings.partners && storeTombAfterDel.settings.partners['석재_큐브타일'] && storeTombAfterDel.settings.partners['석재_큐브타일'].deletedAt > 0) &&
+      storeAuditAfterDel.some((l) => l.action === '설정 변경' && String(l.detail || '').includes('삭제')) &&
+      !pcAfterDelHtml.includes('큐브타일') &&
+      !mobAfterDelHtml.includes('큐브타일')
+    );
+
+    // 삭제된 거래처 동일명으로 재등록 시 recreatedAt > deletedAt 갱신으로 부활 차단 해제 검증
+    sb.openPartnerTabModal(-1);
+    els.get('ptPName').value = '큐브타일';
+    els.get('ptPBiz').value = '석재';
+    els.get('ptPPhone').value = '010-5555-6666';
+    sb.submitPartnerTabModal();
+    await flushAll();
+    const storeTombAfterRecreate = (mockStore.get('deleted_tombstones') || {}).payload || {};
+    const recreateEntry = storeTombAfterRecreate.settings && storeTombAfterRecreate.settings.partners && storeTombAfterRecreate.settings.partners['석재_큐브타일'];
+    const recreateOk = Boolean(
+      recreateEntry &&
+      recreateEntry.recreatedAt > recreateEntry.deletedAt &&
+      sb.state.settingsData.partners.some((p) => p.fullName === '석재_큐브타일') &&
+      sb.state.dashData.partnerPhoneMap['석재_큐브타일'] === '010-5555-6666'
+    );
+
+    assertTest(
+      '거래처 메인 탭(PC·모바일) 직접 추가·수정·삭제, 인증 잠금 차단 및 settingsData·dashData·partnerPhoneMap·partnerBankAccountMap·Supabase·Tombstone·AuditLog 동기화 검증',
+      Boolean(blockedOpenModal && blockedDeleteConfirm && blockedExecDelete && pcHasControls && mobHasControls && addSyncOk && editSyncOk && delSyncOk && recreateOk),
+      `blocked=(${blockedOpenModal},${blockedDeleteConfirm},${blockedExecDelete}), controls=(${pcHasControls},${mobHasControls}), addSync=${addSyncOk}, editSync=${editSyncOk}, delSync=${delSyncOk}, recreate=${recreateOk}`
+    );
+  })());
+
 Promise.all(pendingAsyncTests).then(() => {
 if (isVerbose) {
   rawConsoleLog('\n========================================================');
