@@ -926,8 +926,16 @@
     .kpi-tile:hover { border-color: #93c5fd; }
     .kpi-tile-lbl { font-size: 11px; font-weight: 600; color: var(--text-muted); }
     .kpi-tile-val { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px; }
-    .kpi-tile.delay { background: #fef2f2; border-color: #fecaca; }
+    .kpi-tile.delay { background: #fef2f2; border-color: #fecaca; transition: all 0.15s ease; }
+    .kpi-tile.delay:hover { background: #fee2e2; border-color: #f87171; }
     .kpi-tile.delay .kpi-tile-lbl, .kpi-tile.delay .kpi-tile-val { color: #dc2626; }
+    .kpi-tile.delay.active { background: #dc2626; border-color: #991b1b; box-shadow: 0 2px 8px rgba(220,38,38,0.28); }
+    .kpi-tile.delay.active:hover { background: #b91c1c; border-color: #7f1d1d; }
+    .kpi-tile.delay.active .kpi-tile-lbl, .kpi-tile.delay.active .kpi-tile-val { color: #ffffff; }
+    .kpi-delay-on-tag {
+      display: inline-block; font-size: 9px; font-weight: 800; line-height: 1.3;
+      background: rgba(255,255,255,0.24); color: #ffffff; padding: 0 4px; border-radius: 3px; margin-left: 3px; vertical-align: middle;
+    }
 
     .mini-calendar-box { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
     .mc-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
@@ -1188,6 +1196,14 @@
     .pc-cal-chips-wrap .m-pill-chip .del-x:hover {
       color: #dc2626;
     }
+    .m-pill-chip.cal-delay-only-chip,
+    .pc-cal-chips-wrap .m-pill-chip.cal-delay-only-chip {
+      background: #fef2f2; border-color: #f87171; color: #b91c1c;
+    }
+    .m-pill-chip.cal-delay-only-chip .del-x,
+    .pc-cal-chips-wrap .m-pill-chip.cal-delay-only-chip .del-x { color: #b91c1c; }
+    .m-pill-chip.cal-delay-only-chip .del-x:hover,
+    .pc-cal-chips-wrap .m-pill-chip.cal-delay-only-chip .del-x:hover { color: #7f1d1d; }
     .pc-cal-site-picker-wrap { position: relative; display: inline-flex; align-items: center; }
     .cal-scope-picker-btn {
       cursor: pointer; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af;
@@ -3761,6 +3777,8 @@ end $$;`;
         calSelectedScope: "all",
         calSitePickerOpen: false,
         calSitePickerCustom: false,
+        calOnlyDelayed: false,
+        _calDelayAutoJumpPrev: null,
         selectedSiteKey: null,
         siteTaskStatusFilter: "all",
         siteTaskSearch: "",
@@ -5029,6 +5047,8 @@ end $$;`;
         const hasMemberFilter = !!m;
         const hasKeywordFilter = !!q;
         const includeAllScopes = opts.includeAllScopes !== undefined ? Boolean(opts.includeAllScopes) : true;
+        const onlyDelayed = opts.onlyDelayed !== undefined ? Boolean(opts.onlyDelayed) : Boolean(state.calOnlyDelayed);
+        const todayYmd = onlyDelayed ? getTodayYmd() : "";
         const isCustomPicker = Boolean(state.calSitePickerCustom);
         const isGlobalSearch = hasKeywordFilter;
         const result = [];
@@ -5058,6 +5078,7 @@ end $$;`;
             const startYmd = parseYmdFromTask(task);
             if (!startYmd) return;
             const endYmd = parseEndYmdFromTask(task, startYmd);
+            if (onlyDelayed && !isTaskDelayed(task, todayYmd)) return;
             result.push({ site, task, startYmd, endYmd });
           });
         });
@@ -5587,7 +5608,11 @@ end $$;`;
 
         const emptyMsg = onlyConflict && model.conflicts.length === 0
           ? "이번 주에는 겹치는 협력업체 일정이 없습니다. 👍"
-          : (hasSubFilter ? "선택한 필터 조건에 해당하는 주간 공정이 없습니다." : "이번 주에 등록된 공정이 없습니다.");
+          : (state.calOnlyDelayed && ganttEvents.length === 0
+              ? "선택한 조건에 지연된 공정이 없습니다."
+              : (state.calOnlyDelayed
+                  ? "이번 주에는 지연된 공정이 없습니다."
+                  : (hasSubFilter ? "선택한 필터 조건에 해당하는 주간 공정이 없습니다." : "이번 주에 등록된 공정이 없습니다.")));
 
         return `
           <div class="ws-gantt-panel">
@@ -6711,7 +6736,7 @@ end $$;`;
         const firstDay = new Date(year, month - 1, 1).getDay();
         const daysInMonth = new Date(year, month, 0).getDate();
 
-        const eventsByDay = expandEventsByDay(getFilteredCalendarTasks());
+        const eventsByDay = expandEventsByDay(getFilteredCalendarTasks({ onlyDelayed: mode === "calendar" && Boolean(state.calOnlyDelayed) }));
         const ym = year + "-" + String(month).padStart(2, "0");
 
         let mcCells = `<span class="mc-head" style="color:#ef4444;">일</span><span class="mc-head">월</span><span class="mc-head">화</span><span class="mc-head">수</span><span class="mc-head">목</span><span class="mc-head">금</span><span class="mc-head" style="color:#2563eb;">토</span>`;
@@ -6755,6 +6780,12 @@ end $$;`;
           .join("");
         const calAllCount = ((counts.site || 0) + (counts.single || 0) + (counts.as || 0)) || (calFilterInfo ? calFilterInfo.allActive.length : 0);
 
+        const isCalDelayActive = mode === "calendar" && Boolean(state.calOnlyDelayed);
+        const delayTileOnclick = mode === "calendar" ? "toggleCalDelayedOnly()" : "openDelayedSitesFromHome(false)";
+        const delayTileTitle = mode === "calendar"
+          ? (isCalDelayActive ? "지연 공종만 보기 해제 (전체 일정 보기)" : "클릭하면 지연된 공종만 캘린더에 표시합니다")
+          : "지연 공정이 있는 현장으로 이동";
+
         return `
           ${mode === "quote"
             ? `<button type="button" class="btn-new-task-big" onclick="openEstimateModal(null)">➕ ${qCat === "single" ? "새 단건 등록" : qCat === "as" ? "새 AS 접수 등록" : "새 신규견적 등록"}</button>`
@@ -6765,8 +6796,8 @@ end $$;`;
               <div class="kpi-tile-lbl">오늘 진행</div>
               <div class="kpi-tile-val" style="color:#2563eb;">${kpiToday}건</div>
             </div>
-            <div class="kpi-tile delay" onclick="openDelayedSitesFromHome(false)">
-              <div class="kpi-tile-lbl">공정 지연 ⚠️</div>
+            <div class="kpi-tile delay ${isCalDelayActive ? "active" : ""}" onclick="${delayTileOnclick}" title="${escHtml(delayTileTitle)}">
+              <div class="kpi-tile-lbl">공정 지연 ⚠️${isCalDelayActive ? '<span class="kpi-delay-on-tag">ON</span>' : ""}</div>
               <div class="kpi-tile-val">${kpiDelayed}건</div>
             </div>
           </div>
@@ -7519,6 +7550,7 @@ end $$;`;
         const hasSubsetSites = Boolean(state.calSitePickerCustom && (selectedCalCount < allCalActive.length || calScope !== "all"));
 
         const chips = [renderPcCalSitePickerHtml()];
+        if (state.calOnlyDelayed) chips.push(`<span class="m-pill-chip cal-delay-only-chip">⚠️ <b>지연만 보기</b> <span class="del-x" onclick="toggleCalDelayedOnly(false)">✕</span></span>`);
         if (state.memberFilter) chips.push(`<span class="m-pill-chip">👤 <b>${escHtml(state.memberFilter)}</b> <span class="del-x" onclick="onMemberFilterChange('')">✕</span></span>`);
         if (state.searchQuery.trim()) chips.push(`<span class="m-pill-chip">🔍 <b>"${escHtml(state.searchQuery.trim())}"</b> <span class="del-x" onclick="clearGlobalSearch()">✕</span></span>`);
 
@@ -7674,13 +7706,15 @@ end $$;`;
             </div>
             ${bodyHtml}
           `;
+          const monthTitleEl = pcCalEl.querySelector("#pcMonthTitle");
+          if (monthTitleEl) monthTitleEl.textContent = `${state.calYear}년 ${state.calMonth}월`;
           const countEl = pcCalEl.querySelector(".cal-count-capsule");
           if (countEl) countEl.innerHTML = `총 <strong>${visibleCalCount}건</strong> <span class="dot">·</span> 다중일자 포함`;
           const chipsEl = pcCalEl.querySelector(".pc-cal-chips-wrap");
           if (chipsEl) {
             chipsEl.innerHTML = `
               ${chips.join("")}
-              ${(hasSubsetSites || state.calSitePickerCustom || state.memberFilter || state.searchQuery.trim()) ? `<button type="button" class="btn-tool-tag" onclick="resetAllFilters()" style="height:32px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;background:#fff;border:1px solid #cbd5e1;cursor:pointer;">초기화</button>` : ""}
+              ${(hasSubsetSites || state.calSitePickerCustom || state.calOnlyDelayed || state.memberFilter || state.searchQuery.trim()) ? `<button type="button" class="btn-tool-tag" onclick="resetAllFilters()" style="height:32px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;background:#fff;border:1px solid #cbd5e1;cursor:pointer;">초기화</button>` : ""}
             `;
             const newPickerList = document.getElementById("pcCalSitePickerList");
             if (newPickerList && prevPickerScrollTop > 0) newPickerList.scrollTop = prevPickerScrollTop;
@@ -7702,7 +7736,7 @@ end $$;`;
           return;
         }
 
-        const hasChips = chips.length > 0 || hasSubsetSites || Boolean(state.calSitePickerCustom) || Boolean(state.memberFilter) || Boolean(state.searchQuery.trim());
+        const hasChips = chips.length > 0 || hasSubsetSites || Boolean(state.calSitePickerCustom) || Boolean(state.calOnlyDelayed) || Boolean(state.memberFilter) || Boolean(state.searchQuery.trim());
         setInnerHtmlPreservingActiveInput(pcCalEl, `
           <div class="pc-cal-toolbar">
             <div class="pc-cal-toolbar-left">
@@ -7715,7 +7749,7 @@ end $$;`;
               ${hasChips ? `
                 <div class="pc-cal-chips-wrap">
                   ${chips.join("")}
-                  ${(hasSubsetSites || state.calSitePickerCustom || state.memberFilter || state.searchQuery.trim()) ? `<button type="button" class="btn-tool-tag" onclick="resetAllFilters()" style="height:32px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;background:#fff;border:1px solid #cbd5e1;cursor:pointer;">초기화</button>` : ""}
+                  ${(hasSubsetSites || state.calSitePickerCustom || state.calOnlyDelayed || state.memberFilter || state.searchQuery.trim()) ? `<button type="button" class="btn-tool-tag" onclick="resetAllFilters()" style="height:32px;padding:0 10px;border-radius:8px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;background:#fff;border:1px solid #cbd5e1;cursor:pointer;">초기화</button>` : ""}
                 </div>
               ` : ""}
               <div class="pc-cal-divider"></div>
@@ -18614,6 +18648,7 @@ end $$;`;
           : "📂 전체 (현장·단건·AS) ▾";
 
         const filterChips = [];
+        if (state.calOnlyDelayed) filterChips.push(`<span class="m-pill-chip cal-delay-only-chip">⚠️ <b>지연만 보기</b> <span class="del-x" onclick="toggleCalDelayedOnly(false)">✕</span></span>`);
         if (state.memberFilter) filterChips.push(`<span class="m-pill-chip">👤 <b>${escHtml(state.memberFilter)}</b> <span class="del-x" onclick="onMMemberClick('')">✕</span></span>`);
         if (state.searchQuery.trim()) filterChips.push(`<span class="m-pill-chip">🔍 <b>"${escHtml(state.searchQuery.trim())}"</b> <span class="del-x" onclick="clearGlobalSearch()">✕</span></span>`);
 
@@ -20513,6 +20548,8 @@ end $$;`;
           state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           state.calSitePickerOpen = false;
+          state.calOnlyDelayed = false;
+          state._calDelayAutoJumpPrev = null;
           if (typeof getAllCalActiveSites === "function") {
             state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
           } else if (typeof getActiveScopeSites === "function") {
@@ -25384,6 +25421,8 @@ end $$;`;
         state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
+        state.calOnlyDelayed = false;
+        state._calDelayAutoJumpPrev = null;
         state.checkedSiteKeys = new Set(pool.map((s) => s.siteKey));
         state._tempCheckedSiteKeys = new Set(state.checkedSiteKeys);
         window.closeModal("mobileSiteFilterModal");
@@ -35263,6 +35302,8 @@ end $$;`;
           state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           state.calSitePickerOpen = false;
+          state.calOnlyDelayed = false;
+          state._calDelayAutoJumpPrev = null;
           state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
         }
         document.querySelectorAll(".nav-tab-item").forEach((btn) => btn.classList.toggle("active", btn.getAttribute("data-tab") === tabKey));
@@ -35329,6 +35370,8 @@ end $$;`;
           state.calSelectedScope = "all";
           state.calSitePickerCustom = false;
           state.calSitePickerOpen = false;
+          state.calOnlyDelayed = false;
+          state._calDelayAutoJumpPrev = null;
           state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
         }
         document.querySelectorAll(".m-bottom-btn").forEach((btn) => btn.classList.toggle("active", btn.getAttribute("data-mtab") === tabKey));
@@ -35479,6 +35522,8 @@ end $$;`;
         state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
+        state.calOnlyDelayed = false;
+        state._calDelayAutoJumpPrev = null;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
         window.onGlobalSearch("");
       };
@@ -35486,6 +35531,7 @@ end $$;`;
         const inCalTab = (state.device === "pc" && state.pcTab === "calendar") || (state.device === "mobile" && state.mobileTab === "calendar");
         const isWeek = !forceMonth && inCalTab && ((state.device === "pc" && (state.calViewMode === "week" || state.calViewMode === "gantt")) || (state.device === "mobile" && (state.mobileCalMode === "week" || state.mobileCalMode === "gantt")));
         state._lastCalSlideDir = delta > 0 ? "next" : "prev";
+        state._calDelayAutoJumpPrev = null;
         state.userSelectedCalDay = true;
         if (isWeek) {
           state.selectedDayStr = addDaysYmd(state.selectedDayStr || getTodayYmd(), delta * 7);
@@ -35554,6 +35600,7 @@ end $$;`;
         state.calMonth = Number(ymd.slice(5, 7));
         state.selectedDayStr = ymd;
         state.userSelectedCalDay = false;
+        state._calDelayAutoJumpPrev = null;
         markAllDirty(); renderActiveViews();
       };
       window.setCalViewMode = function (mode) { state.calViewMode = mode; state.dirtyPcTabs.calendar = true; renderActiveViews(); recordNavHistory(); };
@@ -35564,6 +35611,7 @@ end $$;`;
           state.calMonth = Number(ymd.slice(5, 7));
         }
         state.userSelectedCalDay = true;
+        state._calDelayAutoJumpPrev = null;
         state.dirtyMobileTabs.calendar = true;
         state.dirtyPcTabs.calendar = true;
         renderActiveViews();
@@ -35682,7 +35730,69 @@ end $$;`;
         state.calSelectedScope = "all";
         state.calSitePickerCustom = false;
         state.calSitePickerOpen = false;
+        state.calOnlyDelayed = false;
+        state._calDelayAutoJumpPrev = null;
         state.checkedSiteKeys = new Set(getAllCalActiveSites().map((s) => s.siteKey));
+        state.dirtyPcTabs.calendar = true;
+        state.dirtyMobileTabs.calendar = true;
+        renderActiveViews();
+      };
+      window.toggleCalDelayedOnly = function (forceVal) {
+        const nextVal = (typeof forceVal === "boolean") ? forceVal : !Boolean(state.calOnlyDelayed);
+        state.calSitePickerOpen = false;
+        if (nextVal) {
+          ensureCheckedSitesInitialized();
+          const eff = getEffectiveCalSelectedSiteKeys();
+          if (eff.size === 0) {
+            const scopeTab = (state.calSelectedScope === "site" || state.calSelectedScope === "single" || state.calSelectedScope === "as")
+              ? state.calSelectedScope
+              : "all";
+            const restored = new Set();
+            getAllCalActiveSites().forEach((s) => {
+              if (scopeTab === "all" || (s.scope || "site") === scopeTab) restored.add(s.siteKey);
+            });
+            state.checkedSiteKeys = restored;
+            syncCalPickerCustomFlag();
+          }
+          state.calOnlyDelayed = true;
+          const filteredDelayed = getFilteredCalendarTasks({ includeAllScopes: true, onlyDelayed: true });
+          const activeMode = state.device === "mobile" ? state.mobileCalMode : state.calViewMode;
+          const visibleNow = countCalendarVisibleEvents(filteredDelayed, activeMode, state.calYear, state.calMonth, state.selectedDayStr);
+          if (visibleNow === 0 && filteredDelayed.length > 0) {
+            const sorted = filteredDelayed.slice().sort((a, b) => String(b.endYmd || b.startYmd || "").localeCompare(String(a.endYmd || a.startYmd || "")));
+            const latestYmd = sorted[0] && (sorted[0].endYmd || sorted[0].startYmd);
+            if (latestYmd && /^\d{4}-\d{2}-\d{2}$/.test(latestYmd)) {
+              state._calDelayAutoJumpPrev = {
+                calYear: state.calYear,
+                calMonth: state.calMonth,
+                selectedDayStr: state.selectedDayStr,
+                userSelectedCalDay: Boolean(state.userSelectedCalDay)
+              };
+              state.selectedDayStr = latestYmd;
+              state.calYear = Number(latestYmd.slice(0, 4));
+              state.calMonth = Number(latestYmd.slice(5, 7));
+              state.userSelectedCalDay = true;
+            }
+          } else {
+            state._calDelayAutoJumpPrev = null;
+          }
+          if (typeof showToast === "function") {
+            showToast(filteredDelayed.length > 0 ? "⚠️ 지연된 공정만 표시합니다. (다시 누르면 해제)" : "현재 필터 조건에 지연된 공정이 없습니다.");
+          }
+        } else {
+          state.calOnlyDelayed = false;
+          if (state._calDelayAutoJumpPrev) {
+            const prevNav = state._calDelayAutoJumpPrev;
+            state._calDelayAutoJumpPrev = null;
+            state.calYear = prevNav.calYear;
+            state.calMonth = prevNav.calMonth;
+            state.selectedDayStr = prevNav.selectedDayStr;
+            state.userSelectedCalDay = prevNav.userSelectedCalDay;
+          }
+          if (typeof showToast === "function") {
+            showToast("지연 공정만 보기 필터가 해제되었습니다.");
+          }
+        }
         state.dirtyPcTabs.calendar = true;
         state.dirtyMobileTabs.calendar = true;
         renderActiveViews();
@@ -36547,6 +36657,8 @@ end $$;`;
         state.calSelectedScope = "all";
         state.calSitePickerOpen = false;
         state.calSitePickerCustom = false;
+        state.calOnlyDelayed = false;
+        state._calDelayAutoJumpPrev = null;
         state.checkedSiteKeys = null;
         const tabKeysToRemove = [
           "ws_active_tab", "ws_pc_tab", "ws_mobile_tab", "ws_tab",

@@ -6691,6 +6691,139 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       initMonthOk && switchInLeftOk && ganttPickerBtnOk && integratedRowsOk && barScopeBadgesOk && pcWeekMonStartOk && monthChipShownOk && weekAllScopesOk && pickerPopoverGroupsOk && crossScopeMonthOk && crossScopeGanttOk && pcSideSingleOk && pcResetAllOk && sitesAsOk && reenterCalFromAsSitesOk && progressLabelOk && startBadgeOk && modePersistedAcrossTabsOk && selectCalDayOk && resetToMonthOk && mobDefaultMonthOk && mobWeekAllScopesOk && mobSingleFilterOk && mobResetAllSitesOk && mobileIntegratedOk && mobMonSunWeekOk && mobNextWeekOk && mobPrevWeekOk && mobResetTodayOk,
       `initMonth=${initMonthOk}, switchLeft=${switchInLeftOk}, pickerBtn=${ganttPickerBtnOk}, integrated=${integratedRowsOk}, barBadges=${barScopeBadgesOk}, pcMon=${pcWeekMonStartOk}, monthChip=${monthChipShownOk}, weekAll=${weekAllScopesOk}, pickerPop=${pickerPopoverGroupsOk}, crossMonth=${crossScopeMonthOk}, crossGantt=${crossScopeGanttOk}, pcSideSingle=${pcSideSingleOk}, pcReset=${pcResetAllOk}, sitesAs=${sitesAsOk}, reenterCal=${reenterCalFromAsSitesOk}, progLabel=${progressLabelOk}, startBadge=${startBadgeOk}, persist=${modePersistedAcrossTabsOk}, selDay=${selectCalDayOk}, reset=${resetToMonthOk}, mobDef=${mobDefaultMonthOk}, mobWeek=${mobWeekAllScopesOk}, mobSingle=${mobSingleFilterOk}, mobResetAll=${mobResetAllSitesOk}, mob=${mobileIntegratedOk}, mobMonSun=${mobMonSunWeekOk}, mobNext=${mobNextWeekOk}, mobPrev=${mobPrevWeekOk}, mobReset=${mobResetTodayOk}`
     );
+
+    // D) 캘린더 좌측 사이드바 '공정 지연' 카드 클릭 시 지연된 공종만 필터링 (월간/주간/타임라인·카운트 유지·강조/해제/복원/현장탭 비간섭)
+    sb.switchDeviceMode('pc');
+    sb.switchMainTab('calendar');
+    // 요일/월말 경계에 무관하게 동일 월·주 안에 지연 공정(end < today)과 진행중 정상 공정(past..future, end >= today)이 함께 보이도록 보강
+    const futSiteObj = sb.state.dashData.sites.find((s) => s.siteKey === 'FUTURE_START_SITE');
+    if (futSiteObj) {
+      futSiteObj.tasks.push({ id: 't_today_normal', taskName: '정상진행공정테스트', partner: '박설치', manager: '조항만', startDateStr: pastStartYmd, endDateStr: futureStartYmd, status: '진행' });
+    }
+    const startedSiteObj = sb.state.dashData.sites.find((s) => s.siteKey === 'STARTED_SITE');
+    if (startedSiteObj) {
+      startedSiteObj.tasks.push({ id: 't_yest_delay', taskName: '지연테스트공정', partner: '김목수', manager: '조항만', startDateStr: pastStartYmd, endDateStr: pastStartYmd, status: '진행' });
+    }
+    sb.selectCalDay(pastStartYmd);
+    sb.setCalViewMode('month');
+    sb.markAllDirty();
+    sb.renderActiveViews();
+
+    const sidebarBeforeDelayHtml = elements.get('pcCalSidebar').innerHTML;
+    const delayCountMatchBefore = sidebarBeforeDelayHtml.match(/공정 지연[\s\S]*?<div class="kpi-tile-val">(\d+건)<\/div>/);
+    const delayCountBefore = delayCountMatchBefore ? delayCountMatchBefore[1] : '';
+    const pcBeforeDelayMonthHtml = elements.get('pcCalMain').innerHTML;
+    const beforeDelayTileAttrOk = (
+      sidebarBeforeDelayHtml.includes('onclick="toggleCalDelayedOnly()"') &&
+      !sidebarBeforeDelayHtml.includes('kpi-tile delay active') &&
+      Boolean(delayCountBefore) &&
+      pcBeforeDelayMonthHtml.includes('지연테스트공정') &&
+      pcBeforeDelayMonthHtml.includes('정상진행공정테스트')
+    );
+
+    // 1) 공정 지연 ON -> 월간 뷰
+    sb.toggleCalDelayedOnly();
+    const sidebarAfterDelayHtml = elements.get('pcCalSidebar').innerHTML;
+    const delayCountMatchAfter = sidebarAfterDelayHtml.match(/공정 지연[\s\S]*?<div class="kpi-tile-val">(\d+건)<\/div>/);
+    const delayCountAfter = delayCountMatchAfter ? delayCountMatchAfter[1] : '';
+    const pcDelayMonthHtml = elements.get('pcCalMain').innerHTML;
+    const delayOnMonthOk = (
+      sb.state.calOnlyDelayed === true &&
+      sidebarAfterDelayHtml.includes('kpi-tile delay active') &&
+      delayCountAfter === delayCountBefore &&
+      pcDelayMonthHtml.includes('⚠️ <b>지연만 보기</b>') &&
+      pcDelayMonthHtml.includes('resetAllFilters()') &&
+      pcDelayMonthHtml.includes('지연테스트공정') &&
+      !pcDelayMonthHtml.includes('정상진행공정테스트')
+    );
+
+    // 2) 주간 뷰
+    sb.setCalViewMode('week');
+    const pcDelayWeekHtml = elements.get('pcCalMain').innerHTML;
+    const delayOnWeekOk = (
+      pcDelayWeekHtml.includes('지연테스트공정') &&
+      !pcDelayWeekHtml.includes('정상진행공정테스트')
+    );
+
+    // 3) 주간 타임라인(간트) — 지연 공정 없는 현장 행 숨김 + 지연 현장만 노출
+    sb.setCalViewMode('gantt');
+    const pcDelayGanttHtml = elements.get('pcCalMain').innerHTML;
+    const delayOnGanttOk = (
+      pcDelayGanttHtml.includes('착공진행 테스트현장') &&
+      pcDelayGanttHtml.includes('지연테스트공정') &&
+      !pcDelayGanttHtml.includes('착공예정 테스트현장') &&
+      !pcDelayGanttHtml.includes('정상진행공정테스트')
+    );
+
+    // 4) 0건 기간(미래 월)에서 공정 지연 ON 시 최신 지연 날짜로 자동 점프, 재토글 OFF 시 원래 날짜 복귀
+    sb.toggleCalDelayedOnly(false);
+    sb.setCalViewMode('month');
+    sb.selectCalDay('2099-05-15');
+    sb.toggleCalDelayedOnly(true);
+    const autoJumpOk = (
+      sb.state.calOnlyDelayed === true &&
+      sb.state.calYear !== 2099 &&
+      elements.get('pcCalMain').innerHTML.includes('지연테스트공정')
+    );
+    sb.toggleCalDelayedOnly(false);
+    const restoreAfterAutoJumpOk = (
+      sb.state.calOnlyDelayed === false &&
+      sb.state.calYear === 2099 &&
+      sb.state.calMonth === 5 &&
+      !elements.get('pcCalMain').innerHTML.includes('⚠️ <b>지연만 보기</b>')
+    );
+
+    // 5) 해제 경로 검증: 초기화(resetAllFilters), 기본값 복원(resetCalSitePickerDefault), 탭 이탈 후 재진입(switchMainTab)
+    sb.selectCalDay(pastStartYmd);
+    sb.toggleCalDelayedOnly(true);
+    sb.resetAllFilters();
+    const clearViaResetFiltersOk = (
+      sb.state.calOnlyDelayed === false &&
+      elements.get('pcCalMain').innerHTML.includes('정상진행공정테스트')
+    );
+    sb.toggleCalDelayedOnly(true);
+    sb.resetCalSitePickerDefault();
+    const clearViaPickerDefaultOk = sb.state.calOnlyDelayed === false;
+
+    sb.toggleCalDelayedOnly(true);
+    sb.switchMainTab('sites');
+    const sitesSidebarDelayHtml = elements.get('pcSiteSidebar').innerHTML;
+    const sitesDelayTilePreservedOk = (
+      sitesSidebarDelayHtml.includes('onclick="openDelayedSitesFromHome(false)"') &&
+      !sitesSidebarDelayHtml.includes('kpi-tile delay active')
+    );
+    sb.selectCalDay(pastStartYmd);
+    sb.switchMainTab('calendar');
+    // pastStartYmd 가 지난 달일 수 있으므로 todayStr 또는 pastStartYmd 월 모두 정상진행공정테스트가 포함되는지 확인
+    const pcAfterReenterHtml = elements.get('pcCalMain').innerHTML;
+    const clearOnTabReenterOk = (
+      sb.state.calOnlyDelayed === false &&
+      pcAfterReenterHtml.includes('정상진행공정테스트') &&
+      !elements.get('pcCalSidebar').innerHTML.includes('kpi-tile delay active')
+    );
+
+    // 6) 모바일 캘린더 지연만 보기 칩 및 필터 일관성 검증
+    sb.switchDeviceMode('mobile');
+    sb.switchMobileTab('calendar');
+    sb.setMobileCalMode('month');
+    sb.selectCalDay(pastStartYmd);
+    const mobBeforeDelayOk = elements.get('m-page-calendar').innerHTML.includes('정상진행공정테스트');
+    sb.toggleCalDelayedOnly(true);
+    const mobDelayHtml = elements.get('m-page-calendar').innerHTML;
+    const mobDelayOk = (
+      mobBeforeDelayOk &&
+      sb.state.calOnlyDelayed === true &&
+      mobDelayHtml.includes('⚠️ <b>지연만 보기</b>') &&
+      mobDelayHtml.includes('지연테스트공정') &&
+      !mobDelayHtml.includes('정상진행공정테스트')
+    );
+    sb.toggleCalDelayedOnly(false);
+
+    assertTest(
+      '캘린더 공정 지연 KPI 카드 토글(지연 공종만 보기)·월/주/타임라인 필터링·자동이동·해제 경로·현장탭 비간섭·모바일 일관성 검증',
+      beforeDelayTileAttrOk && delayOnMonthOk && delayOnWeekOk && delayOnGanttOk && autoJumpOk && restoreAfterAutoJumpOk && clearViaResetFiltersOk && clearViaPickerDefaultOk && sitesDelayTilePreservedOk && clearOnTabReenterOk && mobDelayOk,
+      `tileBefore=${beforeDelayTileAttrOk}(${delayCountBefore}->${delayCountAfter}), month=${delayOnMonthOk}, week=${delayOnWeekOk}, gantt=${delayOnGanttOk}, autoJump=${autoJumpOk}, restore=${restoreAfterAutoJumpOk}, resetFilters=${clearViaResetFiltersOk}, pickerDef=${clearViaPickerDefaultOk}, sitesIntact=${sitesDelayTilePreservedOk}, tabReenter=${clearOnTabReenterOk}, mob=${mobDelayOk}`
+    );
   })());
 
   // ========================================================
