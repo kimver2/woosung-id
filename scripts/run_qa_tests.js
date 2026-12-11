@@ -8270,7 +8270,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         toggle: (x, f) => (f === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (f ? (set.add(x), true) : (set.delete(x), false)))
       };
     };
-    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [], calendarWidgetModalBody: [] };
+    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [], calendarWidgetModalBody: [], todoModalBody: [] };
     const makeEl = (id) => {
       let _innerHtml = '';
       const el = {
@@ -8309,7 +8309,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         get innerHTML() { return _innerHtml; },
         set innerHTML(html) {
           _innerHtml = String(html || '');
-          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody' || id === 'calendarWidgetModalBody') {
+          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody' || id === 'calendarWidgetModalBody' || id === 'todoModalBody') {
             const bucket = bodyChildIds[id];
             while (bucket.length) els.delete(bucket.pop());
             const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
@@ -8411,6 +8411,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'materialOrderModal', 'materialOrderModalTitle', 'materialOrderModalBody', 'materialOrderModalFooter',
       'changeOrderModal', 'changeOrderModalTitle', 'changeOrderModalBody', 'changeOrderModalFooter',
       'calendarWidgetModal', 'calendarWidgetModalTitle', 'calendarWidgetModalBody', 'calendarWidgetModalFooter',
+      'todoActionModal', 'todoModalTitle', 'todoModalBody', 'todoModalFooter',
       'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter'
     ].forEach((id) => els.set(id, makeEl(id)));
 
@@ -9752,101 +9753,256 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
     );
 
     // B. index.html 위젯 연동 버튼(PC·모바일) & #calendarWidgetModal URL 생성·필터 전환·다운로드 런타임 검증
-    sb.state.dashData = JSON.parse(JSON.stringify(sampleIcsDash));
-    sb.state.authUser = '조항만';
-    sb.state.currentUser = '조항만';
-    sb.state.user = '조항만';
-    sb.state.calSelectedScope = 'all';
-    sb.state.memberFilter = '';
+    const OrigCalendarWidgetDate = sb.Date;
+    const FixedDec7Date = class extends OrigCalendarWidgetDate {
+      constructor(...args) {
+        if (args.length === 0) super('2026-12-07T09:00:00+09:00');
+        else super(...args);
+      }
+      static now() { return OrigCalendarWidgetDate.parse('2026-12-07T09:00:00+09:00'); }
+    };
+    sb.Date = FixedDec7Date;
+    let pcCalWidgetBtnOk = false;
+    let mobCalWidgetBtnOk = false;
+    let initModalOk = false;
+    let filteredZeroOk = false;
+    let filteredOneOk = false;
+    let myMgrSelectedOk = false;
+    let copyOk = false;
+    let downloadIcsOk = false;
+    let modalClosedOk = false;
+    try {
+      sb.state.dashData = JSON.parse(JSON.stringify(sampleIcsDash));
+      sb.state.authUser = '조항만';
+      sb.state.currentUser = '조항만';
+      sb.state.user = '조항만';
+      sb.state.calSelectedScope = 'all';
+      sb.state.memberFilter = '';
 
-    sb.switchDeviceMode('pc');
-    sb.switchMainTab('calendar');
-    const pcCalWidgetBtnOk = els.get('pcCalMain').innerHTML.includes('openCalendarWidgetModal()') &&
-      els.get('pcCalMain').innerHTML.includes('📱 위젯 연동');
+      sb.switchDeviceMode('pc');
+      sb.switchMainTab('calendar');
+      pcCalWidgetBtnOk = els.get('pcCalMain').innerHTML.includes('openCalendarWidgetModal()') &&
+        els.get('pcCalMain').innerHTML.includes('📱 위젯 연동');
 
-    sb.switchDeviceMode('mobile');
-    sb.switchMobileTab('calendar');
-    const mobCalWidgetBtnOk = els.get('m-page-calendar').innerHTML.includes('openCalendarWidgetModal()') &&
-      els.get('m-page-calendar').innerHTML.includes('📱 위젯');
+      sb.switchDeviceMode('mobile');
+      sb.switchMobileTab('calendar');
+      mobCalWidgetBtnOk = els.get('m-page-calendar').innerHTML.includes('openCalendarWidgetModal()') &&
+        els.get('m-page-calendar').innerHTML.includes('📱 위젯');
 
-    sb.switchDeviceMode('pc');
-    sb.openCalendarWidgetModal();
-    const modalEl = els.get('calendarWidgetModal');
-    const modalBodyRaw = els.get('calendarWidgetModalBody').innerHTML;
-    const urlInputEl = els.get('calWidgetUrlInput');
-    const webcalBtnEl = els.get('calWidgetWebcalBtn');
-    const matchCountEl = els.get('calWidgetMatchCount');
+      sb.switchDeviceMode('pc');
+      sb.openCalendarWidgetModal();
+      const modalEl = els.get('calendarWidgetModal');
+      const modalBodyRaw = els.get('calendarWidgetModalBody').innerHTML;
+      const urlInputEl = els.get('calWidgetUrlInput');
+      const webcalBtnEl = els.get('calWidgetWebcalBtn');
+      const matchCountEl = els.get('calWidgetMatchCount');
 
-    const initModalOk = Boolean(
-      modalEl.classList.contains('open') &&
-      modalBodyRaw.includes('아이폰 (iOS) 홈 화면 위젯 3단계') &&
-      modalBodyRaw.includes('갤럭시 (구글·삼성 캘린더) 위젯 3단계') &&
-      urlInputEl &&
-      urlInputEl.value === 'https://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec?action=calendar_ics&scope=all&includeCompleted=1' &&
-      webcalBtnEl &&
-      webcalBtnEl.href === 'webcal://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec?action=calendar_ics&scope=all&includeCompleted=1' &&
-      matchCountEl && matchCountEl.textContent.includes('8건')
-    );
+      initModalOk = Boolean(
+        modalEl.classList.contains('open') &&
+        modalBodyRaw.includes('아이폰 (iOS) 홈 화면 위젯 3단계') &&
+        modalBodyRaw.includes('갤럭시 (구글·삼성 캘린더) 위젯 3단계') &&
+        urlInputEl &&
+        urlInputEl.value === 'https://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec?action=calendar_ics&scope=all&includeCompleted=1' &&
+        webcalBtnEl &&
+        webcalBtnEl.href === 'webcal://script.google.com/macros/s/AKfycbzd6pJp0oDfhN55dv6xM1HsAoQikA2Y_ApMz-H-GpaYqf3EKh3ffh6ULz-bU9n24dfTbg/exec?action=calendar_ics&scope=all&includeCompleted=1' &&
+        matchCountEl && matchCountEl.textContent.includes('8건')
+      );
 
-    // 필터 변경: scope='as', manager='송지은', includeCompleted=false -> 0건 (송지은 AS는 완료 상태) -> includeCompleted=true -> 1건
-    els.get('calWidgetScope').value = 'as';
-    els.get('calWidgetManager').value = '송지은';
-    els.get('calWidgetIncludeCompleted').checked = false;
-    sb.onCalendarWidgetFilterChange();
-    const filteredZeroOk = Boolean(
-      urlInputEl.value.includes('action=calendar_ics') &&
-      urlInputEl.value.includes('scope=as') &&
-      urlInputEl.value.includes('manager=%EC%86%A1%EC%A7%80%EC%9D%80') &&
-      urlInputEl.value.includes('includeCompleted=0') &&
-      webcalBtnEl.href.startsWith('webcal://') &&
-      webcalBtnEl.href.includes('includeCompleted=0') &&
-      matchCountEl.textContent.includes('0건')
-    );
+      // 필터 변경: scope='as', manager='송지은', includeCompleted=false -> 0건 (송지은 AS는 완료 상태) -> includeCompleted=true -> 1건
+      els.get('calWidgetScope').value = 'as';
+      els.get('calWidgetManager').value = '송지은';
+      els.get('calWidgetIncludeCompleted').checked = false;
+      sb.onCalendarWidgetFilterChange();
+      filteredZeroOk = Boolean(
+        urlInputEl.value.includes('action=calendar_ics') &&
+        urlInputEl.value.includes('scope=as') &&
+        urlInputEl.value.includes('manager=%EC%86%A1%EC%A7%80%EC%9D%80') &&
+        urlInputEl.value.includes('includeCompleted=0') &&
+        webcalBtnEl.href.startsWith('webcal://') &&
+        webcalBtnEl.href.includes('includeCompleted=0') &&
+        matchCountEl.textContent.includes('0건')
+      );
 
-    els.get('calWidgetIncludeCompleted').checked = true;
-    sb.onCalendarWidgetFilterChange();
-    const filteredOneOk = Boolean(
-      urlInputEl.value.includes('includeCompleted=1') &&
-      matchCountEl.textContent.includes('1건')
-    );
+      els.get('calWidgetIncludeCompleted').checked = true;
+      sb.onCalendarWidgetFilterChange();
+      filteredOneOk = Boolean(
+        urlInputEl.value.includes('includeCompleted=1') &&
+        matchCountEl.textContent.includes('1건')
+      );
 
-    // 내 일정 빠른 선택 토글('조항만') + 복사 + .ics 파일 다운로드
-    els.get('calWidgetScope').value = 'all';
-    sb.onCalendarWidgetFilterChange();
-    sb.selectCalendarWidgetMyManager('조항만');
-    const myMgrSelectedOk = Boolean(
-      els.get('calWidgetManager').value === '조항만' &&
-      urlInputEl.value.includes('manager=%EC%A1%B0%ED%95%AD%EB%A7%8C') &&
-      matchCountEl.textContent.includes('4건')
-    );
+      // 내 일정 빠른 선택 토글('조항만') + 복사 + .ics 파일 다운로드
+      els.get('calWidgetScope').value = 'all';
+      sb.onCalendarWidgetFilterChange();
+      sb.selectCalendarWidgetMyManager('조항만');
+      myMgrSelectedOk = Boolean(
+        els.get('calWidgetManager').value === '조항만' &&
+        urlInputEl.value.includes('manager=%EC%A1%B0%ED%95%AD%EB%A7%8C') &&
+        matchCountEl.textContent.includes('4건')
+      );
 
-    copiedTexts.length = 0;
-    sb.copyCalendarWidgetUrl();
-    await flushAll();
-    const copyOk = copiedTexts.length === 1 && copiedTexts[0] === urlInputEl.value;
+      copiedTexts.length = 0;
+      sb.copyCalendarWidgetUrl();
+      await flushAll();
+      copyOk = copiedTexts.length === 1 && copiedTexts[0] === urlInputEl.value;
 
-    createdBlobUrls.length = 0;
-    const dlRes = sb.downloadCurrentCalendarIcs();
-    const downloadIcsOk = Boolean(
-      dlRes &&
-      dlRes.filename.endsWith('.ics') &&
-      createdBlobUrls.length === 1 &&
-      createdBlobUrls[0].type === 'text/calendar;charset=utf-8' &&
-      dlRes.content.startsWith('BEGIN:VCALENDAR\r\n') &&
-      dlRes.content.endsWith('END:VCALENDAR\r\n') &&
-      (dlRes.content.match(/BEGIN:VEVENT\r\n/g) || []).length === 4 &&
-      dlRes.content.includes('UID:t_allday_1@woosung-id.kr') &&
-      dlRes.content.includes('SUMMARY:목공 · 보라매우성\r\n') &&
-      dlRes.content.includes('SUMMARY:⚠️ 타일 · 보라매우성\r\n')
-    );
+      createdBlobUrls.length = 0;
+      const dlRes = sb.downloadCurrentCalendarIcs();
+      downloadIcsOk = Boolean(
+        dlRes &&
+        dlRes.filename.endsWith('.ics') &&
+        createdBlobUrls.length === 1 &&
+        createdBlobUrls[0].type === 'text/calendar;charset=utf-8' &&
+        dlRes.content.startsWith('BEGIN:VCALENDAR\r\n') &&
+        dlRes.content.endsWith('END:VCALENDAR\r\n') &&
+        (dlRes.content.match(/BEGIN:VEVENT\r\n/g) || []).length === 4 &&
+        dlRes.content.includes('UID:t_allday_1@woosung-id.kr') &&
+        dlRes.content.includes('SUMMARY:목공 · 보라매우성\r\n') &&
+        dlRes.content.includes('SUMMARY:⚠️ 타일 · 보라매우성\r\n')
+      );
 
-    sb.closeCalendarWidgetModal();
-    const modalClosedOk = !modalEl.classList.contains('open');
+      sb.closeCalendarWidgetModal();
+      modalClosedOk = !modalEl.classList.contains('open');
+    } finally {
+      sb.Date = OrigCalendarWidgetDate;
+    }
 
     assertTest(
       '대시보드 휴대폰 캘린더 위젯 연동 UI(PC·모바일 버튼, #calendarWidgetModal, 실시간 webcal/https URL 생성, 필터 전환, 내일정 토글, 복사·.ics 다운로드) 검증',
       Boolean(pcCalWidgetBtnOk && mobCalWidgetBtnOk && initModalOk && filteredZeroOk && filteredOneOk && myMgrSelectedOk && copyOk && downloadIcsOk && modalClosedOk),
       `pcBtn=${pcCalWidgetBtnOk}, mobBtn=${mobCalWidgetBtnOk}, init=${initModalOk}, f0=${filteredZeroOk}, f1=${filteredOneOk}, myMgr=${myMgrSelectedOk}, copy=${copyOk}, dl=${downloadIcsOk}, close=${modalClosedOk}`
+    );
+
+    // ================================================================================
+    // [To-Do 추가/수정 모달 진행 상태 & 중요 표시 버튼(미완료/중요/완료) 실제 onclick 런타임 QA]
+    // ================================================================================
+    sb.state.todoData = {
+      list: [
+        { id: 'todo_qa_1', title: '현장 자재 확인', dueDate: '2026-12-11', manager: '조항만', siteName: '보라매우성', tag: '발주', detail: '초기 메모', status: '미완료', isImportant: false },
+        { id: 'todo_qa_legacy_imp', title: '중요 레거시', dueDate: '2026-12-12', manager: '조항만', siteName: '', tag: '일반', detail: '', status: '중요', isImportant: false }
+      ]
+    };
+
+    const parseTodoSegButtons = (html) => {
+      const btns = [];
+      const btnRe = /<button\b[^>]*class="([^"]*\bseg-btn\b[^"]*)"[^>]*onclick="([^"]*)"[^>]*>([\s\S]*?)<\/button>/gi;
+      let m;
+      while ((m = btnRe.exec(String(html || ''))) !== null) {
+        btns.push({
+          classes: m[1].trim().split(/\s+/),
+          onclick: decodeEnt(m[2]),
+          label: decodeEnt(m[3].replace(/<[^>]+>/g, '').trim())
+        });
+      }
+      return btns;
+    };
+    const getTodoSegBtn = (kw) => parseTodoSegButtons(els.get('todoModalBody').innerHTML).find((b) => {
+      if (kw === '완료') return b.label.includes('완료') && !b.label.includes('미완료');
+      return b.label.includes(kw);
+    });
+    const clickTodoSegBtn = (kw) => {
+      const btn = getTodoSegBtn(kw);
+      if (!btn || !btn.onclick) throw new Error(`Missing todo seg button: ${kw}`);
+      vm.runInContext(btn.onclick, sb);
+    };
+
+    sb.openTodoModal('todo_qa_1');
+    const todoEditOpenOk = Boolean(
+      els.get('todoActionModal').classList.contains('open') &&
+      els.get('todoModalTitle').textContent.includes('To-Do 업무 수정') &&
+      getTodoSegBtn('미완료').classes.includes('active') &&
+      !getTodoSegBtn('중요').classes.includes('active-amber') &&
+      !getTodoSegBtn('완료').classes.includes('active-green')
+    );
+
+    // 입력값 수정 후 완료 버튼 실제 onclick 실행 -> ReferenceError 없이 완료 전환 및 입력값 보존 검증
+    els.get('tdDetail').value = '완료 전 메모 수정';
+    let todoCompleteClickOk = false;
+    try {
+      clickTodoSegBtn('완료');
+      todoCompleteClickOk = Boolean(
+        getTodoSegBtn('완료').classes.includes('active-green') &&
+        !getTodoSegBtn('미완료').classes.includes('active') &&
+        !getTodoSegBtn('중요').classes.includes('active-amber') &&
+        sb.state._todoDraft.status === '완료' &&
+        sb.state._todoDraft.isImportant === false &&
+        els.get('tdDetail').value === '완료 전 메모 수정'
+      );
+    } catch (eTodoDone) {
+      todoCompleteClickOk = false;
+    }
+
+    // 완료 -> 중요 -> 완료(중요 여부 유지) -> 미완료 -> 완료 순환 전환 및 저장 검증
+    clickTodoSegBtn('중요');
+    const todoImpClickOk = Boolean(
+      getTodoSegBtn('중요').classes.includes('active-amber') &&
+      sb.state._todoDraft.status === '중요' &&
+      sb.state._todoDraft.isImportant === true
+    );
+    clickTodoSegBtn('완료');
+    const todoDoneKeepImpOk = Boolean(
+      getTodoSegBtn('완료').classes.includes('active-green') &&
+      sb.state._todoDraft.status === '완료' &&
+      sb.state._todoDraft.isImportant === true
+    );
+    clickTodoSegBtn('미완료');
+    const todoPendingClickOk = Boolean(
+      getTodoSegBtn('미완료').classes.includes('active') &&
+      sb.state._todoDraft.status === '미완료' &&
+      sb.state._todoDraft.isImportant === false
+    );
+    clickTodoSegBtn('완료');
+    sb.saveTodoModal();
+    const savedEditTodo = sb.state.todoData.list.find((t) => t.id === 'todo_qa_1');
+    const todoEditSaveOk = Boolean(
+      !els.get('todoActionModal').classList.contains('open') &&
+      savedEditTodo &&
+      savedEditTodo.status === '완료' &&
+      savedEditTodo.detail === '완료 전 메모 수정' &&
+      Boolean(savedEditTodo.completedAt)
+    );
+
+    // status==='중요' & isImportant===false 레거시 항목 오픈 시 미완료/중요 중복 활성 방지 + 완료 클릭/저장 검증
+    sb.openTodoModal('todo_qa_legacy_imp');
+    const legacyImpRenderOk = Boolean(
+      !getTodoSegBtn('미완료').classes.includes('active') &&
+      getTodoSegBtn('중요').classes.includes('active-amber') &&
+      !getTodoSegBtn('완료').classes.includes('active-green')
+    );
+    clickTodoSegBtn('완료');
+    sb.saveTodoModal();
+    const savedLegacyTodo = sb.state.todoData.list.find((t) => t.id === 'todo_qa_legacy_imp');
+    const legacyImpDoneSaveOk = Boolean(
+      savedLegacyTodo &&
+      savedLegacyTodo.status === '완료' &&
+      savedLegacyTodo.isImportant === true &&
+      Boolean(savedLegacyTodo.completedAt)
+    );
+
+    // 새 To-Do 업무 추가 모달에서 완료 클릭 후 등록 검증
+    sb.openTodoModal(null);
+    const todoAddOpenOk = Boolean(
+      els.get('todoActionModal').classList.contains('open') &&
+      els.get('todoModalTitle').textContent.includes('새 To-Do 업무 추가') &&
+      getTodoSegBtn('미완료').classes.includes('active')
+    );
+    els.get('tdTitle').value = '신규 완료 등록 테스트';
+    clickTodoSegBtn('완료');
+    const todoAddDoneClickOk = Boolean(
+      getTodoSegBtn('완료').classes.includes('active-green') &&
+      els.get('tdTitle').value === '신규 완료 등록 테스트'
+    );
+    sb.saveTodoModal();
+    const savedNewTodo = sb.state.todoData.list.find((t) => t.title === '신규 완료 등록 테스트');
+    const todoAddSaveOk = Boolean(
+      savedNewTodo &&
+      savedNewTodo.status === '완료' &&
+      Boolean(savedNewTodo.completedAt)
+    );
+
+    assertTest(
+      'To-Do 추가/수정 모달 진행 상태(미완료·중요·완료) 버튼 클릭 핸들러(onclick) 및 상태 전환·저장 런타임 검증',
+      Boolean(todoEditOpenOk && todoCompleteClickOk && todoImpClickOk && todoDoneKeepImpOk && todoPendingClickOk && todoEditSaveOk && legacyImpRenderOk && legacyImpDoneSaveOk && todoAddOpenOk && todoAddDoneClickOk && todoAddSaveOk),
+      `editOpen=${todoEditOpenOk}, doneClick=${todoCompleteClickOk}, impClick=${todoImpClickOk}, doneKeepImp=${todoDoneKeepImpOk}, pendingClick=${todoPendingClickOk}, editSave=${todoEditSaveOk}, legImp=${legacyImpRenderOk}, legDone=${legacyImpDoneSaveOk}, addOpen=${todoAddOpenOk}, addDoneClick=${todoAddDoneClickOk}, addSave=${todoAddSaveOk}`
     );
   })());
 

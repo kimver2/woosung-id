@@ -29659,9 +29659,9 @@ end $$;`;
           <div class="fg">
             <label>진행 상태 & 중요 표시</label>
             <div class="seg-row">
-              <button type="button" class="seg-btn ${d.status !== "완료" && !d.isImportant ? "active" : ""}" onclick="setTodoDraftStatus('미완료', false)">📌 미완료</button>
+              <button type="button" class="seg-btn ${d.status !== "완료" && !d.isImportant && d.status !== "중요" ? "active" : ""}" onclick="setTodoDraftStatus('미완료', false)">📌 미완료</button>
               <button type="button" class="seg-btn ${d.status !== "완료" && (d.isImportant || d.status === "중요") ? "active-amber" : ""}" onclick="setTodoDraftStatus('중요', true)">⭐ 중요</button>
-              <button type="button" class="seg-btn ${d.status === "완료" ? "active-green" : ""}" onclick="setTodoDraftStatus('완료', d.isImportant)">✅ 완료</button>
+              <button type="button" class="seg-btn ${d.status === "완료" ? "active-green" : ""}" onclick="setTodoDraftStatus('완료', ${Boolean(d.isImportant || d.status === "중요")})">✅ 완료</button>
             </div>
           </div>
           <div class="fg"><label>상세 메모</label><textarea class="ws-textarea" id="tdDetail" placeholder="세부 내역 입력">${escHtml(d.detail || "")}</textarea></div>
@@ -29687,7 +29687,9 @@ end $$;`;
         if (gv("tdTag") !== undefined) state._todoDraft.tag = gv("tdTag");
         if (gv("tdDetail") !== undefined) state._todoDraft.detail = gv("tdDetail");
         state._todoDraft.status = st;
-        state._todoDraft.isImportant = !!imp;
+        if (imp !== undefined) {
+          state._todoDraft.isImportant = !!imp;
+        }
         renderTodoModal();
       };
       window.saveTodoModal = function () {
