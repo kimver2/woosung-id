@@ -1469,6 +1469,23 @@
     .est-datetime-row .ws-input { min-width: 0; }
     .est-time-input { padding: 8px 6px; font-size: 12.5px; }
     .est-opt-lbl { font-size: 10px; font-weight: 600; color: #94a3b8; }
+    .est-file-row {
+      display: flex; align-items: stretch; gap: 6px; width: 100%; min-width: 0;
+    }
+    .est-file-row .ws-input {
+      flex: 1 1 auto; min-width: 0; width: auto;
+    }
+    .est-file-open-btn {
+      flex: 0 0 auto; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      padding: 0 10px; border-radius: 7px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8;
+      font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; transition: all 0.15s ease;
+    }
+    .est-file-open-btn:hover:not(:disabled) {
+      background: #dbeafe; border-color: #93c5fd; color: #1e40af;
+    }
+    .est-file-open-btn:disabled {
+      opacity: 0.45; cursor: not-allowed; background: #f8fafc; border-color: #e2e8f0; color: #94a3b8;
+    }
     @media (max-width: 420px) {
       .est-datetime-row { grid-template-columns: minmax(0, 1.25fr) minmax(104px, 1fr); gap: 5px; }
       .est-time-input { font-size: 12px; padding: 7px 4px; }
@@ -4456,6 +4473,57 @@ end $$;`;
           .replace(/\r/g, "\\r")
           .replace(/\n/g, "\\n");
       }
+      function normalizeSafeEstimateUrl(rawVal) {
+        const trimmed = String(rawVal || "").trim();
+        if (!trimmed) return "";
+        let candidate = "";
+        if (/^https?:\/\//i.test(trimmed)) {
+          candidate = trimmed;
+        } else if (/^www\.[^\s]+/i.test(trimmed)) {
+          candidate = "https://" + trimmed;
+        } else {
+          return "";
+        }
+        try {
+          const parsed = new URL(candidate);
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+          if (!parsed.hostname) return "";
+          if (parsed.hostname !== "localhost" && (!parsed.hostname.includes(".") || parsed.hostname.startsWith(".") || parsed.hostname.endsWith("."))) {
+            return "";
+          }
+          return parsed.href;
+        } catch (e) {
+          return "";
+        }
+      }
+      function buildEstimateFileLinkHtml(rawVal) {
+        const raw = String(rawVal || "").trim();
+        if (!raw) return "";
+        const safeUrl = normalizeSafeEstimateUrl(raw);
+        if (safeUrl) {
+          return `<a href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;background:#ffffff;border:1px solid #93c5fd;color:#1d4ed8;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap;">🔗 견적서 열기 ↗</a>`;
+        }
+        return `<span style="color:#334155;font-weight:600;">📄 ${escHtml(raw)}</span>`;
+      }
+      window.syncEstimateFileOpenBtn = function (val) {
+        if (state._estCtx && state._estCtx.ed) {
+          state._estCtx.ed.estimateFile = val;
+        }
+        const btn = document.getElementById("esFileOpenBtn");
+        if (!btn) return;
+        const safeUrl = normalizeSafeEstimateUrl(val);
+        btn.disabled = !safeUrl;
+        btn.title = safeUrl ? "새 탭에서 링크 열기" : "유효한 URL(https://, http://, www.) 입력 시 활성화";
+      };
+      window.openEstimateFileInputUrl = function () {
+        const inp = document.getElementById("esFile");
+        const safeUrl = normalizeSafeEstimateUrl(inp ? inp.value : "");
+        if (!safeUrl) {
+          showToast("⚠️ 유효한 URL(https://, http://, www.)을 입력하세요.");
+          return;
+        }
+        window.open(safeUrl, "_blank", "noopener,noreferrer");
+      };
       function parseYmdFromTask(task) {
         if (!task) return "";
         if (task.startDateStr && /^\d{4}-\d{2}-\d{2}/.test(task.startDateStr)) return task.startDateStr.slice(0, 10);
@@ -10787,7 +10855,7 @@ end $$;`;
                     </div>
                     ${est.memo ? `<div class="pc-est-memo-box"><strong>상담 메모:</strong><div class="memo-history-list" style="margin-top:4px;">${formatMemoHistoryWithPhotosHtml(est.memo)}</div></div>` : ""}
                     ${est.failReason ? `<div class="pc-est-fail-box"><strong>⚠️ 보류/실패 사유:</strong> ${escHtml(est.failReason)}</div>` : ""}
-                    ${est.estimateFile ? `<div class="pc-est-info-row" style="margin-top:4px;"><span class="lbl">견적서 파일</span><span class="val"><a href="${escHtml(est.estimateFile)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;text-decoration:underline;">파일 열기 ↗</a></span></div>` : ""}
+                    ${est.estimateFile ? `<div class="pc-est-info-row" style="margin-top:4px;"><span class="lbl">${escHtml((est.quoteType || qCat) === "as" ? "하자·증빙 파일" : "견적서 파일")}</span><span class="val">${buildEstimateFileLinkHtml(est.estimateFile)}</span></div>` : ""}
                   </div>
                 </div>
               </div>
@@ -21356,7 +21424,7 @@ end $$;`;
                     ${eData.visitAccess ? `<div><strong>방문·출입:</strong> ${escHtml(eData.visitAccess)}</div>` : ""}
                     ${eData.originCompletedDate ? `<div><strong>원현장 준공:</strong> <span style="color:#0369a1;font-weight:700;">${escHtml(eData.originCompletedDate)}</span></div>` : ""}
                   </div>` : ""}
-                  ${eData.estimateFile ? `<div style="background:#eff6ff;padding:6px 10px;border-radius:6px;border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;"><span style="color:#1e40af;font-weight:700;">견적서·사진</span><a href="${escHtml(eData.estimateFile)}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:800;text-decoration:underline;">파일 열기 ↗</a></div>` : ""}
+                  ${eData.estimateFile ? `<div style="background:#eff6ff;padding:6px 10px;border-radius:6px;border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="color:#1e40af;font-weight:700;flex-shrink:0;">${escHtml((eData.quoteType || qCat) === "as" ? "하자·증빙 링크" : "견적서·사진")}</span><span style="min-width:0;text-align:right;word-break:break-all;">${buildEstimateFileLinkHtml(eData.estimateFile)}</span></div>` : ""}
                   ${eData.failReason ? `
                     <div style="background:#fef2f2;padding:6px 10px;border-radius:6px;border:1px solid #fecaca;color:#991b1b;">
                       <div style="color:#b91c1c;font-size:10.5px;font-weight:800;">⚠️ 보류/실패 사유</div>
@@ -22861,6 +22929,7 @@ end $$;`;
           if (val("esSendTime") !== undefined) curEd.estimateSendTime = val("esSendTime");
           if (val("esExpD") !== undefined) curEd.expectedDate = val("esExpD");
           if (val("esAddr") !== undefined) curEd.address = val("esAddr");
+          if (val("esFile") !== undefined) curEd.estimateFile = val("esFile");
           if (val("esMemo") !== undefined) curEd.memo = val("esMemo");
           if (val("esTaskName") !== undefined) curEd.taskName = val("esTaskName");
           if (val("esPartner") !== undefined) curEd.partner = val("esPartner");
@@ -31366,6 +31435,19 @@ end $$;`;
           items: partnersMaster.map((p) => ({ value: p, label: p }))
         });
 
+        const buildEstFileFieldHtml = (labelText) => {
+          const safeFileUrl = normalizeSafeEstimateUrl(ed.estimateFile);
+          return `
+            <div class="fg">
+              <label>${escHtml(labelText)}</label>
+              <div class="est-file-row">
+                <input class="ws-input" id="esFile" value="${escHtml(ed.estimateFile || "")}" placeholder="Google Drive 링크 또는 파일명" oninput="window.syncEstimateFileOpenBtn(this.value)">
+                <button type="button" id="esFileOpenBtn" class="est-file-open-btn" onclick="window.openEstimateFileInputUrl()" ${safeFileUrl ? "" : "disabled"} title="${safeFileUrl ? "새 탭에서 링크 열기" : "유효한 URL(https://, http://, www.) 입력 시 활성화"}">🔗 열기</button>
+              </div>
+            </div>
+          `;
+        };
+
         const buildEstMemoFieldHtml = (labelText, placeholderText) => `
           <div class="fg" style="grid-column:1/-1;">
             <label style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -31419,7 +31501,7 @@ end $$;`;
             <div class="form-grid-3">
               <div class="fg"><label>다음 해야 할 일</label><input class="ws-input" id="esNext" value="${escHtml(ed.nextAction || "")}" placeholder="예: 실측 후 견적서 발송"></div>
               <div class="fg"><label>⚠️ 보류·실패 사유</label>${mkEstFailReasonDrop()}</div>
-              <div class="fg"><label>견적서 파일(URL 또는 파일명)</label><input class="ws-input" id="esFile" value="${escHtml(ed.estimateFile || "")}" placeholder="Google Drive 링크 또는 파일명"></div>
+              ${buildEstFileFieldHtml("견적서 파일(URL 또는 파일명)")}
             </div>
             ${buildEstMemoFieldHtml("상담 메모", "상담 메모, 고객 요구사항 등")}
             <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:9px 12px;font-size:11.5px;font-weight:700;color:#1e3a8a;">
@@ -31473,7 +31555,7 @@ end $$;`;
             <div class="form-grid-3">
               <div class="fg"><label>방문 예정일</label><input type="date" class="ws-input" id="esExpD" value="${escHtml(ed.expectedDate || "")}"></div>
               <div class="fg"><label>방문 시간·출입 방식</label><input class="ws-input" id="esVisitAccess" value="${escHtml(ed.visitAccess || "")}" placeholder="예: 오전 10시 고객재택 / 비번 1234*"></div>
-              <div class="fg"><label>하자 사진·증빙 링크(URL)</label><input class="ws-input" id="esFile" value="${escHtml(ed.estimateFile || "")}" placeholder="Google Drive 링크 또는 파일명"></div>
+              ${buildEstFileFieldHtml("하자 사진·증빙 링크(URL)")}
             </div>
             <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:11px 13px;display:flex;flex-direction:column;gap:9px;margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -31606,7 +31688,7 @@ end $$;`;
                 })}
               </div>
             </div>
-            <div class="fg"><label>견적서 파일(URL 또는 파일명)</label><input class="ws-input" id="esFile" value="${escHtml(ed.estimateFile || "")}" placeholder="Google Drive 링크 또는 파일명"></div>
+            ${buildEstFileFieldHtml("견적서 파일(URL 또는 파일명)")}
             ${buildEstMemoFieldHtml("상담 메모", "상담 메모, 고객 요구사항 등")}
           `;
         }
