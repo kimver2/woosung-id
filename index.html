@@ -511,6 +511,13 @@
       padding: 0 2px; border-radius: 2px; flex-shrink: 0; line-height: 1.2; letter-spacing: -0.3px;
     }
     .m-cal-pill.light-bg .m-cal-pill-time { background: rgba(15,23,42,0.14); color: #0f172a; }
+    .m-cal-pill.is-estimate-event {
+      box-shadow: none; font-weight: 800; opacity: 1; text-decoration: none;
+    }
+    .m-cal-pill.is-estimate-event.est-consult { background: #e0f2fe !important; color: #0369a1 !important; border: 1px dashed #38bdf8; }
+    .m-cal-pill.is-estimate-event.est-visit { background: #f3e8ff !important; color: #6b21a8 !important; border: 1px dashed #c084fc; }
+    .m-cal-pill.is-estimate-event.est-send { background: #fef3c7 !important; color: #92400e !important; border: 1px dashed #fbbf24; }
+    .m-cal-pill.is-estimate-event .m-cal-pill-time { background: rgba(15,23,42,0.10); color: inherit; }
     @keyframes calSlideFromRight {
       0% { opacity: 0.35; transform: translateX(24px); }
       100% { opacity: 1; transform: none; }
@@ -548,6 +555,14 @@
     }
     .m-cal-week-pill.light-bg { color: #1e293b !important; }
     .m-cal-week-pill.done { opacity: 0.58; text-decoration: line-through; }
+    .m-cal-week-pill.is-estimate-event { font-weight: 800; opacity: 1; text-decoration: none; }
+    .m-cal-week-pill.is-estimate-event.est-consult { background: #e0f2fe !important; color: #0369a1 !important; border: 1.5px dashed #38bdf8; }
+    .m-cal-week-pill.is-estimate-event.est-visit { background: #f3e8ff !important; color: #6b21a8 !important; border: 1.5px dashed #c084fc; }
+    .m-cal-week-pill.is-estimate-event.est-send { background: #fef3c7 !important; color: #92400e !important; border: 1.5px dashed #fbbf24; }
+    .m-cal-week-pill.is-estimate-event .cal-pill-time { background: rgba(15,23,42,0.10); color: inherit; }
+    .m-cal-est-card.est-consult { background: #f0f9ff; border: 1.5px dashed #38bdf8; }
+    .m-cal-est-card.est-visit { background: #faf5ff; border: 1.5px dashed #c084fc; }
+    .m-cal-est-card.est-send { background: #fffbeb; border: 1.5px dashed #fbbf24; }
     .m-site-acc-card {
       background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
       margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -1431,6 +1446,33 @@
     }
     .cal-event-pill.light-bg .cal-pill-time,
     .m-cal-week-pill.light-bg .cal-pill-time { background: rgba(0,0,0,0.14); color: #0f172a; }
+    .cal-event-pill.is-estimate-event {
+      box-shadow: none; opacity: 1; text-decoration: none; font-weight: 800;
+    }
+    .cal-event-pill.is-estimate-event.est-consult { background: #e0f2fe !important; color: #0369a1 !important; border: 1.5px dashed #38bdf8; }
+    .cal-event-pill.is-estimate-event.est-visit { background: #f3e8ff !important; color: #6b21a8 !important; border: 1.5px dashed #c084fc; }
+    .cal-event-pill.is-estimate-event.est-send { background: #fef3c7 !important; color: #92400e !important; border: 1.5px dashed #fbbf24; }
+    .cal-event-pill.is-estimate-event .cal-pill-time { background: rgba(15,23,42,0.10); color: inherit; }
+    .cal-est-toggle-chip {
+      display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0; transition: all 0.14s ease;
+    }
+    .cal-est-toggle-chip.on { background: #e0f2fe; color: #0369a1; border: 1.5px dashed #0284c7; }
+    .cal-est-toggle-chip.on:hover { background: #bae6fd; }
+    .cal-est-toggle-chip.off { background: #f8fafc; color: #94a3b8; border: 1.5px dashed #cbd5e1; text-decoration: line-through; }
+    .cal-est-toggle-chip.off:hover { background: #f1f5f9; color: #64748b; }
+    .cal-est-toggle-chip.mobile { height: 27px; padding: 0 8px; font-size: 10.5px; }
+    .est-datetime-row {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(112px, 1fr); gap: 6px; align-items: center;
+    }
+    .est-datetime-row .ws-input { min-width: 0; }
+    .est-time-input { padding: 8px 6px; font-size: 12.5px; }
+    .est-opt-lbl { font-size: 10px; font-weight: 600; color: #94a3b8; }
+    @media (max-width: 420px) {
+      .est-datetime-row { grid-template-columns: minmax(0, 1.25fr) minmax(104px, 1fr); gap: 5px; }
+      .est-time-input { font-size: 12px; padding: 7px 4px; }
+    }
     .cal-pill-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
 
     /* 주간 캘린더 */
@@ -2850,6 +2892,11 @@
       background: #fef3c7;
       color: #b45309;
       border: 1px solid #fbbf24;
+    }
+    .ws-gantt-scope-badge.new-site {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px dashed #38bdf8;
     }
     .ws-gantt-bar-title { font-weight: 800; line-height: 1.25; word-break: keep-all; }
     .ws-gantt-bar-partner { font-size: 10px; font-weight: 600; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -6130,6 +6177,129 @@ end $$;`;
         const reason = String(ed.failReason || "").trim();
         return st === "보류" || st === "수주 실패" || st === "실패" || Boolean(reason);
       }
+      const EST_CAL_EVENT_SPECS = [
+        { key: "consult", dateField: "consultDate", timeField: "consultTime", icon: "💬", shortLabel: "상담", fullLabel: "1차 상담" },
+        { key: "visit", dateField: "visitDate", timeField: "visitTime", icon: "📐", shortLabel: "실측", fullLabel: "현장 방문(실측)" },
+        { key: "send", dateField: "estimateSendDate", timeField: "estimateSendTime", icon: "📄", shortLabel: "견적전달", fullLabel: "견적 전달" }
+      ];
+      function normalizeEstTimeHHMM(raw) {
+        if (raw === null || raw === undefined) return "";
+        const m = String(raw).trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return "";
+        const hh = Number(m[1]);
+        const mm = Number(m[2]);
+        if (isNaN(hh) || isNaN(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) return "";
+        return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+      }
+      function normalizeEstDateYmd(raw) {
+        if (raw === null || raw === undefined) return "";
+        const s = String(raw).trim();
+        if (!s) return "";
+        const m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:$|[T\s(])/);
+        if (!m) return "";
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const da = Number(m[3]);
+        if (mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+        const dt = new Date(Date.UTC(y, mo - 1, da));
+        if (isNaN(dt.getTime()) || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== da) return "";
+        return `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+      }
+      function hashCalUidBase36(raw) {
+        const str = String(raw || "");
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+          hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+        }
+        return Math.abs(hash).toString(36);
+      }
+      function isEstimateCalendarActive(site) {
+        if (!site || (site.scope || "") !== "newSite") return false;
+        if (site.isArchived === true || site.isAllCompleted === true) return false;
+        const ed = site.estimateData || {};
+        if (String(ed.failReason || "").trim()) return false;
+        const stClean = String(ed.status || site.status || "").replace(/\s+/g, "");
+        if (!stClean) return true;
+        if (stClean.includes("보류") || stClean.includes("실패") || stClean.includes("미계약") || stClean.includes("계약완료") || stClean.includes("취소")) {
+          return false;
+        }
+        return true;
+      }
+      function buildEstimateCalendarEventsForSite(site) {
+        if (!isEstimateCalendarActive(site)) return [];
+        const ed = site.estimateData || {};
+        const mgr = String(ed.manager || site.primaryManager || (site.tasks && site.tasks[0] && site.tasks[0].manager) || "").trim();
+        const stLabel = String(ed.status || "신규 문의").trim() || "신규 문의";
+        const events = [];
+        EST_CAL_EVENT_SPECS.forEach((spec) => {
+          const ymd = normalizeEstDateYmd(ed[spec.dateField]);
+          if (!ymd) return;
+          const timeStr = normalizeEstTimeHHMM(ed[spec.timeField]);
+          const evId = `estcal::${site.siteKey}::${spec.key}`;
+          const taskName = `${spec.icon} ${spec.shortLabel}`;
+          events.push({
+            site,
+            task: {
+              id: evId,
+              taskId: evId,
+              taskName,
+              status: stLabel,
+              manager: mgr,
+              partner: "",
+              memo: String(ed.nextAction || ed.memo || "").trim(),
+              startDateStr: ymd,
+              endDateStr: ymd,
+              startTime: timeStr,
+              endTime: "",
+              time: timeStr,
+              timeStr,
+              isShared: false,
+              isCompleted: false,
+              isDelayed: false,
+              scope: "newSite",
+              isEstimateEvent: true,
+              estimateEventKey: spec.key,
+              estimateEventLabel: spec.fullLabel,
+              estimateSiteKey: site.siteKey
+            },
+            startYmd: ymd,
+            endYmd: ymd,
+            isEstimateEvent: true,
+            estimateEventKey: spec.key,
+            estimateSiteKey: site.siteKey
+          });
+        });
+        return events;
+      }
+      function getEstimateCalendarEventCount(site) {
+        return buildEstimateCalendarEventsForSite(site).length;
+      }
+      function getAllCalActiveEstimateSites() {
+        return getAllSites()
+          .filter((s) => getEstimateCalendarEventCount(s) > 0)
+          .sort(compareActiveSites);
+      }
+      function isEstimateCalendarItem(site, task) {
+        return Boolean((task && task.isEstimateEvent) || (site && (site.scope || "") === "newSite"));
+      }
+      function getEstCalEventCssClass(task) {
+        const key = task && task.estimateEventKey;
+        if (key === "consult") return "est-consult";
+        if (key === "visit") return "est-visit";
+        return "est-send";
+      }
+      function renderCalNewSiteToggleChipHtml(isMobile) {
+        const estSites = getAllCalActiveEstimateSites();
+        const eff = getEffectiveCalSelectedSiteKeys();
+        const checkedCnt = estSites.filter((s) => eff.has(s.siteKey)).length;
+        const isOn = estSites.length > 0 ? checkedCnt > 0 : (state.calSelectedScope === "newSite");
+        const isGantt = isMobile ? (state.mobileCalMode === "gantt") : (state.calViewMode === "gantt");
+        const label = isMobile ? `📋 견적 ${estSites.length}` : `📋 신규견적 ${estSites.length}`;
+        const tip = isGantt
+          ? "신규견적 일정(상담·실측·견적전달) 켜기/끄기 — 주간 타임라인에서는 기본 제외됩니다"
+          : "신규견적 일정(상담·실측·견적전달) 원클릭 켜기/끄기";
+        return `<button type="button" id="${isMobile ? "mCalNewSiteToggle" : "pcCalNewSiteToggle"}" class="cal-est-toggle-chip ${isMobile ? "mobile" : ""} ${isOn ? "on" : "off"}" style="${isGantt ? "opacity:0.6;" : ""}" onclick="toggleCalNewSiteQuick()" title="${escHtml(tip)}">${label}</button>`;
+      }
       function getQuoteCategoryCounts() {
         const counts = { site: 0, single: 0, as: 0 };
         getAllSites().forEach((s) => {
@@ -6158,6 +6328,7 @@ end $$;`;
         return getAllSites()
           .filter((s) => {
             const sc = s.scope || "site";
+            if (sc === "newSite") return getEstimateCalendarEventCount(s) > 0;
             return (sc === "site" || sc === "single" || sc === "as") && !isSiteCompleted(s);
           })
           .sort(compareActiveSites);
@@ -6169,7 +6340,7 @@ end $$;`;
       }
       function syncCalPickerCustomFlag() {
         const calScope = state.calSelectedScope || "all";
-        if (calScope === "site" || calScope === "single" || calScope === "as") {
+        if (calScope === "site" || calScope === "single" || calScope === "as" || calScope === "newSite") {
           state.calSitePickerCustom = true;
           return;
         }
@@ -6371,6 +6542,7 @@ end $$;`;
         return getAllSites()
           .filter((s) => {
             const sc = s.scope || "site";
+            if (sc === "newSite") return getEstimateCalendarEventCount(s) > 0;
             if (sc !== "site" && sc !== "single" && sc !== "as") return false;
             return !isSiteCompleted(s) || (state.calSitePickerCustom && checked && checked.has(s.siteKey));
           })
@@ -6393,7 +6565,7 @@ end $$;`;
         if (!state.calSitePickerCustom) {
           return { mode: "all", activeTab: "all", exclusiveScope: null, eff, allActive };
         }
-        if (calScope === "site" || calScope === "single" || calScope === "as") {
+        if (calScope === "site" || calScope === "single" || calScope === "as" || calScope === "newSite") {
           return { mode: "singleScope", activeTab: calScope, exclusiveScope: calScope, eff, allActive };
         }
         if (calScope === "custom") {
@@ -6410,12 +6582,16 @@ end $$;`;
       }
       function getCalSitePickerSummaryLabel() {
         const scopeNameMap = { site: "현장", single: "단건", as: "AS", newSite: "신규견적" };
-        if (!state.calSitePickerCustom) {
-          return "전체 (현장·단건·AS)";
-        }
         const activeAll = getAllCalActiveSites();
-        const byScope = { site: [], single: [], as: [] };
-        activeAll.forEach((s) => { byScope[s.scope || "site"].push(s); });
+        const byScope = { site: [], single: [], as: [], newSite: [] };
+        activeAll.forEach((s) => {
+          const sc = s.scope || "site";
+          if (byScope[sc]) byScope[sc].push(s);
+        });
+        const allLabel = byScope.newSite.length > 0 ? "전체 (현장·단건·AS·신규견적)" : "전체 (현장·단건·AS)";
+        if (!state.calSitePickerCustom) {
+          return allLabel;
+        }
         const eff = getEffectiveCalSelectedSiteKeys();
         const selected = activeAll.filter((s) => eff.has(s.siteKey));
         const calScope = state.calSelectedScope || "all";
@@ -6426,18 +6602,21 @@ end $$;`;
             if (found) return found.siteName;
           }
           if (anyCompleted.length > 0) return `선택 ${anyCompleted.length}개`;
-          if (calScope === "site" || calScope === "single" || calScope === "as") {
+          if (calScope === "site" || calScope === "single" || calScope === "as" || calScope === "newSite") {
             return `${scopeNameMap[calScope]} (0/${byScope[calScope].length})`;
           }
           return "선택 없음 (0)";
         }
         const extraCompletedCount = Math.max(0, eff.size - selected.length);
-        if (activeAll.length > 0 && selected.length === activeAll.length && calScope !== "site" && calScope !== "single" && calScope !== "as") {
-          return extraCompletedCount > 0 ? `전체 + 완료 ${extraCompletedCount}` : "전체 (현장·단건·AS)";
+        if (activeAll.length > 0 && selected.length === activeAll.length && calScope !== "site" && calScope !== "single" && calScope !== "as" && calScope !== "newSite") {
+          return extraCompletedCount > 0 ? `전체 + 완료 ${extraCompletedCount}` : allLabel;
         }
-        const selByScope = { site: [], single: [], as: [] };
-        selected.forEach((s) => { selByScope[s.scope || "site"].push(s); });
-        const activeScopes = ["site", "single", "as"].filter((sc) => selByScope[sc].length > 0);
+        const selByScope = { site: [], single: [], as: [], newSite: [] };
+        selected.forEach((s) => {
+          const sc = s.scope || "site";
+          if (selByScope[sc]) selByScope[sc].push(s);
+        });
+        const activeScopes = ["site", "single", "as", "newSite"].filter((sc) => selByScope[sc].length > 0);
         if (activeScopes.length === 1) {
           const sc = activeScopes[0];
           if (byScope[sc].length > 0 && selByScope[sc].length === byScope[sc].length) {
@@ -6464,7 +6643,8 @@ end $$;`;
           const groups = [
             { scope: "site", icon: "🏗️", title: "현장" },
             { scope: "single", icon: "⚡", title: "단건" },
-            { scope: "as", icon: "🔧", title: "AS" }
+            { scope: "as", icon: "🔧", title: "AS" },
+            { scope: "newSite", icon: "📋", title: "신규견적", sub: "상담·실측·견적전달" }
           ];
           const groupsHtml = groups.map((g) => {
             const items = allActive.filter((s) => (s.scope || "site") === g.scope);
@@ -6473,28 +6653,31 @@ end $$;`;
             const rowsHtml = items.length > 0
               ? items.map((s) => {
                   const isChk = eff.has(s.siteKey);
-                  const remCnt = (s.tasks || []).filter((t) => !isTaskCompleted(t)).length;
+                  const remCnt = g.scope === "newSite"
+                    ? getEstimateCalendarEventCount(s)
+                    : (s.tasks || []).filter((t) => !isTaskCompleted(t)).length;
+                  const dotCol = g.scope === "newSite" ? "#0284c7" : (s.colorHex || "#2563eb");
                   return `
                     <div class="pc-cal-picker-row" onclick="toggleCalPickerSite('${escJs(s.siteKey)}', event)">
                       <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
                         <input type="checkbox" ${isChk ? "checked" : ""} onclick="event.stopPropagation(); toggleCalPickerSite('${escJs(s.siteKey)}', event)" style="width:14px;height:14px;accent-color:#1e40af;cursor:pointer;flex-shrink:0;">
-                        <span class="site-color-dot" style="background:${escHtml(s.colorHex || "#2563eb")};"></span>
+                        <span class="site-color-dot" style="background:${escHtml(dotCol)};"></span>
                         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:#0f172a;" title="${escHtml(s.siteName)}">${escHtml(s.siteName)}</span>
-                        ${renderSiteStartStatusBadgeHtml(s, true)}
+                        ${g.scope === "newSite" ? "" : renderSiteStartStatusBadgeHtml(s, true)}
                       </div>
                       <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
                         <span style="font-size:10.5px;color:var(--text-muted);font-weight:600;">${remCnt}건</span>
-                        <button type="button" class="pc-cal-picker-only-btn" onclick="event.stopPropagation(); selectOnlyCalPickerSite('${escJs(s.siteKey)}')" title="이 현장만 보기">만</button>
+                        <button type="button" class="pc-cal-picker-only-btn" onclick="event.stopPropagation(); selectOnlyCalPickerSite('${escJs(s.siteKey)}')" title="이 항목만 보기">만</button>
                       </div>
                     </div>`;
                 }).join("")
-              : `<div style="padding:8px 10px;font-size:11px;color:var(--text-muted);">진행 중인 ${g.title}이 없습니다.</div>`;
+              : `<div style="padding:8px 10px;font-size:11px;color:var(--text-muted);">${g.scope === "newSite" ? "일정이 등록된 진행 중 신규견적이 없습니다." : `진행 중인 ${g.title}이 없습니다.`}</div>`;
             return `
               <div class="pc-cal-picker-group">
                 <div class="pc-cal-picker-group-head">
                   <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
                     <input type="checkbox" ${allGroupChecked ? "checked" : ""} ${items.length === 0 ? "disabled" : ""} onchange="toggleCalPickerScopeGroup('${g.scope}', this.checked)" style="width:14px;height:14px;accent-color:#1e40af;cursor:pointer;">
-                    <span>${g.icon} ${g.title} (${checkedCnt}/${items.length})</span>
+                    <span>${g.icon} ${g.title}${g.sub ? ` <span style="font-size:10px;font-weight:600;color:#64748b;">(${g.sub})</span>` : ""} (${checkedCnt}/${items.length})</span>
                   </label>
                   ${items.length > 0 ? `<button type="button" class="pc-cal-picker-only-btn" onclick="selectOnlyCalPickerScope('${g.scope}')">이 구분만</button>` : ""}
                 </div>
@@ -6506,7 +6689,7 @@ end $$;`;
           popoverHtml = `
             <div id="pcCalSitePickerPopover" class="pc-cal-site-picker-popover" onclick="event.stopPropagation()">
               <div class="pc-cal-picker-head">
-                <span style="font-size:12px;font-weight:800;color:#0f172a;">📅 캘린더 현장 선택 <span style="color:#2563eb;">(${totalSelected}/${allActive.length})</span></span>
+                <span style="font-size:12px;font-weight:800;color:#0f172a;">📅 캘린더 항목 선택 <span style="color:#2563eb;">(${totalSelected}/${allActive.length})</span></span>
                 <button type="button" onclick="closeCalSitePickerPopover()" style="border:none;background:transparent;color:#64748b;font-size:14px;font-weight:800;cursor:pointer;padding:0 4px;" title="닫기">✕</button>
               </div>
               <div class="pc-cal-picker-actions">
@@ -6519,14 +6702,14 @@ end $$;`;
         }
         return `
           <div class="pc-cal-site-picker-wrap">
-            <button type="button" class="m-pill-chip cal-scope-picker-btn ${state.calSitePickerOpen ? "open" : ""} ${state.calSitePickerCustom ? "custom-active" : ""}" onclick="toggleCalSitePickerPopover(event)" title="현장·단건·AS 현장을 선택하여 캘린더에 표시">
+            <button type="button" class="m-pill-chip cal-scope-picker-btn ${state.calSitePickerOpen ? "open" : ""} ${state.calSitePickerCustom ? "custom-active" : ""}" onclick="toggleCalSitePickerPopover(event)" title="현장·단건·AS·신규견적 항목을 선택하여 캘린더에 표시">
               📂 <b>${escHtml(label)}</b> <span style="font-size:10px;opacity:0.75;margin-left:2px;">▾</span>
             </button>
             ${popoverHtml}
           </div>`;
       }
 
-      // 다중 일자(연속 공정) 포함 필터링 — 현장서식.js renderCalendar 정책과 100% 일치
+      // 다중 일자(연속 공정) + 신규견적 일정(상담·실측·견적전달) 포함 필터링
       function getFilteredCalendarTasks(opts) {
         opts = opts || {};
         ensureCheckedSitesInitialized();
@@ -6537,6 +6720,7 @@ end $$;`;
         const hasKeywordFilter = !!q;
         const includeAllScopes = opts.includeAllScopes !== undefined ? Boolean(opts.includeAllScopes) : true;
         const onlyDelayed = opts.onlyDelayed !== undefined ? Boolean(opts.onlyDelayed) : Boolean(state.calOnlyDelayed);
+        const excludeEstimates = Boolean(opts.excludeEstimates) || onlyDelayed;
         const todayYmd = onlyDelayed ? getTodayYmd() : "";
         const isCustomPicker = Boolean(state.calSitePickerCustom);
         const isGlobalSearch = hasKeywordFilter;
@@ -6571,6 +6755,32 @@ end $$;`;
             result.push({ site, task, startYmd, endYmd });
           });
         });
+
+        if (!excludeEstimates) {
+          const estSites = getAllCalActiveEstimateSites();
+          estSites.forEach((site) => {
+            if (!isGlobalSearch && checked) {
+              if (isCustomPicker) {
+                if (!checked.has(site.siteKey)) return;
+              } else if (!includeAllScopes && !checked.has(site.siteKey)) {
+                return;
+              }
+            }
+            const ed = site.estimateData || {};
+            buildEstimateCalendarEventsForSite(site).forEach((ev) => {
+              if (!taskMatchesMember(ev.task, m)) return;
+              if (q) {
+                const estHay = [
+                  site.siteName, ed.clientName, ed.clientPhone, ed.address, ed.status,
+                  ed.scope, ed.taskName, ed.nextAction, ed.memo, ev.task.manager,
+                  ev.task.taskName, ev.task.estimateEventLabel
+                ].join(" ");
+                if (!matchesQuery(estHay, q)) return;
+              }
+              result.push(ev);
+            });
+          });
+        }
         return result;
       }
 
@@ -6821,7 +7031,7 @@ end $$;`;
         const opts = options || {};
         const sourceEvents = Array.isArray(events)
           ? events
-          : getFilteredCalendarTasks({ includeAllScopes: true });
+          : getFilteredCalendarTasks({ includeAllScopes: true, excludeEstimates: true });
         const weekInfo = getGanttWeekInfo(opts.anchorYmd || state.selectedDayStr || getTodayYmd());
         const weekStart = weekInfo.weekStartYmd;
         const weekEnd = weekInfo.weekEndYmd;
@@ -6831,7 +7041,7 @@ end $$;`;
 
         const weekEvents = (sourceEvents || []).filter((item) => {
           if (!item || !item.site || !item.task) return false;
-          if ((item.site.scope || "site") === "newSite") return false;
+          if (item.isEstimateEvent || (item.site.scope || "site") === "newSite") return false;
           const st = String(item.task.status || "").replace(/\s+/g, "");
           if (st.indexOf("취소") !== -1 || st.indexOf("제외") !== -1) return false;
           const sYmd = item.startYmd;
@@ -8205,7 +8415,7 @@ end $$;`;
         let kpiToday = 0, kpiDelayed = 0;
         getAllSites().forEach((s) => {
           const sc = s.scope || "site";
-          if (isSiteCompleted(s)) return;
+          if (sc === "newSite" || isSiteCompleted(s)) return;
           if (mode === "calendar" && !isCalSingleScope) {
             if (sc !== "site" && sc !== "single" && sc !== "as") return;
           } else {
@@ -8238,17 +8448,20 @@ end $$;`;
           mcCells += `<span class="${cls.join(" ")}" onclick="selectCalDay('${ymd}'); if(state.pcTab!=='calendar') switchMainTab('calendar');">${d}</span>`;
         }
 
-        const scopeLabels = { site: "진행 현장", single: "단건 공정", as: "A/S 목록", newSite: (qCat === "single" ? "신규 단건" : qCat === "as" ? "신규 A/S" : "신규 견적") };
+        const scopeLabels = { site: "진행 현장", single: "단건 공정", as: "A/S 목록", newSite: (mode === "calendar" ? "신규견적 일정" : (qCat === "single" ? "신규 단건" : qCat === "as" ? "신규 A/S" : "신규 견적")) };
         const calListHeader = isCalSingleScope ? (scopeLabels[calListScope] || "현장 목록") : "전체 일정";
         let siteRows = activeSites.map((site) => {
           const isChecked = mode === "calendar"
             ? calFilterInfo.eff.has(site.siteKey)
             : (state.checkedSiteKeys && state.checkedSiteKeys.has(site.siteKey));
           const isSelected = (mode === "sites" && state.selectedSiteKey === site.siteKey) || (mode === "quote" && state.selectedQuoteKey === site.siteKey);
-          const cnt = (site.tasks || []).filter((t) => !isTaskCompleted(t)).length;
           const sc = site.scope || "site";
-          const calScopeBadge = (mode === "calendar" && !isCalSingleScope && (sc === "single" || sc === "as"))
-            ? `<span class="ws-gantt-scope-badge ${sc}" style="margin-right:0;">${sc === "single" ? "단건" : "AS"}</span>`
+          const isEstSite = sc === "newSite";
+          const cnt = isEstSite
+            ? getEstimateCalendarEventCount(site)
+            : (site.tasks || []).filter((t) => !isTaskCompleted(t)).length;
+          const calScopeBadge = (mode === "calendar" && !isCalSingleScope && (sc === "single" || sc === "as" || isEstSite))
+            ? `<span class="ws-gantt-scope-badge ${isEstSite ? "new-site" : sc}" style="margin-right:0;">${sc === "single" ? "단건" : sc === "as" ? "AS" : "견적"}</span>`
             : "";
           const rowClickAttr = mode === "calendar"
             ? `toggleSiteCheck('${escJs(site.siteKey)}', ${!isChecked}, event)`
@@ -8256,18 +8469,19 @@ end $$;`;
           return `
             <div class="site-check-row ${isSelected ? "selected-site" : ""}" onclick="${rowClickAttr}">
               ${mode === "calendar" ? `<input type="checkbox" ${isChecked ? "checked" : ""} onclick="event.stopPropagation(); toggleSiteCheck('${escJs(site.siteKey)}', this.checked, event)">` : ""}
-              <span class="site-color-dot" style="background:${escHtml(site.colorHex || "#2563eb")};"></span>
+              <span class="site-color-dot" style="background:${escHtml(isEstSite ? "#0284c7" : (site.colorHex || "#2563eb"))};"></span>
               ${calScopeBadge}
               <span class="site-lbl-name" title="${escHtml(site.siteName)}">${escHtml(site.siteName)}</span>
-              ${renderSiteStartStatusBadgeHtml(site, true)}
-              <span class="site-lbl-count">${site.scope === "newSite" ? escHtml((site.estimateData && site.estimateData.status) || "신규") : `${cnt}건`}</span>
+              ${isEstSite ? "" : renderSiteStartStatusBadgeHtml(site, true)}
+              <span class="site-lbl-count">${(isEstSite && mode !== "calendar") ? escHtml((site.estimateData && site.estimateData.status) || "신규") : `${cnt}건`}</span>
             </div>`;
-        }).join("") || `<div style="font-size:11.5px;color:var(--text-muted);padding:8px 4px;">${mode === "quote" ? "등록된 미완료 건이 없습니다." : "진행 중인 현장이 없습니다."}</div>`;
+        }).join("") || `<div style="font-size:11.5px;color:var(--text-muted);padding:8px 4px;">${mode === "quote" ? "등록된 미완료 건이 없습니다." : (isCalSingleScope && calListScope === "newSite" ? "일정이 등록된 진행 중 신규견적이 없습니다." : "진행 중인 현장이 없습니다.")}</div>`;
 
         const memberOptions = getMembersList()
           .map((m) => `<option value="${escHtml(m)}" ${state.memberFilter === m ? "selected" : ""}>👤 ${escHtml(m)}</option>`)
           .join("");
-        const calAllCount = ((counts.site || 0) + (counts.single || 0) + (counts.as || 0)) || (calFilterInfo ? calFilterInfo.allActive.length : 0);
+        const calEstCount = mode === "calendar" ? getAllCalActiveEstimateSites().length : 0;
+        const calAllCount = (((counts.site || 0) + (counts.single || 0) + (counts.as || 0)) || (calFilterInfo ? calFilterInfo.allActive.filter((s) => (s.scope || "site") !== "newSite").length : 0)) + calEstCount;
 
         const isCalDelayActive = mode === "calendar" && Boolean(state.calOnlyDelayed);
         const delayTileOnclick = mode === "calendar" ? "toggleCalDelayedOnly()" : "openDelayedSitesFromHome(false)";
@@ -8320,6 +8534,7 @@ end $$;`;
               <button type="button" class="cat-btn ${(mode === "quote" ? qCat === "single" : (mode === "calendar" ? calFilterInfo.exclusiveScope === "single" : state.scope === "single")) ? "active" : ""}" onclick="onCategoryClicked('single')">단건 ${mode === "quote" ? qCounts.single : (counts.single || 0)}</button>
               <button type="button" class="cat-btn ${(mode === "quote" ? qCat === "as" : (mode === "calendar" ? calFilterInfo.exclusiveScope === "as" : state.scope === "as")) ? "active" : ""}" onclick="onCategoryClicked('as')">AS ${mode === "quote" ? qCounts.as : (counts.as || 0)}</button>
             </div>
+            ${mode === "calendar" ? `<button type="button" class="cat-btn ${calFilterInfo.exclusiveScope === "newSite" ? "active" : ""}" style="width:100%;margin-top:5px;border-style:dashed;${calFilterInfo.exclusiveScope === "newSite" ? "" : "color:#0369a1;border-color:#7dd3fc;background:#f0f9ff;"}" onclick="onCategoryClicked('newSite')" title="신규견적(상담·실측·견적전달) 일정만 보기">📋 신규견적 (상담·실측·전달) ${calEstCount}</button>` : ""}
           </div>
 
           <div class="sidebar-site-group">
@@ -8829,6 +9044,15 @@ end $$;`;
         const ymPrefix = year + "-" + String(month).padStart(2, "0");
         const dayHasEvent = {};
         myTasks.forEach(({ ymd }) => { if (ymd && ymd.startsWith(ymPrefix)) dayHasEvent[ymd] = true; });
+        activeNewQuotes.forEach((qs) => {
+          const ed = qs.estimateData || {};
+          const qMgr = ed.manager || qs.primaryManager || (qs.tasks && qs.tasks[0] && qs.tasks[0].manager) || "";
+          if (!q && userActiveSites.length && !taskMatchesMember({ manager: qMgr }, user)) return;
+          if (q && !matchesQuery([qs.siteName, ed.clientName, ed.address, ed.memo, ed.nextAction, qMgr].join(" "), q)) return;
+          buildEstimateCalendarEventsForSite(qs).forEach((ev) => {
+            if (ev.startYmd && ev.startYmd.startsWith(ymPrefix)) dayHasEvent[ev.startYmd] = true;
+          });
+        });
         let miniCells = `<span class="mc-head" style="color:#ef4444;">일</span><span class="mc-head">월</span><span class="mc-head">화</span><span class="mc-head">수</span><span class="mc-head">목</span><span class="mc-head">금</span><span class="mc-head" style="color:#2563eb;">토</span>`;
         for (let i = 0; i < firstDow; i++) miniCells += `<span class="mc-cell other"></span>`;
         for (let d = 1; d <= daysInMonth; d++) {
@@ -9041,7 +9265,7 @@ end $$;`;
         const calScope = state.calSelectedScope || "all";
         const hasSubsetSites = Boolean(state.calSitePickerCustom && (selectedCalCount < allCalActive.length || calScope !== "all"));
 
-        const chips = [renderPcCalSitePickerHtml()];
+        const chips = [renderPcCalSitePickerHtml(), renderCalNewSiteToggleChipHtml(false)];
         if (state.calOnlyDelayed) chips.push(`<span class="m-pill-chip cal-delay-only-chip">⚠️ <b>지연만 보기</b> <span class="del-x" onclick="toggleCalDelayedOnly(false)">✕</span></span>`);
         if (state.memberFilter) chips.push(`<span class="m-pill-chip">👤 <b>${escHtml(state.memberFilter)}</b> <span class="del-x" onclick="onMemberFilterChange('')">✕</span></span>`);
         if (state.searchQuery.trim()) chips.push(`<span class="m-pill-chip">🔍 <b>"${escHtml(state.searchQuery.trim())}"</b> <span class="del-x" onclick="clearGlobalSearch()">✕</span></span>`);
@@ -9066,11 +9290,28 @@ end $$;`;
             const dayEvents = eventsByDay[ymd] || [];
             const w = state.weatherData && state.weatherData[ymd];
             const pills = dayEvents.map(({ site, task }) => {
+              const isEstEv = isEstimateCalendarItem(site, task);
+              const timeStr = extractTaskTimeStr(task);
+              if (isEstEv) {
+                const estCls = getEstCalEventCssClass(task);
+                const estTip = `[신규견적 · ${task.estimateEventLabel || "일정"}] ${site.siteName}${timeStr ? " " + timeStr : ""} (${task.status}${task.manager ? " / " + task.manager : ""})`;
+                return `
+                  <div class="cal-event-pill is-estimate-event ${estCls}"
+                       style="padding:5px 7px;flex-direction:column;align-items:flex-start;gap:2px;"
+                       title="${escHtml(estTip)}"
+                       draggable="false"
+                       onclick="event.stopPropagation(); openEstimateModal('${escJs(site.siteKey)}')">
+                    <div style="display:flex;align-items:center;gap:4px;width:100%;">
+                      ${timeStr ? `<span class="cal-pill-time">${escHtml(timeStr)}</span>` : ""}
+                      <span class="cal-pill-text">${escHtml(task.taskName)} · ${escHtml(site.siteName)}</span>
+                    </div>
+                    <div style="font-size:10px;opacity:0.85;">신규견적 · ${escHtml(task.status)}${task.manager ? " · " + escHtml(task.manager) : ""}</div>
+                  </div>`;
+              }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
               const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
               const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
-              const timeStr = extractTaskTimeStr(task);
               const sIcon = getTaskStatusIcon(task);
               return `
                 <div class="cal-event-pill ${isDone ? "status-done" : ""} ${isDel ? "status-delayed" : ""} ${lightCls}"
@@ -9137,12 +9378,26 @@ end $$;`;
             const holName = holidays[ymd];
 
             const pillsHtml = dayEvents.map(({ site, task }) => {
+              const isEstEv = isEstimateCalendarItem(site, task);
+              const timeStr = extractTaskTimeStr(task);
+              if (isEstEv) {
+                const estCls = getEstCalEventCssClass(task);
+                const estTip = `[신규견적 · ${task.estimateEventLabel || "일정"}] ${site.siteName}${timeStr ? " " + timeStr : ""} (${task.status}${task.manager ? " / " + task.manager : ""})`;
+                return `
+                  <div class="cal-event-pill is-estimate-event ${estCls}"
+                       style="font-size:10.5px;"
+                       title="${escHtml(estTip)}"
+                       draggable="false"
+                       onclick="event.stopPropagation(); openEstimateModal('${escJs(site.siteKey)}')">
+                    ${timeStr ? `<span class="cal-pill-time">${escHtml(timeStr)}</span>` : ""}
+                    <span class="cal-pill-text">${escHtml(task.taskName)} · ${escHtml(site.siteName)}</span>
+                  </div>`;
+              }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
               const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
               const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
               const sIcon = getTaskStatusIcon(task);
-              const timeStr = extractTaskTimeStr(task);
               const titleTip = `[${site.siteName}] ${task.taskName} (${task.status}${task.manager ? " / " + task.manager : ""}${task.partner ? " / " + task.partner : ""})`;
               const len = (task.taskName || "").length;
               const fSize = len > 11 ? "10px" : len > 7 ? "10.5px" : "11px";
@@ -10233,6 +10488,13 @@ end $$;`;
         return s;
       }
 
+      function formatEstimateDateTimeDisplay(dateVal, timeVal) {
+        const dStr = formatEstimateDateYMD(dateVal);
+        if (!dStr || dStr === "-") return "-";
+        const tStr = normalizeEstTimeHHMM(timeVal);
+        return tStr ? `${dStr} ${tStr}` : dStr;
+      }
+
       window.openSpreadsheetEstimateSheet = function () {
         window.open("https://docs.google.com/spreadsheets/d/1V6Nb5ZB8gOfwDFsN8svMDZQYWXIJjGa9tuUYrVu0JhY/edit?gid=760414857#gid=760414857", "_blank", "noopener");
       };
@@ -10509,9 +10771,9 @@ end $$;`;
                   </div>
                   <div class="pc-est-card-body">
                     <div class="pc-est-info-row"><span class="lbl">문의 접수일</span><span class="val">${escHtml(formatEstimateDateYMD(est.inquiryDate))}</span></div>
-                    <div class="pc-est-info-row"><span class="lbl">1차 상담일</span><span class="val">${escHtml(formatEstimateDateYMD(est.consultDate))}</span></div>
-                    <div class="pc-est-info-row"><span class="lbl">현장 방문일</span><span class="val">${escHtml(formatEstimateDateYMD(est.visitDate))}</span></div>
-                    <div class="pc-est-info-row"><span class="lbl">견적서 전달일</span><span class="val">${escHtml(formatEstimateDateYMD(est.estimateSendDate))}</span></div>
+                    <div class="pc-est-info-row"><span class="lbl">1차 상담일</span><span class="val">${escHtml(formatEstimateDateTimeDisplay(est.consultDate, est.consultTime))}</span></div>
+                    <div class="pc-est-info-row"><span class="lbl">현장 방문일</span><span class="val">${escHtml(formatEstimateDateTimeDisplay(est.visitDate, est.visitTime))}</span></div>
+                    <div class="pc-est-info-row"><span class="lbl">견적서 전달일</span><span class="val">${escHtml(formatEstimateDateTimeDisplay(est.estimateSendDate, est.estimateSendTime))}</span></div>
                     <div class="pc-est-info-row"><span class="lbl">공사 착공예정</span><span class="val" style="color:#b45309;font-weight:700;">${escHtml(formatEstimateDateYMD(est.expectedDate))}</span></div>
                   </div>
                 </div>
@@ -20182,9 +20444,7 @@ end $$;`;
         const selectedOngoingSites = ongoingSites.filter((s) => checkedSitesSet.has(s.siteKey));
         const calScope = state.calSelectedScope || "all";
         const hasSubsetSites = Boolean(state.calSitePickerCustom && (selectedOngoingSites.length < ongoingSites.length || calScope !== "all"));
-        const siteFilterButtonLabel = state.calSitePickerCustom
-          ? `📂 ${getCalSitePickerSummaryLabel()} ▾`
-          : "📂 전체 (현장·단건·AS) ▾";
+        const siteFilterButtonLabel = `📂 ${getCalSitePickerSummaryLabel()} ▾`;
 
         const filterChips = [];
         if (state.calOnlyDelayed) filterChips.push(`<span class="m-pill-chip cal-delay-only-chip">⚠️ <b>지연만 보기</b> <span class="del-x" onclick="toggleCalDelayedOnly(false)">✕</span></span>`);
@@ -20218,15 +20478,20 @@ end $$;`;
             const holName = holidays[ymd] || "";
             const w = state.weatherData && state.weatherData[ymd];
             const pills = dayEvents.map(({ site, task }) => {
+              const isEstEv = isEstimateCalendarItem(site, task);
+              const timeStr = extractTaskTimeStr(task);
+              const fullTimeStr = extractTaskFullTimeStr(task);
+              const timeDisplay = fullTimeStr || timeStr;
+              if (isEstEv) {
+                const estCls = getEstCalEventCssClass(task);
+                return `<div class="m-cal-week-pill is-estimate-event ${estCls}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openEstimateModal('${escJs(site.siteKey)}');">${timeDisplay ? `<span class="cal-pill-time">${escHtml(timeDisplay)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)} · ${escHtml(site.siteName)}${task.manager ? " (" + escHtml(task.manager) + ")" : ""} - ${escHtml(task.status)}</span></div>`;
+              }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
               const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
               const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
               const sIcon = getTaskStatusIcon(task);
               const tid = task.id || task.taskId;
-              const timeStr = extractTaskTimeStr(task);
-              const fullTimeStr = extractTaskFullTimeStr(task);
-              const timeDisplay = fullTimeStr || timeStr;
               return `<div class="m-cal-week-pill ${isDone ? "done" : ""} ${lightCls}" style="background:${escHtml(bgCol)};" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openTaskEditModal('${escJs(tid)}');">${isDel ? "⚠️" : sIcon}<span class="cal-sh-box ${task.isShared ? "blue" : "red"}" style="width:6px;height:6px;flex-shrink:0;"></span>${timeDisplay ? `<span class="cal-pill-time">${escHtml(timeDisplay)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">[${escHtml(site.siteName)} ${site.progressRate || 0}%] ${escHtml(task.taskName)}${task.manager ? " (" + escHtml(task.manager) + ")" : ""} - ${escHtml(task.status)}</span></div>`;
             }).join("") || `<div style="font-size:11.5px;color:#94a3b8;padding:4px 2px;">등록된 일정이 없습니다.</div>`;
             const dayColor = i === 0 ? "#ef4444" : i === 6 ? "#2563eb" : "var(--text)";
@@ -20280,14 +20545,20 @@ end $$;`;
             const w = state.weatherData && state.weatherData[ymd];
 
             const pillsHtml = dayEvents.map(({ site, task }) => {
+              const isEstEv = isEstimateCalendarItem(site, task);
+              const timeStr = extractTaskTimeStr(task);
+              const fullTimeStr = extractTaskFullTimeStr(task);
+              if (isEstEv) {
+                const estCls = getEstCalEventCssClass(task);
+                const estTip = `[신규견적 · ${task.estimateEventLabel || "일정"}] ${site.siteName}${fullTimeStr ? " (" + fullTimeStr + ")" : ""} (${task.status}${task.manager ? " / " + task.manager : ""})`;
+                return `<div class="m-cal-pill is-estimate-event ${estCls}" style="font-size:8px;gap:1.5px;padding:1.5px 2px;" title="${escHtml(estTip)}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openEstimateModal('${escJs(site.siteKey)}');">${timeStr ? `<span class="m-cal-pill-time">${escHtml(timeStr)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)}</span></div>`;
+              }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
               const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
               const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
               const sIcon = getTaskStatusIcon(task);
               const tid = task.id || task.taskId;
-              const timeStr = extractTaskTimeStr(task);
-              const fullTimeStr = extractTaskFullTimeStr(task);
               const titleTip = `[${site.siteName}] ${task.taskName}${fullTimeStr ? " (" + fullTimeStr + ")" : ""} (${task.status}${task.manager ? " / " + task.manager : ""}${task.partner ? " / " + task.partner : ""})`;
               const len = (task.taskName || "").length;
               const fSize = len > 10 ? "7.5px" : len > 7 ? "8px" : "8.5px";
@@ -20316,11 +20587,38 @@ end $$;`;
 
         const selEvents = eventsByDay[state.selectedDayStr] || [];
         const selCardsHtml = selEvents.map(({ site, task }) => {
+          const isEstEv = isEstimateCalendarItem(site, task);
+          const timeFull = extractTaskFullTimeStr(task);
+          if (isEstEv) {
+            const ed = site.estimateData || {};
+            const estCls = getEstCalEventCssClass(task);
+            const rawPhone = String(ed.clientPhone || "").trim();
+            const cleanPhone = rawPhone.replace(/[^0-9+]/g, "");
+            const hasPhone = Boolean(cleanPhone && cleanPhone.length >= 7 && rawPhone !== "-" && rawPhone !== "미등록");
+            return `
+              <div class="m-card-box m-cal-est-card ${estCls}" style="padding:10px;cursor:pointer;" onclick="openEstimateModal('${escJs(site.siteKey)}')">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    <span style="font-size:10px;background:#ffffff;color:#0369a1;border:1px solid #bae6fd;padding:2px 6px;border-radius:4px;font-weight:800;">신규견적 · ${escHtml(task.status)}</span>
+                    <span style="font-size:10.5px;background:#ffffff;color:#334155;border:1px solid #e2e8f0;padding:2px 6px;border-radius:4px;font-weight:800;">${timeFull ? `⏰ ${escHtml(timeFull)}` : "종일"}</span>
+                    <span style="font-size:13px;font-weight:800;color:#0f172a;margin-left:2px;">${escHtml(site.siteName)}</span>
+                  </div>
+                  <span style="font-size:10.5px;color:#475569;font-weight:700;flex-shrink:0;">${escHtml(task.manager || "")}</span>
+                </div>
+                <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-top:4px;">${escHtml(task.taskName)} <span style="font-size:11px;font-weight:600;color:#475569;">(${escHtml(task.estimateEventLabel || "일정")})</span>${ed.clientName ? ` · 고객 ${escHtml(ed.clientName)}` : ""}</div>
+                ${ed.nextAction ? `<div style="font-size:11px;color:#92400e;margin-top:3px;">⚡ ${escHtml(ed.nextAction)}</div>` : ""}
+                ${ed.address ? `<div style="font-size:11px;color:#475569;margin-top:2px;">📍 ${escHtml(ed.address)}</div>` : ""}
+                <div style="display:flex;gap:6px;margin-top:8px;" onclick="event.stopPropagation();">
+                  ${hasPhone
+                    ? `<a href="tel:${escHtml(cleanPhone)}" class="m-call-btn-large" style="flex:2;margin-top:0;">📞 ${escHtml(ed.clientName || "고객")} (${escHtml(rawPhone)})</a><button type="button" onclick="openEstimateModal('${escJs(site.siteKey)}')" style="flex:1;border:1px solid #0284c7;background:#fff;color:#0369a1;border-radius:6px;font-size:11.5px;font-weight:800;cursor:pointer;">✏️ 견적 수정</button>`
+                    : `<button type="button" class="m-call-btn-large" style="flex:1;margin-top:0;border:none;background:#0284c7;" onclick="openEstimateModal('${escJs(site.siteKey)}')">✏️ 신규견적 수정</button>`}
+                </div>
+              </div>`;
+          }
           const info = getSiteInfo(site.siteName);
           const phone = lookupPartnerPhone(task.partner);
           const isDel = !isTaskCompleted(task) && isTaskDelayed(task, todayYmd);
           const tid = task.id || task.taskId;
-          const timeFull = extractTaskFullTimeStr(task);
           return `
             <div class="m-card-box" style="border-left:3.5px solid ${isDel ? "#ef4444" : escHtml(site.colorHex || "#2563eb")};padding:10px;cursor:pointer;" onclick="openTaskEditModal('${escJs(tid)}')">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
@@ -20340,7 +20638,7 @@ end $$;`;
                   : `<button type="button" class="m-call-btn-large" style="flex:1;margin-top:0;border:none;background:#1e40af;" onclick="openTaskEditModal('${escJs(tid)}')">✏️ 공정 수정/완료</button>`}
               </div>
             </div>`;
-        }).join("") || `<div class="m-card-box" style="text-align:center;color:var(--text-muted);font-size:12px;">선택한 날짜(${escHtml(state.selectedDayStr)})에 표시할 공정이 없습니다.</div>`;
+        }).join("") || `<div class="m-card-box" style="text-align:center;color:var(--text-muted);font-size:12px;">선택한 날짜(${escHtml(state.selectedDayStr)})에 표시할 일정이 없습니다.</div>`;
 
         const mCalUrgentMaterials = getUrgentMaterialOrders(todayYmd, 3);
         const mCalMaterialAlertHtml = renderCalendarMaterialAlertBannerHtml(mCalUrgentMaterials, true);
@@ -20373,7 +20671,8 @@ end $$;`;
                   <button type="button" id="btnMobileSiteFilter" class="m-site-filter-btn ${hasSubsetSites ? 'active' : ''}" onclick="openMobileSiteFilterModal()" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;">
                     ${siteFilterButtonLabel}
                   </button>
-                  ${hasSubsetSites ? `<button type="button" class="m-site-filter-clear-btn" onclick="resetAndApplyAllSitesFilter()" title="전체 현장 보기로 초기화">✕</button>` : ""}
+                  ${renderCalNewSiteToggleChipHtml(true)}
+                  ${hasSubsetSites ? `<button type="button" class="m-site-filter-clear-btn" onclick="resetAndApplyAllSitesFilter()" title="전체 일정 보기로 초기화">✕</button>` : ""}
                   ${filterChips.join("")}
                 </div>
                 <div class="m-cal-row-secondary-right">
@@ -21037,9 +21336,10 @@ end $$;`;
                     </div>` : ""}
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
                     <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">문의 접수일:</span> <strong style="color:#0f172a;">${escHtml(formatEstimateDateYMD(eData.inquiryDate))}</strong></div>
-                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">현장 방문일:</span> <strong style="color:#0f172a;">${escHtml(formatEstimateDateYMD(eData.visitDate))}</strong></div>
-                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">견적서 전달:</span> <strong style="color:#0f172a;">${escHtml(formatEstimateDateYMD(eData.estimateSendDate))}</strong></div>
-                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">착공 예정일:</span> <strong style="color:#b45309;">${escHtml(formatEstimateDateYMD(eData.expectedDate))}</strong></div>
+                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">1차 상담일:</span> <strong style="color:#0f172a;">${escHtml(formatEstimateDateTimeDisplay(eData.consultDate, eData.consultTime))}</strong></div>
+                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">현장 방문일:</span> <strong style="color:#0f172a;">${escHtml(formatEstimateDateTimeDisplay(eData.visitDate, eData.visitTime))}</strong></div>
+                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><span style="color:#64748b;font-size:10.5px;">견적서 전달:</span> <strong style="color:#0f172a;">${escHtml(formatEstimateDateTimeDisplay(eData.estimateSendDate, eData.estimateSendTime))}</strong></div>
+                    <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;grid-column:1/-1;"><span style="color:#64748b;font-size:10.5px;">착공 예정일:</span> <strong style="color:#b45309;">${escHtml(formatEstimateDateYMD(eData.expectedDate))}</strong></div>
                   </div>
                   ${eData.contractAmount ? `
                     <div style="background:#f0fdf4;padding:6px 10px;border-radius:6px;border:1px solid #86efac;display:flex;justify-content:space-between;align-items:center;">
@@ -22552,6 +22852,13 @@ end $$;`;
           if (val("esExpAmt") !== undefined) curEd.expectedAmount = Number(val("esExpAmt")) || "";
           if (val("esConAmt") !== undefined) curEd.contractAmount = Number(val("esConAmt")) || "";
           if (val("esCostAmt") !== undefined) curEd.costAmount = Number(val("esCostAmt")) || "";
+          if (val("esInq") !== undefined) curEd.inquiryDate = val("esInq");
+          if (val("esCons") !== undefined) curEd.consultDate = val("esCons");
+          if (val("esConsTime") !== undefined) curEd.consultTime = val("esConsTime");
+          if (val("esVisit") !== undefined) curEd.visitDate = val("esVisit");
+          if (val("esVisitTime") !== undefined) curEd.visitTime = val("esVisitTime");
+          if (val("esSend") !== undefined) curEd.estimateSendDate = val("esSend");
+          if (val("esSendTime") !== undefined) curEd.estimateSendTime = val("esSendTime");
           if (val("esExpD") !== undefined) curEd.expectedDate = val("esExpD");
           if (val("esAddr") !== undefined) curEd.address = val("esAddr");
           if (val("esMemo") !== undefined) curEd.memo = val("esMemo");
@@ -26899,7 +27206,8 @@ end $$;`;
         const groups = [
           { scope: "site", icon: "🏗️", title: "현장" },
           { scope: "single", icon: "⚡", title: "단건" },
-          { scope: "as", icon: "🔧", title: "AS" }
+          { scope: "as", icon: "🔧", title: "AS" },
+          { scope: "newSite", icon: "📋", title: "신규견적", sub: "상담·실측·견적전달" }
         ];
         const rowsHtml = groups.map((g) => {
           const items = pool.filter((s) => (s.scope || "site") === g.scope);
@@ -26907,25 +27215,28 @@ end $$;`;
           const allGrp = items.length > 0 && groupCnt === items.length;
           const itemRows = items.map((s) => {
             const isChk = tempChecked.has(s.siteKey);
-            const monthTasks = (s.tasks || []).filter((t) => !isTaskCompleted(t));
+            const evCnt = g.scope === "newSite"
+              ? getEstimateCalendarEventCount(s)
+              : (s.tasks || []).filter((t) => !isTaskCompleted(t)).length;
+            const dotCol = g.scope === "newSite" ? "#0284c7" : (s.colorHex || "#2563eb");
             return `
               <div class="m-site-filter-row" onclick="toggleTempSiteFilterItem('${escJs(s.siteKey)}')" style="display:flex;align-items:center;justify-content:space-between;padding:9px 8px;border-bottom:1px solid #f1f5f9;cursor:pointer;">
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
                   <input type="checkbox" ${isChk ? "checked" : ""} onclick="event.stopPropagation(); toggleTempSiteFilterItem('${escJs(s.siteKey)}')" style="width:17px;height:17px;accent-color:#2563eb;cursor:pointer;flex-shrink:0;">
-                  <span style="color:${escHtml(s.colorHex || "#2563eb")};font-size:14px;line-height:1;flex-shrink:0;">●</span>
+                  <span style="color:${escHtml(dotCol)};font-size:14px;line-height:1;flex-shrink:0;">●</span>
                   <span style="font-size:13px;font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(s.siteName)}</span>
-                  ${renderSiteStartStatusBadgeHtml(s, true)}
+                  ${g.scope === "newSite" ? "" : renderSiteStartStatusBadgeHtml(s, true)}
                 </div>
-                <span style="font-size:11.5px;color:var(--text-sub);font-weight:600;flex-shrink:0;margin-left:8px;">공정 ${monthTasks.length}건</span>
+                <span style="font-size:11.5px;color:var(--text-sub);font-weight:600;flex-shrink:0;margin-left:8px;">${g.scope === "newSite" ? `일정 ${evCnt}건` : `공정 ${evCnt}건`}</span>
               </div>
             `;
-          }).join("") || `<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">진행 중인 ${g.title}이 없습니다.</div>`;
+          }).join("") || `<div style="padding:8px 10px;font-size:12px;color:var(--text-muted);">${g.scope === "newSite" ? "일정이 등록된 진행 중 신규견적이 없습니다." : `진행 중인 ${g.title}이 없습니다.`}</div>`;
           return `
             <div style="margin-bottom:8px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
               <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:800;color:#0f172a;">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
                   <input type="checkbox" ${allGrp ? "checked" : ""} ${items.length === 0 ? "disabled" : ""} onchange="toggleTempSiteFilterScopeGroup('${g.scope}', this.checked)" style="width:16px;height:16px;accent-color:#2563eb;">
-                  <span>${g.icon} ${g.title} (${groupCnt}/${items.length})</span>
+                  <span>${g.icon} ${g.title}${g.sub ? ` <span style="font-size:10.5px;font-weight:600;color:#64748b;">(${g.sub})</span>` : ""} (${groupCnt}/${items.length})</span>
                 </label>
                 ${items.length > 0 ? `<button type="button" class="btn-tool-tag" style="font-size:10.5px;padding:2px 7px;" onclick="selectOnlyTempSiteFilterScope('${g.scope}')">이 구분만</button>` : ""}
               </div>
@@ -30871,8 +31182,8 @@ end $$;`;
           siteName: "", status: "1차상담 예정", inquiryDate: getTodayYmd(), priority: "보통", scope: "전체공사",
           quoteType: resolvedType, taskName: "", partner: "", costAmount: "",
           asBillingType: "free", asSpace: "", asFaultType: "", asSymptom: "", asCostPayer: "협력업체 무상재시공",
-          memo: "", source: "소개", consultDate: "", expectedDate: "", expectedAmount: "", estimateSendDate: "",
-          clientName: "", clientPhone: "", manager: state.user, contractAmount: "", nextAction: "", failReason: "", visitDate: "", address: "", estimateFile: "", row: ""
+          memo: "", source: "소개", consultDate: "", consultTime: "", expectedDate: "", expectedAmount: "", estimateSendDate: "", estimateSendTime: "",
+          clientName: "", clientPhone: "", manager: state.user, contractAmount: "", nextAction: "", failReason: "", visitDate: "", visitTime: "", address: "", estimateFile: "", row: ""
         };
         const ed = Object.assign({}, baseEd, draftData || {}, { quoteType: resolvedType });
         state._estCtx = { siteKey, isEdit: !!site, quoteType: resolvedType, newMemo: "", editFullMemo: false, ed: Object.assign({}, ed) };
@@ -30895,8 +31206,11 @@ end $$;`;
           ctx.ed.expectedAmount = gVal("esExpAmt", ctx.ed.expectedAmount);
           ctx.ed.inquiryDate = gVal("esInq", ctx.ed.inquiryDate);
           ctx.ed.consultDate = gVal("esCons", ctx.ed.consultDate);
+          ctx.ed.consultTime = gVal("esConsTime", ctx.ed.consultTime);
           ctx.ed.visitDate = gVal("esVisit", ctx.ed.visitDate);
+          ctx.ed.visitTime = gVal("esVisitTime", ctx.ed.visitTime);
           ctx.ed.estimateSendDate = gVal("esSend", ctx.ed.estimateSendDate);
+          ctx.ed.estimateSendTime = gVal("esSendTime", ctx.ed.estimateSendTime);
           ctx.ed.expectedDate = gVal("esExpD", ctx.ed.expectedDate);
           ctx.ed.contractAmount = gVal("esConAmt", ctx.ed.contractAmount);
           ctx.ed.address = gVal("esAddr", ctx.ed.address);
@@ -31085,13 +31399,15 @@ end $$;`;
               <div class="fg"><label>고객 연락처</label><input class="ws-input" id="esCPhone" value="${escHtml(ed.clientPhone || "")}" placeholder="010-0000-0000"></div>
               <div class="fg"><label>협력업체 (선택)</label>${mkEstPartnerDrop()}</div>
             </div>
-            <div class="form-grid-3">
+            <div class="form-grid-2">
               <div class="fg"><label>문의일 (접수)</label><input type="date" class="ws-input" id="esInq" value="${escHtml(ed.inquiryDate || "")}"></div>
-              <div class="fg"><label>1차 상담일</label><input type="date" class="ws-input" id="esCons" value="${escHtml(ed.consultDate || "")}"></div>
-              <div class="fg"><label>현장 방문일 (실측)</label><input type="date" class="ws-input" id="esVisit" value="${escHtml(ed.visitDate || "")}"></div>
+              <div class="fg"><label>1차 상담일 <span class="est-opt-lbl">시간 선택 · 미입력 시 종일</span></label><div class="est-datetime-row"><input type="date" class="ws-input" id="esCons" value="${escHtml(ed.consultDate || "")}"><input type="time" class="ws-input est-time-input" id="esConsTime" value="${escHtml(normalizeEstTimeHHMM(ed.consultTime))}" aria-label="1차 상담 시간"></div></div>
             </div>
-            <div class="form-grid-3">
-              <div class="fg"><label>견적 전달일</label><input type="date" class="ws-input" id="esSend" value="${escHtml(ed.estimateSendDate || "")}"></div>
+            <div class="form-grid-2">
+              <div class="fg"><label>현장 방문일 (실측) <span class="est-opt-lbl">시간 선택 · 미입력 시 종일</span></label><div class="est-datetime-row"><input type="date" class="ws-input" id="esVisit" value="${escHtml(ed.visitDate || "")}"><input type="time" class="ws-input est-time-input" id="esVisitTime" value="${escHtml(normalizeEstTimeHHMM(ed.visitTime))}" aria-label="현장 방문 시간"></div></div>
+              <div class="fg"><label>견적 전달일 <span class="est-opt-lbl">시간 선택 · 미입력 시 종일</span></label><div class="est-datetime-row"><input type="date" class="ws-input" id="esSend" value="${escHtml(ed.estimateSendDate || "")}"><input type="time" class="ws-input est-time-input" id="esSendTime" value="${escHtml(normalizeEstTimeHHMM(ed.estimateSendTime))}" aria-label="견적 전달 시간"></div></div>
+            </div>
+            <div class="form-grid-2">
               <div class="fg"><label>작업 예정일 (착공)</label><input type="date" class="ws-input" id="esExpD" value="${escHtml(ed.expectedDate || "")}"></div>
               <div class="fg"><label>예상 공사금액(원)</label><input type="number" class="ws-input" id="esExpAmt" value="${escHtml(ed.expectedAmount || "")}" placeholder="예: 3500000"></div>
             </div>
@@ -31260,13 +31576,15 @@ end $$;`;
               <div class="fg"><label>고객 연락처</label><input class="ws-input" id="esCPhone" value="${escHtml(ed.clientPhone || "")}" placeholder="010-0000-0000"></div>
               <div class="fg"><label>예상 공사금액(원)</label><input type="number" class="ws-input" id="esExpAmt" value="${escHtml(ed.expectedAmount || "")}" placeholder="예: 50000000"></div>
             </div>
-            <div class="form-grid-3">
+            <div class="form-grid-2">
               <div class="fg"><label>문의일 (접수)</label><input type="date" class="ws-input" id="esInq" value="${escHtml(ed.inquiryDate || "")}"></div>
-              <div class="fg"><label>1차 상담일</label><input type="date" class="ws-input" id="esCons" value="${escHtml(ed.consultDate || "")}"></div>
-              <div class="fg"><label>현장 방문일 (실측)</label><input type="date" class="ws-input" id="esVisit" value="${escHtml(ed.visitDate || "")}"></div>
+              <div class="fg"><label>1차 상담일 <span class="est-opt-lbl">시간 선택 · 미입력 시 종일</span></label><div class="est-datetime-row"><input type="date" class="ws-input" id="esCons" value="${escHtml(ed.consultDate || "")}"><input type="time" class="ws-input est-time-input" id="esConsTime" value="${escHtml(normalizeEstTimeHHMM(ed.consultTime))}" aria-label="1차 상담 시간"></div></div>
             </div>
-            <div class="form-grid-3">
-              <div class="fg"><label>견적 전달일</label><input type="date" class="ws-input" id="esSend" value="${escHtml(ed.estimateSendDate || "")}"></div>
+            <div class="form-grid-2">
+              <div class="fg"><label>현장 방문일 (실측) <span class="est-opt-lbl">시간 선택 · 미입력 시 종일</span></label><div class="est-datetime-row"><input type="date" class="ws-input" id="esVisit" value="${escHtml(ed.visitDate || "")}"><input type="time" class="ws-input est-time-input" id="esVisitTime" value="${escHtml(normalizeEstTimeHHMM(ed.visitTime))}" aria-label="현장 방문 시간"></div></div>
+              <div class="fg"><label>견적 전달일 <span class="est-opt-lbl">시간 선택 · 미입력 시 종일</span></label><div class="est-datetime-row"><input type="date" class="ws-input" id="esSend" value="${escHtml(ed.estimateSendDate || "")}"><input type="time" class="ws-input est-time-input" id="esSendTime" value="${escHtml(normalizeEstTimeHHMM(ed.estimateSendTime))}" aria-label="견적 전달 시간"></div></div>
+            </div>
+            <div class="form-grid-2">
               <div class="fg"><label>공사 예정일 (착공)</label><input type="date" class="ws-input" id="esExpD" value="${escHtml(ed.expectedDate || "")}"></div>
               <div class="fg"><label>최종 계약금액(원)</label><input type="number" class="ws-input" id="esConAmt" value="${escHtml(ed.contractAmount || "")}" placeholder="예: 48000000"></div>
             </div>
@@ -31350,6 +31668,18 @@ end $$;`;
         } else {
           finalEstMemo = gVal("esMemo");
         }
+        const normEstTimeLocal = (raw) => {
+          if (typeof normalizeEstTimeHHMM === "function") return normalizeEstTimeHHMM(raw);
+          const m = String(raw || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+          if (!m) return "";
+          const hh = Number(m[1]), mm = Number(m[2]);
+          return (!isNaN(hh) && !isNaN(mm) && hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59)
+            ? (String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0"))
+            : "";
+        };
+        const consultDateVal = gVal("esCons", ctx.ed.consultDate || "");
+        const visitDateVal = gVal("esVisit", ctx.ed.visitDate || "");
+        const sendDateVal = gVal("esSend", ctx.ed.estimateSendDate || "");
         const ed = {
           row: ctx.ed.row || "",
           originalSiteName: ctx.ed.siteName || siteName,
@@ -31364,9 +31694,12 @@ end $$;`;
           clientPhone: gVal("esCPhone"),
           expectedAmount: Number(gVal("esExpAmt")) || "",
           inquiryDate: gVal("esInq", ctx.ed.inquiryDate || getTodayYmd()),
-          consultDate: gVal("esCons", ctx.ed.consultDate || ""),
-          visitDate: gVal("esVisit", ctx.ed.visitDate || ""),
-          estimateSendDate: gVal("esSend", ctx.ed.estimateSendDate || ""),
+          consultDate: consultDateVal,
+          consultTime: consultDateVal ? normEstTimeLocal(gVal("esConsTime", ctx.ed.consultTime || "")) : "",
+          visitDate: visitDateVal,
+          visitTime: visitDateVal ? normEstTimeLocal(gVal("esVisitTime", ctx.ed.visitTime || "")) : "",
+          estimateSendDate: sendDateVal,
+          estimateSendTime: sendDateVal ? normEstTimeLocal(gVal("esSendTime", ctx.ed.estimateSendTime || "")) : "",
           expectedDate: gVal("esExpD", ctx.ed.expectedDate || ""),
           contractAmount: Number(gVal("esConAmt")) || "",
           costAmount: Number(gVal("esCostAmt")) || "",
@@ -31409,6 +31742,10 @@ end $$;`;
               const recRenameTs = (typeof clearDeletedSiteGuardByName === "function" ? clearDeletedSiteGuardByName(siteName, "newSite") : 0) || 0;
               s.createdAtMs = Math.max(Number(s.createdAtMs) || 0, Date.now(), recRenameTs);
             }
+            if (state.calSitePickerCustom && state.calSelectedScope === "newSite" && state.checkedSiteKeys instanceof Set) {
+              if (getEstimateCalendarEventCount(s) > 0) state.checkedSiteKeys.add(s.siteKey);
+              else state.checkedSiteKeys.delete(s.siteKey);
+            }
             state.selectedQuoteKey = s.siteKey;
           }
         } else {
@@ -31422,6 +31759,10 @@ end $$;`;
             tasks: [{ id: "est_" + nowMs, taskName: ed.status, dateDisplay: ed.inquiryDate, startDateStr: ed.inquiryDate, endDateStr: ed.inquiryDate, manager: ed.manager, status: ed.status, scope: "newSite", createdAtMs: nowMs }],
             scope: "newSite", isArchived: isNewDoneOrFailed, isAllCompleted: isNewDoneOrFailed, estimateData: ed, totalTasksCount: 1, completedTasksCount: isNewDoneOrFailed ? 1 : 0, delayedTasksCount: 0, progressRate: isNewDoneOrFailed ? 100 : 0
           });
+          if (state.calSitePickerCustom && state.calSelectedScope === "newSite" && state.checkedSiteKeys instanceof Set) {
+            const addedObj = state.dashData.sites[0];
+            if (getEstimateCalendarEventCount(addedObj) > 0) state.checkedSiteKeys.add(newKey);
+          }
           state.selectedQuoteKey = newKey;
         }
         if (window.WSDataService) {
@@ -31921,8 +32262,11 @@ end $$;`;
           { key: "costAmount", label: "예상원가", type: "money" },
           { key: "inquiryDate", label: "문의일", type: "date", emptyLabel: "(없음)" },
           { key: "consultDate", label: "상담일", type: "date", emptyLabel: "(없음)" },
+          { key: "consultTime", label: "상담시간", emptyLabel: "(종일)" },
           { key: "visitDate", label: "방문일", type: "date", emptyLabel: "(없음)" },
+          { key: "visitTime", label: "방문시간", emptyLabel: "(종일)" },
           { key: "estimateSendDate", label: "견적전달일", type: "date", emptyLabel: "(없음)" },
+          { key: "estimateSendTime", label: "견적전달시간", emptyLabel: "(종일)" },
           { key: "expectedDate", label: "예정일", type: "date", emptyLabel: "(없음)" },
           { key: "taskName", label: "공종", emptyLabel: "(없음)" },
           { key: "partner", label: "협력업체", emptyLabel: "미지정" },
@@ -38385,6 +38729,7 @@ end $$;`;
       window.onCalDayDrop = function (ev, targetYmd) {
         ev.preventDefault();
         const tid = ev.dataTransfer.getData("text/plain");
+        if (!tid || String(tid).startsWith("estcal::")) return;
         const found = findTaskById(tid);
         if (!found) return;
         const { site, task } = found;
@@ -38869,7 +39214,7 @@ end $$;`;
           recordNavHistory();
           return;
         }
-        if (state.pcTab === "calendar" && scope !== "newSite") {
+        if (state.pcTab === "calendar") {
           state.calSitePickerOpen = false;
           selectOnlyCalPickerScope(scope);
           recordNavHistory();
@@ -38901,7 +39246,7 @@ end $$;`;
           recordNavHistory();
           return;
         }
-        if ((state.mobileTab === "calendar" || state.mobileTab === "cal") && scope !== "newSite") {
+        if (state.mobileTab === "calendar" || state.mobileTab === "cal") {
           state.calSitePickerOpen = false;
           selectOnlyCalPickerScope(scope);
           recordNavHistory();
@@ -39123,7 +39468,17 @@ end $$;`;
       window.toggleCalPickerScopeGroup = function (scope, checked) {
         const eff = getEffectiveCalSelectedSiteKeys();
         getAllSites().forEach((s) => {
-          if ((s.scope || "site") === scope && (!isSiteCompleted(s) || !checked)) {
+          const sc = s.scope || "site";
+          if (sc !== scope) return;
+          if (scope === "newSite") {
+            if (checked) {
+              if (getEstimateCalendarEventCount(s) > 0) eff.add(s.siteKey);
+            } else {
+              eff.delete(s.siteKey);
+            }
+            return;
+          }
+          if (!isSiteCompleted(s) || !checked) {
             if (checked) eff.add(s.siteKey);
             else eff.delete(s.siteKey);
           }
@@ -39137,11 +39492,30 @@ end $$;`;
         state.dirtyMobileTabs.calendar = true;
         renderActiveViews();
       };
+      window.toggleCalNewSiteQuick = function () {
+        const estSites = getAllCalActiveEstimateSites();
+        if (estSites.length === 0) {
+          if (typeof showToast === "function") {
+            showToast("📅 상담·실측·견적전달 일정이 입력된 진행 중 신규견적이 없습니다.");
+          }
+          return;
+        }
+        const eff = getEffectiveCalSelectedSiteKeys();
+        const isAnyOn = estSites.some((s) => eff.has(s.siteKey));
+        window.toggleCalPickerScopeGroup("newSite", !isAnyOn);
+        if (typeof showToast === "function") {
+          showToast(!isAnyOn ? `📋 신규견적 일정 ${estSites.length}건을 캘린더에 표시합니다.` : "📋 신규견적 일정을 캘린더에서 숨겼습니다.");
+        }
+      };
       window.selectOnlyCalPickerScope = function (scope) {
-        state.calSelectedScope = (scope === "site" || scope === "single" || scope === "as") ? scope : "all";
+        state.calSelectedScope = (scope === "site" || scope === "single" || scope === "as" || scope === "newSite") ? scope : "all";
         const next = new Set();
         getAllSites().forEach((s) => {
-          if ((s.scope || "site") === scope && !isSiteCompleted(s)) {
+          const sc = s.scope || "site";
+          if (sc !== scope) return;
+          if (scope === "newSite") {
+            if (getEstimateCalendarEventCount(s) > 0) next.add(s.siteKey);
+          } else if (!isSiteCompleted(s)) {
             next.add(s.siteKey);
           }
         });
@@ -39154,7 +39528,8 @@ end $$;`;
       window.selectOnlyCalPickerSite = function (siteKey) {
         const site = getAllSites().find((s) => s.siteKey === siteKey);
         const sc = site ? (site.scope || "site") : "";
-        state.calSelectedScope = (site && !isSiteCompleted(site) && (sc === "site" || sc === "single" || sc === "as")) ? sc : "custom";
+        const isEligibleNewSite = sc === "newSite" && getEstimateCalendarEventCount(site) > 0;
+        state.calSelectedScope = (site && (isEligibleNewSite || (!isSiteCompleted(site) && (sc === "site" || sc === "single" || sc === "as")))) ? sc : "custom";
         state.checkedSiteKeys = new Set([siteKey]);
         state.calSitePickerCustom = true;
         state.calSitePickerOpen = false;
@@ -39329,11 +39704,24 @@ end $$;`;
         const site = getAllSites().find((s) => s.siteKey === siteKey);
         if (site && site.scope) state.scope = site.scope;
         const sc = site ? (site.scope || "site") : "";
-        state.calSelectedScope = (site && !isSiteCompleted(site) && (sc === "site" || sc === "single" || sc === "as")) ? sc : "custom";
+        const isEstFocused = sc === "newSite" && getEstimateCalendarEventCount(site) > 0;
+        state.calSelectedScope = (site && (isEstFocused || (!isSiteCompleted(site) && (sc === "site" || sc === "single" || sc === "as")))) ? sc : "custom";
         state.calSitePickerCustom = true;
         state.calSitePickerOpen = false;
         state.checkedSiteKeys = new Set([siteKey]);
-        if (site && Array.isArray(site.tasks) && site.tasks.length > 0) {
+        if (isEstFocused) {
+          let minEstDate = "";
+          buildEstimateCalendarEventsForSite(site).forEach((ev) => {
+            if (ev.startYmd && (!minEstDate || ev.startYmd < minEstDate)) minEstDate = ev.startYmd;
+          });
+          if (minEstDate) {
+            const parts = minEstDate.split("-");
+            state.calYear = parseInt(parts[0], 10);
+            state.calMonth = parseInt(parts[1], 10);
+            state.selectedDayStr = minEstDate;
+            state.userSelectedCalDay = true;
+          }
+        } else if (site && Array.isArray(site.tasks) && site.tasks.length > 0) {
           let minDateStr = "";
           site.tasks.forEach((t) => {
             const ymd = parseYmdFromTask(t);
@@ -40711,7 +41099,9 @@ end $$;`;
       function normalizeCalendarWidgetOpts(opts) {
         const o = opts || {};
         const rawScope = String(o.scope || "all").trim().toLowerCase();
-        const scope = (rawScope === "site" || rawScope === "single" || rawScope === "as") ? rawScope : "all";
+        const scope = (rawScope === "site" || rawScope === "single" || rawScope === "as")
+          ? rawScope
+          : (rawScope === "newsite" ? "newSite" : "all");
         const manager = String(o.manager || "").trim();
         const rawInc = o.includeCompleted;
         const includeCompleted = !(rawInc === false || String(rawInc).trim().toLowerCase() === "0" || String(rawInc).trim().toLowerCase() === "false" || String(rawInc).trim().toLowerCase() === "no");
@@ -40801,7 +41191,52 @@ end $$;`;
 
         sites.forEach((site) => {
           if (!site || typeof site !== "object") return;
-          const siteScope = String(site.scope || "site").trim().toLowerCase();
+          const siteScopeRaw = String(site.scope || "site").trim();
+          const siteScope = siteScopeRaw.toLowerCase();
+          if (siteScope === "newsite") {
+            if (norm.scope !== "all" && norm.scope !== "newSite") return;
+            if (!isEstimateCalendarActive(site)) return;
+            const ed = site.estimateData || {};
+            const estSiteName = String(site.siteName || ed.siteName || "").trim() || "신규견적";
+            const estMgr = String(ed.manager || site.primaryManager || (site.tasks && site.tasks[0] && site.tasks[0].manager) || "").trim();
+            if (norm.manager && !taskMatchesMember({ manager: estMgr }, norm.manager)) return;
+            const estAddr = String(ed.address || "").trim();
+            const estStatus = String(ed.status || "신규 문의").trim() || "신규 문의";
+            EST_CAL_EVENT_SPECS.forEach((spec) => {
+              const ymd = normalizeEstDateYmd(ed[spec.dateField]);
+              if (!ymd) return;
+              const hhmm = parseCalendarHHMM(ed[spec.timeField]);
+              const uidBase = `est_${hashCalUidBase36(site.siteKey || estSiteName)}_${spec.key}`;
+              entries.push({
+                site,
+                task: {
+                  id: uidBase,
+                  taskId: uidBase,
+                  taskName: `${spec.icon} ${spec.shortLabel}`,
+                  status: estStatus,
+                  manager: estMgr,
+                  memo: String(ed.memo || "").trim()
+                },
+                siteScope: "newSite",
+                isEstimateEvent: true,
+                estimateEventKey: spec.key,
+                estimateEventLabel: spec.fullLabel,
+                estimateClientName: String(ed.clientName || "").trim(),
+                estimateClientPhone: String(ed.clientPhone || "").trim(),
+                estimateNextAction: String(ed.nextAction || "").trim(),
+                displaySiteName: estSiteName,
+                address: estAddr,
+                statusRaw: estStatus,
+                startYmd: ymd,
+                endYmd: ymd,
+                isCompleted: false,
+                isDelayed: false,
+                managerText: estMgr,
+                timeRange: hhmm ? { start: hhmm, end: null } : null
+              });
+            });
+            return;
+          }
           if (siteScope !== "site" && siteScope !== "single" && siteScope !== "as") return;
           if (norm.scope !== "all" && siteScope !== norm.scope) return;
 
@@ -40861,7 +41296,7 @@ end $$;`;
       function generateClientCalendarIcs(dashData, opts) {
         const norm = normalizeCalendarWidgetOpts(opts);
         const entries = getCalendarWidgetFilteredEntries(dashData, norm);
-        const scopeLabelMap = { all: "전체일정", site: "현장일정", single: "단건일정", as: "AS일정" };
+        const scopeLabelMap = { all: "전체일정", site: "현장일정", single: "단건일정", as: "AS일정", newSite: "신규견적일정" };
         const calName = "우성아이디 " + scopeLabelMap[norm.scope] + (norm.manager ? ` (${norm.manager})` : "");
         const now = new Date();
         const dtStamp = now.getUTCFullYear() +
@@ -40906,23 +41341,33 @@ end $$;`;
           }
           seenUids.add(uniqUid);
 
-          const scopeBadge = siteScope === "single" ? "[단건]" : (siteScope === "as" ? "[AS]" : "");
-          const statusBadge = isCompleted ? "✓" : (isDelayed ? "⚠️" : "");
+          const scopeBadge = siteScope === "single" ? "[단건]" : (siteScope === "as" ? "[AS]" : (siteScope === "newSite" ? "[신규견적]" : ""));
+          const statusBadge = entry.isEstimateEvent ? "" : (isCompleted ? "✓" : (isDelayed ? "⚠️" : ""));
           const taskName = String(task.taskName || task.task || "공정").trim();
           const statusPrefix = statusBadge ? `${statusBadge} ` : "";
           const siteLabel = `${scopeBadge ? scopeBadge + " " : ""}${displaySiteName}`;
           const summary = `${statusPrefix}${taskName} · ${siteLabel}`;
 
-          const descLines = [
-            `현장: ${displaySiteName}${siteScope === "single" ? " (단건)" : (siteScope === "as" ? " (AS)" : "")}`,
-            `공종: ${taskName}`,
-            `상태: ${statusRaw}${isDelayed ? " (지연)" : ""}`
-          ];
+          const descLines = entry.isEstimateEvent
+            ? [
+                `구분: 신규견적 (${entry.estimateEventLabel || taskName})`,
+                `현장: ${displaySiteName}`,
+                `상태: ${statusRaw}`
+              ]
+            : [
+                `현장: ${displaySiteName}${siteScope === "single" ? " (단건)" : (siteScope === "as" ? " (AS)" : "")}`,
+                `공종: ${taskName}`,
+                `상태: ${statusRaw}${isDelayed ? " (지연)" : ""}`
+              ];
+          if (entry.isEstimateEvent && (entry.estimateClientName || entry.estimateClientPhone)) {
+            descLines.push(`고객: ${[entry.estimateClientName, entry.estimateClientPhone].filter(Boolean).join(" ")}`);
+          }
           if (managerText) descLines.push(`담당자: ${managerText}`);
           if (task.partner) descLines.push(`협력업체: ${String(task.partner).trim()}`);
           if (timeRange) {
             descLines.push(`시간: ${timeRange.end ? `${timeRange.start.label} ~ ${timeRange.end.label}` : timeRange.start.label}`);
           }
+          if (entry.isEstimateEvent && entry.estimateNextAction) descLines.push(`다음 할 일: ${entry.estimateNextAction}`);
           if (task.memo) descLines.push(`메모: ${String(task.memo).trim()}`);
 
           lines.push("BEGIN:VEVENT");
@@ -41072,7 +41517,7 @@ end $$;`;
       };
 
       window.openCalendarWidgetModal = function () {
-        const initScope = (state.calSelectedScope === "site" || state.calSelectedScope === "single" || state.calSelectedScope === "as")
+        const initScope = (state.calSelectedScope === "site" || state.calSelectedScope === "single" || state.calSelectedScope === "as" || state.calSelectedScope === "newSite")
           ? state.calSelectedScope
           : "all";
         const initManager = String(state.memberFilter || "").trim();
@@ -41106,10 +41551,11 @@ end $$;`;
                 <div>
                   <label for="calWidgetScope" style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">구분 선택</label>
                   <select id="calWidgetScope" onchange="onCalendarWidgetFilterChange()" style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 9px;font-size:12.5px;font-weight:700;background:#fff;color:#0f172a;">
-                    <option value="all" ${state._calWidgetFilter.scope === "all" ? "selected" : ""}>전체 (현장·단건·AS)</option>
+                    <option value="all" ${state._calWidgetFilter.scope === "all" ? "selected" : ""}>전체 (현장·단건·AS·신규견적)</option>
                     <option value="site" ${state._calWidgetFilter.scope === "site" ? "selected" : ""}>현장만</option>
                     <option value="single" ${state._calWidgetFilter.scope === "single" ? "selected" : ""}>단건만</option>
                     <option value="as" ${state._calWidgetFilter.scope === "as" ? "selected" : ""}>AS만</option>
+                    <option value="newSite" ${state._calWidgetFilter.scope === "newSite" ? "selected" : ""}>신규견적만 (상담·실측·견적전달)</option>
                   </select>
                 </div>
                 <div>

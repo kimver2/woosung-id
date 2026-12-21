@@ -15899,6 +15899,34 @@ function icsMakeUid_(site, task, startYmd, fallbackIdx, seenUids) {
   return uniqueBase + "@woosung-id.kr";
 }
 
+var ICS_EST_EVENT_SPECS_ = [
+  { key: "consult", dateField: "consultDate", timeField: "consultTime", icon: "💬", shortLabel: "상담", fullLabel: "1차 상담" },
+  { key: "visit", dateField: "visitDate", timeField: "visitTime", icon: "📐", shortLabel: "실측", fullLabel: "현장 방문(실측)" },
+  { key: "send", dateField: "estimateSendDate", timeField: "estimateSendTime", icon: "📄", shortLabel: "견적전달", fullLabel: "견적 전달" }
+];
+
+function icsHashBase36_(raw) {
+  var str = String(raw || "");
+  var hash = 0;
+  for (var i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash).toString(36);
+}
+
+function icsIsEstimateCalendarActive_(site) {
+  if (!site || String(site.scope || "").trim().toLowerCase() !== "newsite") return false;
+  if (site.isArchived === true || site.isAllCompleted === true) return false;
+  var ed = (site.estimateData && typeof site.estimateData === "object") ? site.estimateData : {};
+  if (String(ed.failReason || "").trim()) return false;
+  var stClean = String(ed.status || site.status || "").replace(/\s+/g, "");
+  if (!stClean) return true;
+  if (stClean.indexOf("보류") !== -1 || stClean.indexOf("실패") !== -1 || stClean.indexOf("미계약") !== -1 || stClean.indexOf("계약완료") !== -1 || stClean.indexOf("취소") !== -1) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * dashboard_main JSON과 필터 옵션으로 RFC 5545 호환 iCalendar(.ics) 문자열 생성
  * @param {object} dashData
@@ -15908,7 +15936,9 @@ function icsMakeUid_(site, task, startYmd, fallbackIdx, seenUids) {
 function buildWoosungCalendarIcs_(dashData, opts) {
   var o = opts || {};
   var rawScope = String(o.scope || "all").trim().toLowerCase();
-  var scopeFilter = (rawScope === "site" || rawScope === "single" || rawScope === "as") ? rawScope : "all";
+  var scopeFilter = (rawScope === "site" || rawScope === "single" || rawScope === "as")
+    ? rawScope
+    : (rawScope === "newsite" ? "newSite" : "all");
   var managerFilter = String(o.manager || "").trim();
   var rawInc = o.includeCompleted;
   var includeCompleted = !(rawInc === false || String(rawInc).trim().toLowerCase() === "0" || String(rawInc).trim().toLowerCase() === "false" || String(rawInc).trim().toLowerCase() === "no");
@@ -15917,7 +15947,7 @@ function buildWoosungCalendarIcs_(dashData, opts) {
   var archiveCutoffYmd = icsAddDaysYmd_(todayYmd, -30);
   var dtStamp = icsFormatUtcStamp_(o.now);
 
-  var scopeLabelMap = { all: "전체일정", site: "현장일정", single: "단건일정", as: "AS일정" };
+  var scopeLabelMap = { all: "전체일정", site: "현장일정", single: "단건일정", as: "AS일정", newSite: "신규견적일정" };
   var calName = "우성아이디 " + scopeLabelMap[scopeFilter] + (managerFilter ? " (" + managerFilter + ")" : "");
 
   var lines = [
@@ -15954,6 +15984,73 @@ function buildWoosungCalendarIcs_(dashData, opts) {
     if (!site || typeof site !== "object") continue;
 
     var siteScope = String(site.scope || "site").trim().toLowerCase();
+    if (siteScope === "newsite") {
+      if (scopeFilter !== "all" && scopeFilter !== "newSite") continue;
+      if (!icsIsEstimateCalendarActive_(site)) continue;
+      var ed = (site.estimateData && typeof site.estimateData === "object") ? site.estimateData : {};
+      var estSiteName = String(site.siteName || ed.siteName || "").trim() || "신규견적";
+      var estFirstTask = (Array.isArray(site.tasks) && site.tasks[0]) ? site.tasks[0] : null;
+      var estMgrRaw = String(ed.manager || site.primaryManager || (estFirstTask && estFirstTask.manager) || "").trim();
+      var estMgrInfo = icsFormatManagers_({ manager: estMgrRaw });
+      if (managerFilter) {
+        if (estMgrInfo.list.indexOf(managerFilter) === -1 && estMgrRaw.indexOf(managerFilter) === -1) {
+          continue;
+        }
+      }
+      var estStatus = String(ed.status || "신규 문의").trim() || "신규 문의";
+      var estAddr = String(ed.address || "").trim();
+      var estClientInfo = [String(ed.clientName || "").trim(), String(ed.clientPhone || "").trim()].filter(Boolean).join(" ");
+      var estNextAction = String(ed.nextAction || "").trim();
+      var estMemo = String(ed.memo || "").trim();
+
+      for (var ei = 0; ei < ICS_EST_EVENT_SPECS_.length; ei++) {
+        var spec = ICS_EST_EVENT_SPECS_[ei];
+        var estYmd = icsNormalizeYmd_(ed[spec.dateField]);
+        if (!estYmd) continue;
+        var estHhmm = icsParseHHMM_(ed[spec.timeField]);
+        var estBaseUid = "est_" + icsHashBase36_(site.siteKey || estSiteName) + "_" + spec.key;
+        var estUniqUid = estBaseUid;
+        var estDup = 1;
+        while (seenUids[estUniqUid]) {
+          estDup++;
+          estUniqUid = estBaseUid + "_" + estDup;
+        }
+        seenUids[estUniqUid] = true;
+        eventIdx++;
+
+        var estSummary = spec.icon + " " + spec.shortLabel + " · [신규견적] " + estSiteName;
+        var estDescLines = [
+          "구분: 신규견적 (" + spec.fullLabel + ")",
+          "현장: " + estSiteName,
+          "상태: " + estStatus
+        ];
+        if (estClientInfo) estDescLines.push("고객: " + estClientInfo);
+        if (estMgrInfo.text) estDescLines.push("담당자: " + estMgrInfo.text);
+        if (estHhmm) estDescLines.push("시간: " + estHhmm.label);
+        if (estNextAction) estDescLines.push("다음 할 일: " + estNextAction);
+        if (estMemo) estDescLines.push("메모: " + estMemo);
+
+        lines.push("BEGIN:VEVENT");
+        lines.push("UID:" + estUniqUid + "@woosung-id.kr");
+        lines.push("DTSTAMP:" + dtStamp);
+        if (estHhmm) {
+          var estBounds = icsComputeDateTimeBounds_(estYmd, estYmd, { start: estHhmm, end: null });
+          lines.push("DTSTART;TZID=Asia/Seoul:" + estBounds.dtStart);
+          lines.push("DTEND;TZID=Asia/Seoul:" + estBounds.dtEnd);
+        } else {
+          lines.push("DTSTART;VALUE=DATE:" + estYmd.replace(/-/g, ""));
+          lines.push("DTEND;VALUE=DATE:" + icsAddDaysYmd_(estYmd, 1).replace(/-/g, ""));
+        }
+        lines.push("SUMMARY:" + icsEscapeText_(estSummary));
+        lines.push("DESCRIPTION:" + icsEscapeText_(estDescLines.join("\n")));
+        if (estAddr) {
+          lines.push("LOCATION:" + icsEscapeText_(estAddr));
+        }
+        lines.push("STATUS:CONFIRMED");
+        lines.push("END:VEVENT");
+      }
+      continue;
+    }
     if (siteScope !== "site" && siteScope !== "single" && siteScope !== "as") continue;
     if (scopeFilter !== "all" && siteScope !== scopeFilter) continue;
 

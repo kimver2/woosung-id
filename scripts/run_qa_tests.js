@@ -8270,7 +8270,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         toggle: (x, f) => (f === undefined ? (set.has(x) ? (set.delete(x), false) : (set.add(x), true)) : (f ? (set.add(x), true) : (set.delete(x), false)))
       };
     };
-    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [], calendarWidgetModalBody: [], todoModalBody: [] };
+    const bodyChildIds = { taskSheetBody: [], siteCascadeShiftModalBody: [], materialOrderModalBody: [], changeOrderModalBody: [], calendarWidgetModalBody: [], todoModalBody: [], estimateModalBody: [] };
     const makeEl = (id) => {
       let _innerHtml = '';
       const el = {
@@ -8309,7 +8309,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
         get innerHTML() { return _innerHtml; },
         set innerHTML(html) {
           _innerHtml = String(html || '');
-          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody' || id === 'calendarWidgetModalBody' || id === 'todoModalBody') {
+          if (id === 'taskSheetBody' || id === 'siteCascadeShiftModalBody' || id === 'materialOrderModalBody' || id === 'changeOrderModalBody' || id === 'calendarWidgetModalBody' || id === 'todoModalBody' || id === 'estimateModalBody') {
             const bucket = bodyChildIds[id];
             while (bucket.length) els.delete(bucket.pop());
             const inputRe = /<input\b[^>]*\bid="([^"]+)"[^>]*>/gi;
@@ -8412,6 +8412,7 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'changeOrderModal', 'changeOrderModalTitle', 'changeOrderModalBody', 'changeOrderModalFooter',
       'calendarWidgetModal', 'calendarWidgetModalTitle', 'calendarWidgetModalBody', 'calendarWidgetModalFooter',
       'todoActionModal', 'todoModalTitle', 'todoModalBody', 'todoModalFooter',
+      'estimateEditModal', 'estimateModalTitle', 'estimateModalBody', 'estimateModalFooter',
       'deleteConfirmModal', 'deleteConfirmTitle', 'deleteConfirmBody', 'deleteConfirmFooter'
     ].forEach((id) => els.set(id, makeEl(id)));
 
@@ -10003,6 +10004,381 @@ console.log('\n🔍 [핵심: PC/모바일 대시보드 및 GitHub Pages <script>
       'To-Do 추가/수정 모달 진행 상태(미완료·중요·완료) 버튼 클릭 핸들러(onclick) 및 상태 전환·저장 런타임 검증',
       Boolean(todoEditOpenOk && todoCompleteClickOk && todoImpClickOk && todoDoneKeepImpOk && todoPendingClickOk && todoEditSaveOk && legacyImpRenderOk && legacyImpDoneSaveOk && todoAddOpenOk && todoAddDoneClickOk && todoAddSaveOk),
       `editOpen=${todoEditOpenOk}, doneClick=${todoCompleteClickOk}, impClick=${todoImpClickOk}, doneKeepImp=${todoDoneKeepImpOk}, pendingClick=${todoPendingClickOk}, editSave=${todoEditSaveOk}, legImp=${legacyImpRenderOk}, legDone=${legacyImpDoneSaveOk}, addOpen=${todoAddOpenOk}, addDoneClick=${todoAddDoneClickOk}, addSave=${todoAddSaveOk}`
+    );
+
+    // ================================================================================
+    // [신규 현장 견적 일정(1차 상담일·현장 방문일·견적 전달일) 시간 입력 + 캘린더 노출 + .ics 구독 런타임 QA]
+    // ================================================================================
+    const OrigEstCalDate = sb.Date;
+    const FixedDec20Date = class extends OrigEstCalDate {
+      constructor(...args) {
+        if (args.length === 0) super('2026-12-20T09:00:00+09:00');
+        else super(...args);
+      }
+      static now() { return OrigEstCalDate.parse('2026-12-20T09:00:00+09:00'); }
+    };
+    sb.Date = FixedDec20Date;
+    let estModalTimeOk = false;
+    let estDetailDisplayOk = false;
+    let estCalEventsOk = false;
+    let estCalExcludeOk = false;
+    let estCalFilterSearchOk = false;
+    let estCalUiClickOk = false;
+    let estIcsSyncOk = false;
+    try {
+      const estQaDash = {
+        members: ['조항만', '송지은'],
+        holidays: {},
+        scopeCounts: { site: 1, single: 0, as: 0, newSite: 6 },
+        siteInfoMap: {},
+        sites: [
+          {
+            siteKey: 'SITE::보라매공사',
+            siteName: '보라매공사',
+            scope: 'site',
+            colorHex: '#2563eb',
+            tasks: [
+              { id: 't_estqa_site', taskId: 't_estqa_site', taskName: '목공', partner: '김반장', manager: '조항만', startDateStr: '2026-12-18', endDateStr: '2026-12-18', status: '예정' },
+              { id: 't_estqa_today', taskId: 't_estqa_today', taskName: '전기', partner: '이반장', manager: '조항만', startDateStr: '2026-12-20', endDateStr: '2026-12-20', status: '진행' }
+            ]
+          },
+          {
+            siteKey: 'NEWSITE::신대방우성 12동',
+            siteName: '신대방우성 12동',
+            scope: 'newSite',
+            colorHex: '#0284c7',
+            isArchived: false,
+            tasks: [{ id: 'est_raw_1', taskName: '1차상담 예정', startDateStr: '2026-12-20', endDateStr: '2026-12-20', status: '1차상담 예정', manager: '조항만', scope: 'newSite' }],
+            estimateData: {
+              quoteType: 'site',
+              siteName: '신대방우성 12동',
+              status: '1차상담 예정',
+              priority: '높음',
+              scope: '전체공사',
+              manager: '조항만',
+              clientName: '박고객',
+              clientPhone: '010-1234-5678',
+              address: '서울 동작구 신대방동 12',
+              inquiryDate: '2026-12-20',
+              consultDate: '2026-12-26',
+              consultTime: '14:00',
+              visitDate: '2026-12-27',
+              visitTime: '',
+              estimateSendDate: '2026-12-28',
+              estimateSendTime: '23:30',
+              nextAction: '평면도 준비',
+              memo: '거실 확장 상담'
+            }
+          },
+          {
+            siteKey: 'NEWSITE::송지은단건',
+            siteName: '송지은단건',
+            scope: 'newSite',
+            colorHex: '#0284c7',
+            isArchived: false,
+            tasks: [],
+            estimateData: {
+              quoteType: 'single',
+              siteName: '송지은단건',
+              status: '현장 방문 예정',
+              manager: '송지은',
+              consultDate: '2026-12-26',
+              consultTime: '09:30'
+            }
+          },
+          {
+            siteKey: 'NEWSITE::보류건',
+            siteName: '보류건',
+            scope: 'newSite',
+            tasks: [],
+            estimateData: { siteName: '보류건', status: '보류', manager: '조항만', consultDate: '2026-12-26', consultTime: '10:00' }
+          },
+          {
+            siteKey: 'NEWSITE::미계약건',
+            siteName: '미계약건',
+            scope: 'newSite',
+            tasks: [],
+            estimateData: { siteName: '미계약건', status: '미계약', manager: '조항만', visitDate: '2026-12-26' }
+          },
+          {
+            siteKey: 'NEWSITE::계약완료건',
+            siteName: '계약완료건',
+            scope: 'newSite',
+            isArchived: true,
+            tasks: [],
+            estimateData: { siteName: '계약완료건', status: '계약 완료', manager: '조항만', estimateSendDate: '2026-12-26' }
+          },
+          {
+            siteKey: 'NEWSITE::취소실패건',
+            siteName: '취소실패건',
+            scope: 'newSite',
+            tasks: [],
+            estimateData: { siteName: '취소실패건', status: '취소', manager: '조항만', consultDate: '2026-12-26' }
+          },
+          {
+            siteKey: 'NEWSITE::수주실패건',
+            siteName: '수주실패건',
+            scope: 'newSite',
+            tasks: [],
+            estimateData: { siteName: '수주실패건', status: '수주 실패', manager: '조항만', visitDate: '2026-12-26' }
+          }
+        ]
+      };
+      sb.state.dashData = JSON.parse(JSON.stringify(estQaDash));
+      sb.state.authUser = '조항만';
+      sb.state.currentUser = '조항만';
+      sb.state.user = '조항만';
+      sb.state.memberFilter = '';
+      sb.state.searchQuery = '';
+      sb.state.calSelectedScope = 'all';
+      sb.state.calSitePickerCustom = false;
+      sb.state.calOnlyDelayed = false;
+      sb.state.checkedSiteKeys = null;
+      sb.state.calYear = 2026;
+      sb.state.calMonth = 12;
+      sb.state.selectedDayStr = '2026-12-26';
+
+      // 1) 모달 시간 입력 (site & single 분기, 전체 메모 토글 보존, 유형 전환 보존, 저장 및 재오픈 복원, 날짜 없는 시간 정리)
+      sb.openEstimateModal('NEWSITE::신대방우성 12동', 'site');
+      const siteBody = els.get('estimateModalBody').innerHTML;
+      const hasSiteTimeInputs = siteBody.includes('id="esConsTime"') && siteBody.includes('value="14:00"') &&
+        siteBody.includes('id="esVisitTime"') && siteBody.includes('id="esSendTime"') && siteBody.includes('value="23:30"');
+      els.get('esCons').value = '2026-12-26';
+      els.get('esConsTime').value = '14:30';
+      els.get('esVisit').value = '2026-12-27';
+      els.get('esVisitTime').value = '11:15';
+      els.get('esSend').value = '2026-12-28';
+      els.get('esSendTime').value = '23:30';
+      els.get('esSite').value = '신대방우성 12동';
+      els.get('esStatus').value = '1차상담 예정';
+      els.get('esMgr').value = '조항만';
+      sb.toggleEstimateFullMemo();
+      const memoTogglePreserved = els.get('estimateModalBody').innerHTML.includes('value="14:30"') &&
+        els.get('estimateModalBody').innerHTML.includes('value="11:15"');
+      sb.switchNewRegistrationType('single');
+      const singleBody = els.get('estimateModalBody').innerHTML;
+      const hasSingleTimeInputs = singleBody.includes('id="esConsTime"') && singleBody.includes('value="14:30"') &&
+        singleBody.includes('id="esVisitTime"') && singleBody.includes('value="11:15"') &&
+        singleBody.includes('id="esSendTime"') && singleBody.includes('value="23:30"');
+      sb.switchNewRegistrationType('site');
+      els.get('esConsTime').value = '14:00';
+      els.get('esVisitTime').value = '';
+      els.get('esSendTime').value = '23:30';
+      sb.saveEstimateModal();
+      const updatedEst = sb.state.dashData.sites.find((s) => s.siteKey === 'NEWSITE::신대방우성 12동').estimateData;
+      // 잘못된 시간/날짜 없는 시간 정리 검증
+      sb.openEstimateModal(null, 'site');
+      els.get('esSite').value = '고아시간검증';
+      els.get('esCons').value = '';
+      els.get('esConsTime').value = '16:00';
+      els.get('esVisit').value = '2026-12-29';
+      els.get('esVisitTime').value = '25:99';
+      sb.saveEstimateModal();
+      const orphanEst = sb.state.dashData.sites.find((s) => s.siteName === '고아시간검증').estimateData;
+      sb.openEstimateModal('NEWSITE::신대방우성 12동');
+      const reopenRestored = els.get('estimateModalBody').innerHTML.includes('id="esConsTime"') &&
+        els.get('estimateModalBody').innerHTML.includes('value="14:00"') &&
+        els.get('estimateModalBody').innerHTML.includes('value="23:30"');
+      sb.closeModal('estimateEditModal');
+      estModalTimeOk = Boolean(
+        hasSiteTimeInputs && memoTogglePreserved && hasSingleTimeInputs &&
+        updatedEst.consultTime === '14:00' && updatedEst.visitTime === '' && updatedEst.estimateSendTime === '23:30' &&
+        orphanEst.consultTime === '' && orphanEst.visitTime === '' && reopenRestored
+      );
+
+      // 고아시간검증 건 제거 후 상세 화면 표시 검증 (PC & 모바일)
+      sb.state.dashData.sites = sb.state.dashData.sites.filter((s) => s.siteName !== '고아시간검증');
+      sb.state.quoteCategory = 'site';
+      sb.state.quoteStatusFilter = 'active';
+      sb.state.selectedQuoteKey = 'NEWSITE::신대방우성 12동';
+      sb.switchDeviceMode('pc');
+      sb.switchMainTab('quote');
+      const pcQuoteHtml = els.get('pcQuoteMain').innerHTML;
+      sb.switchDeviceMode('mobile');
+      sb.state.mobileExpandedQuoteKeys = new Set(['NEWSITE::신대방우성 12동']);
+      sb.switchMobileTab('quote');
+      const mobQuoteHtml = els.get('m-page-quote').innerHTML;
+      estDetailDisplayOk = Boolean(
+        pcQuoteHtml.includes('2026-12-26 14:00') &&
+        pcQuoteHtml.includes('2026-12-28 23:30') &&
+        !pcQuoteHtml.includes('2026-12-27 ') &&
+        mobQuoteHtml.includes('2026-12-26 14:00') &&
+        mobQuoteHtml.includes('2026-12-28 23:30')
+      );
+
+      // 2) 캘린더 가상 이벤트 생성·비활성 상태 제외·KPI/지연/간트 보호 (실제 렌더링 HTML 기반 검증)
+      sb.switchDeviceMode('pc');
+      sb.switchMainTab('calendar');
+      sb.state.calYear = 2026;
+      sb.state.calMonth = 12;
+      sb.state.selectedDayStr = '2026-12-26';
+      sb.state.userSelectedCalDay = true;
+      sb.markAllDirty();
+      sb.renderActiveViews();
+      const pcMonthHtml = els.get('pcCalMain').innerHTML;
+      const pcCalSideHtml = els.get('pcCalSidebar').innerHTML;
+      const countEstPills = (html) => (String(html || '').match(/is-estimate-event/g) || []).length;
+      const pcMonthEstPillCount = countEstPills(pcMonthHtml);
+
+      sb.setCalViewMode('gantt');
+      const pcGanttHtml = els.get('pcCalMain').innerHTML;
+      sb.setCalViewMode('month');
+
+      sb.toggleCalDelayedOnly(true);
+      const pcDelayedHtml = els.get('pcCalMain').innerHTML;
+      sb.toggleCalDelayedOnly(false);
+
+      // 지연만 보기 해제 후 12월 복원
+      sb.state.calYear = 2026;
+      sb.state.calMonth = 12;
+      sb.state.selectedDayStr = '2026-12-26';
+      sb.state.userSelectedCalDay = true;
+      sb.markAllDirty();
+      sb.renderActiveViews();
+
+      const kpiTodayMatch = pcCalSideHtml.match(/오늘 진행[\s\S]*?(\d+)건/);
+      const kpiDelayMatch = pcCalSideHtml.match(/공정 지연[\s\S]*?(\d+)건/);
+      estCalEventsOk = Boolean(
+        pcMonthEstPillCount === 4 &&
+        pcMonthHtml.includes('💬 상담') &&
+        pcMonthHtml.includes('📐 실측') &&
+        pcMonthHtml.includes('📄 견적전달') &&
+        pcMonthHtml.includes('14:00') &&
+        pcMonthHtml.includes('09:30') &&
+        pcMonthHtml.includes('23:30') &&
+        pcMonthHtml.includes('총 <strong>6건</strong>')
+      );
+      estCalExcludeOk = Boolean(
+        !pcMonthHtml.includes('보류건') &&
+        !pcMonthHtml.includes('미계약건') &&
+        !pcMonthHtml.includes('계약완료건') &&
+        !pcMonthHtml.includes('취소실패건') &&
+        !pcMonthHtml.includes('수주실패건') &&
+        countEstPills(pcDelayedHtml) === 0 &&
+        pcDelayedHtml.includes('목공') &&
+        countEstPills(pcGanttHtml) === 0 &&
+        !pcGanttHtml.includes('신대방우성 12동') &&
+        kpiTodayMatch && kpiTodayMatch[1] === '1' &&
+        kpiDelayMatch && kpiDelayMatch[1] === '1'
+      );
+
+      // 3) 필터 (신규견적 단독, 원클릭 OFF/ON, 담당자 필터, 검색) & PC/모바일 UI·클릭 핸들러·미니캘린더 도트
+      sb.setCalViewMode('week');
+      const pcWeekHtml = els.get('pcCalMain').innerHTML;
+      sb.selectCalDay('2026-12-28');
+      const pcNextWeekHtml = els.get('pcCalMain').innerHTML;
+      sb.selectCalDay('2026-12-26');
+      sb.setCalViewMode('month');
+      const hasPcDots = pcCalSideHtml.includes("has-ev\" onclick=\"selectCalDay('2026-12-26')");
+
+      sb.switchDeviceMode('pc');
+      sb.switchMainTab('home');
+      const pcHomeHtml = els.get('page-home').innerHTML;
+      const hasHomeDots = pcHomeHtml.includes("has-ev\" onclick=\"selectCalDay('2026-12-26')");
+
+      sb.switchMainTab('calendar');
+      sb.state.calYear = 2026; sb.state.calMonth = 12; sb.state.selectedDayStr = '2026-12-26'; sb.state.userSelectedCalDay = true;
+      sb.markAllDirty(); sb.renderActiveViews();
+
+      // 신규견적 원클릭 OFF -> ON
+      sb.toggleCalNewSiteQuick();
+      const afterQuickOff = countEstPills(els.get('pcCalMain').innerHTML);
+      sb.toggleCalNewSiteQuick();
+      const afterQuickOn = countEstPills(els.get('pcCalMain').innerHTML);
+      // 신규견적만 보기
+      sb.onCategoryClicked('newSite');
+      const onlyNewSiteHtml = els.get('pcCalMain').innerHTML;
+      const onlyNewSiteScopeOk = sb.state.calSelectedScope === 'newSite' &&
+        countEstPills(onlyNewSiteHtml) === 4 &&
+        !onlyNewSiteHtml.includes('>목공<') &&
+        !onlyNewSiteHtml.includes('>전기<');
+      // 담당자 필터 + 검색
+      sb.onMemberFilterChange('송지은');
+      const memberFilteredHtml = els.get('pcCalMain').innerHTML;
+      sb.onMemberFilterChange('');
+      sb.resetAllFilters();
+      sb.onGlobalSearch('평면도');
+      const searchFilteredHtml = els.get('pcCalMain').innerHTML;
+      sb.clearGlobalSearch();
+      estCalFilterSearchOk = Boolean(
+        afterQuickOff === 0 && afterQuickOn === 4 && onlyNewSiteScopeOk &&
+        countEstPills(memberFilteredHtml) === 1 &&
+        memberFilteredHtml.includes('송지은단건') &&
+        !memberFilteredHtml.includes('신대방우성 12동') &&
+        countEstPills(searchFilteredHtml) === 3 &&
+        searchFilteredHtml.includes('신대방우성 12동') &&
+        !searchFilteredHtml.includes('송지은단건')
+      );
+
+      // 모바일 월간/주간/일별 상세 카드 + 클릭 핸들러 확인
+      sb.switchDeviceMode('mobile');
+      sb.switchMobileTab('calendar');
+      sb.state.calYear = 2026; sb.state.calMonth = 12; sb.state.selectedDayStr = '2026-12-26'; sb.state.userSelectedCalDay = true;
+      sb.markAllDirty(); sb.renderActiveViews();
+      const mobMonthEstHtml = els.get('m-page-calendar').innerHTML;
+      sb.setMobileCalMode('week');
+      const mobWeekEstHtml = els.get('m-page-calendar').innerHTML;
+      sb.selectCalDay('2026-12-28');
+      const mobNextWeekEstHtml = els.get('m-page-calendar').innerHTML;
+      estCalUiClickOk = Boolean(
+        pcMonthHtml.includes('is-estimate-event est-consult') &&
+        pcMonthHtml.includes('openEstimateModal(\'NEWSITE::신대방우성 12동\')') &&
+        pcMonthHtml.includes('💬 상담') &&
+        pcMonthHtml.includes('14:00') &&
+        pcMonthHtml.includes('전체 (현장·단건·AS·신규견적)') &&
+        pcMonthHtml.includes('toggleCalNewSiteQuick()') &&
+        pcWeekHtml.includes('is-estimate-event est-consult') &&
+        pcNextWeekHtml.includes('is-estimate-event est-visit') &&
+        pcNextWeekHtml.includes('is-estimate-event est-send') &&
+        mobMonthEstHtml.includes('m-cal-pill is-estimate-event est-consult') &&
+        mobMonthEstHtml.includes('m-cal-est-card est-consult') &&
+        mobMonthEstHtml.includes('openEstimateModal(\'NEWSITE::신대방우성 12동\')') &&
+        mobMonthEstHtml.includes('⏰ 14:00') &&
+        mobMonthEstHtml.includes('평면도 준비') &&
+        mobWeekEstHtml.includes('m-cal-week-pill is-estimate-event est-consult') &&
+        mobNextWeekEstHtml.includes('m-cal-week-pill is-estimate-event est-visit') &&
+        mobNextWeekEstHtml.includes('m-cal-week-pill is-estimate-event est-send') &&
+        hasPcDots && hasHomeDots
+      );
+
+      // 4) 클라이언트(.ics) & 서버(현장서식.js buildWoosungCalendarIcs_) 신규견적 동기화 검증
+      const clientIcsAll = sb.generateClientCalendarIcs(estQaDash, { scope: 'all', includeCompleted: true });
+      const clientIcsNewOnly = sb.generateClientCalendarIcs(estQaDash, { scope: 'newSite', manager: '조항만', includeCompleted: true });
+      const serverIcsAll = sandbox.buildWoosungCalendarIcs_(estQaDash, { scope: 'all', includeCompleted: '1', todayYmd: '2026-12-20' });
+      const serverIcsNewOnly = sandbox.buildWoosungCalendarIcs_(estQaDash, { scope: 'newSite', manager: '조항만', includeCompleted: '1', todayYmd: '2026-12-20' });
+      const extractUids = (ics) => (ics.match(/^UID:(.+)$/gm) || []).map((l) => l.trim()).sort();
+      const clientNewUids = extractUids(clientIcsNewOnly);
+      const serverNewUids = extractUids(serverIcsNewOnly);
+      const commonIcsOk = (ics) => Boolean(
+        ics.includes('SUMMARY:💬 상담 · [신규견적] 신대방우성 12동\r\n') &&
+        ics.includes('DTSTART;TZID=Asia/Seoul:20261226T140000\r\nDTEND;TZID=Asia/Seoul:20261226T150000\r\n') &&
+        ics.includes('SUMMARY:📐 실측 · [신규견적] 신대방우성 12동\r\n') &&
+        ics.includes('DTSTART;VALUE=DATE:20261227\r\nDTEND;VALUE=DATE:20261228\r\n') &&
+        ics.includes('SUMMARY:📄 견적전달 · [신규견적] 신대방우성 12동\r\n') &&
+        ics.includes('DTSTART;TZID=Asia/Seoul:20261228T233000\r\nDTEND;TZID=Asia/Seoul:20261229T003000\r\n') &&
+        !ics.includes('보류건') && !ics.includes('미계약건') && !ics.includes('계약완료건') && !ics.includes('취소실패건') && !ics.includes('수주실패건')
+      );
+      estIcsSyncOk = Boolean(
+        commonIcsOk(clientIcsAll) &&
+        commonIcsOk(serverIcsAll) &&
+        commonIcsOk(clientIcsNewOnly) &&
+        commonIcsOk(serverIcsNewOnly) &&
+        clientIcsNewOnly.includes('X-WR-CALNAME:우성아이디 신규견적일정 (조항만)\r\n') &&
+        serverIcsNewOnly.includes('X-WR-CALNAME:우성아이디 신규견적일정 (조항만)\r\n') &&
+        clientNewUids.length === 3 &&
+        JSON.stringify(clientNewUids) === JSON.stringify(serverNewUids) &&
+        clientNewUids.every((u) => /^UID:est_[a-z0-9]+_(consult|visit|send)@woosung-id\.kr$/.test(u)) &&
+        !clientIcsNewOnly.includes('송지은단건') &&
+        !serverIcsNewOnly.includes('송지은단건')
+      );
+    } finally {
+      sb.Date = OrigEstCalDate;
+    }
+
+    assertTest(
+      '신규 현장 견적 일정(상담·실측·견적전달) 시간 입력 + 캘린더 가상 이벤트(필터·제외·UI·클릭·도트) + 클라이언트/서버 .ics 구독 동기화 검증',
+      Boolean(estModalTimeOk && estDetailDisplayOk && estCalEventsOk && estCalExcludeOk && estCalFilterSearchOk && estCalUiClickOk && estIcsSyncOk),
+      `modal=${estModalTimeOk}, detail=${estDetailDisplayOk}, events=${estCalEventsOk}, exclude=${estCalExcludeOk}, filterSearch=${estCalFilterSearchOk}, uiClick=${estCalUiClickOk}, ics=${estIcsSyncOk}`
     );
   })());
 
