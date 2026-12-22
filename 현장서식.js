@@ -10663,11 +10663,11 @@ function setupFinanceDbAndMigrate(p) {
 }
 
 /**
- * [재무 DB] 관리자 권한 확인 헬퍼 (조항만 대표, admin, chohangman)
+ * [재무 DB] 조회·편집 권한 확인 헬퍼 (조항만 대표, 차정률 소장, admin, chohangman)
  */
 function isFinanceAdminUser_(u) {
   var user = String(u || "").trim().toLowerCase();
-  return user === "조항만" || user === "admin" || user === "chohangman";
+  return user === "조항만" || user === "차정률" || user === "admin" || user === "chohangman";
 }
 
 /**
@@ -10766,7 +10766,7 @@ function getFinanceDbData(p) {
     p = p || {};
     var u = p.authUser || p.user || (p.data && p.data.authUser) || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "재무 DB 조회 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "재무 DB 조회 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var ssId = (p && p.spreadsheetId) || FINANCE_DB_SPREADSHEET_ID;
@@ -10913,7 +10913,7 @@ function saveCollectionRow(p) {
     p = p || {};
     var u = p.authUser || p.user || (p.row && p.row.authUser) || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "수금 정보 저장 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "수금 정보 저장 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var rowData = p.row || p.data || p;
@@ -11089,7 +11089,7 @@ function deleteCollectionRow(p) {
     p = p || {};
     var u = p.authUser || p.user || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "수금 정보 삭제 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "수금 정보 삭제 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var targetId = String(p.id || "").trim();
@@ -11146,7 +11146,7 @@ function saveExpenseRow(p) {
     p = p || {};
     var u = p.authUser || p.user || (p.row && p.row.authUser) || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "비용마감 정보 저장 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "비용마감 정보 저장 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var rowData = p.row || p.data || p;
@@ -11276,7 +11276,7 @@ function deleteExpenseRow(p) {
     p = p || {};
     var u = p.authUser || p.user || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "비용마감 정보 삭제 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "비용마감 정보 삭제 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var targetId = String(p.id || "").trim();
@@ -11333,7 +11333,7 @@ function generateFixedExpensesForMonth(p) {
     p = p || {};
     var u = p.authUser || p.user || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "고정비 일괄 생성 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "고정비 일괄 생성 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var targetMonth = normalizeSettleMonth_(p.settleMonth || p.month || "");
@@ -11484,7 +11484,7 @@ function saveFixedMasterRow(p) {
     p = p || {};
     var u = p.authUser || p.user || (p.row && p.row.authUser) || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "고정비 마스터 저장 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "고정비 마스터 저장 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var row = p.row || p.data || p;
@@ -11590,7 +11590,7 @@ function deleteFixedMasterRow(p) {
     p = p || {};
     var u = p.authUser || p.user || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "고정비 마스터 삭제 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "고정비 마스터 삭제 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var targetId = String(p.id || "").trim();
@@ -11712,7 +11712,7 @@ function saveExpenseBatchRows(p) {
     p = p || {};
     var u = p.authUser || p.user || "";
     if (!isFinanceAdminUser_(u)) {
-      return { success: false, error: "비용마감 다건 저장 권한이 없습니다. (조항만 대표 / 관리자 전용)" };
+      return { success: false, error: "비용마감 다건 저장 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)" };
     }
 
     var rows = p.rows || [];

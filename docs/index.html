@@ -4763,18 +4763,22 @@ end $$;`;
         } catch (e) {}
         return "";
       }
-      function canSwitchUser() {
+      function isAdminAuthUser() {
         const authU = String(getActualAuthUser() || "").trim().toLowerCase();
         if (!authU) return false;
         return authU === "조항만" || authU === "admin" || authU === "chohangman";
       }
+      function canSwitchUser() {
+        return isAdminAuthUser();
+      }
       function canViewFinance() {
         const authU = String(getActualAuthUser() || "").trim().toLowerCase();
-        return authU === "조항만" || authU === "admin" || authU === "chohangman";
+        return authU === "조항만" || authU === "차정률" || authU === "admin" || authU === "chohangman";
       }
       function canManageSharedPassword() {
-        return canViewFinance();
+        return isAdminAuthUser();
       }
+      window.isAdminAuthUser = isAdminAuthUser;
       window.canManageSharedPassword = canManageSharedPassword;
       function syncFinanceNavVisibility() {
         const canView = canViewFinance();
@@ -8594,7 +8598,7 @@ end $$;`;
 
           <div class="sidebar-form-group">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span class="sidebar-form-label">현장 분류</span>
+              <span class="sidebar-form-label">${mode === "quote" ? "신규 분류" : "현장 분류"}</span>
               ${mode === "calendar" ? `<button type="button" class="cat-btn ${calFilterInfo.activeTab === "all" ? "active" : ""}" style="padding:2px 8px;font-size:10.5px;border-radius:999px;" onclick="resetCalSitePickerDefault()">전체 ${calAllCount}</button>` : ""}
             </div>
             <div class="sidebar-cat-grid">
@@ -9168,7 +9172,7 @@ end $$;`;
                     ${delayedTasks.length > 0 ? `<span class="home-hero-chip" style="background:rgba(239,68,68,0.22);border-color:rgba(254,202,202,0.5);" onclick="setHomeTaskFilter('delayed'); scrollAndHighlightHomeSection('homeSecTasks');">⚠️ 지연 공정 ${delayedTasks.length}건</span>` : ""}
                     <span class="home-hero-chip" onclick="scrollAndHighlightHomeSection('homeSecSites')">🏢 담당 현장 ${mySites.length}개소</span>
                     <span class="home-hero-chip" onclick="scrollAndHighlightHomeSection('homeSecQuotes')">📋 신규 견적 ${activeNewQuotes.length}건</span>
-                    ${(canViewFinance() && (state.user === "조항만" || String(getActualAuthUser() || "").trim().toLowerCase() === "admin")) ? `<span class="home-hero-chip" onclick="state.financeSubTab='dashboard'; switchMainTab('finance');">📊 재무 대시보드</span>` : ""}
+                    ${(canViewFinance() && (state.user === "조항만" || state.user === "차정률" || String(getActualAuthUser() || "").trim().toLowerCase() === "admin")) ? `<span class="home-hero-chip" onclick="state.financeSubTab='dashboard'; switchMainTab('finance');">📊 재무 대시보드</span>` : ""}
                   </div>
                 </div>
               </div>
@@ -10723,11 +10727,18 @@ end $$;`;
 
         let detailHtml = "";
         if (!curSite) {
+          const qCountsEmpty = getQuoteCategoryCounts();
+          const showBackToSiteHint = (qCat !== "site" && qCountsEmpty.site > 0);
+          const curCatLabel = qCat === "as" ? "신규 AS" : (qCat === "single" ? "신규 단건" : "신규현장");
           detailHtml = `
             <div class="detail-card-panel" style="padding:50px 20px;text-align:center;">
               <div style="font-size:34px;margin-bottom:10px;">${cm.icon}</div>
-              <p style="color:var(--text-muted);font-weight:700;margin-bottom:14px;">${isDoneView ? cm.emptyDone : (isFailedView ? cm.emptyFailed : cm.emptyActive)}</p>
-              <button type="button" class="btn-act-blue" onclick="openEstimateModal(null)">${cm.addBtn}</button>
+              <p style="color:var(--text-muted);font-weight:700;margin-bottom:${showBackToSiteHint ? "8px" : "14px"};">${isDoneView ? cm.emptyDone : (isFailedView ? cm.emptyFailed : cm.emptyActive)}</p>
+              ${showBackToSiteHint ? `<p style="font-size:12px;color:#64748b;margin:0 0 14px;">현재 좌측 <strong>신규 분류</strong>가 <strong>${escHtml(curCatLabel)}</strong>으로 선택되어 있습니다. 진행 중인 신규현장 <strong>${qCountsEmpty.site}건</strong>이 있습니다.</p>` : ""}
+              <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;">
+                ${showBackToSiteHint ? `<button type="button" class="btn-act-white" style="border-color:#93c5fd;color:#1d4ed8;background:#eff6ff;font-weight:800;" onclick="state.quoteStatusFilter='active'; state.quoteShowArchived=false; state.showFailedQuotes=false; onCategoryClicked('site');">📋 진행 중 신규현장 ${qCountsEmpty.site}건 보기</button>` : ""}
+                <button type="button" class="btn-act-blue" onclick="openEstimateModal(null)">${cm.addBtn}</button>
+              </div>
             </div>`;
         } else {
           const est = curSite.estimateData || {};
@@ -18907,7 +18918,7 @@ end $$;`;
       function renderPcFinanceTab() {
         if (!canViewFinance()) {
           const el = document.getElementById("pcFinanceMain");
-          if (el) el.innerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--text-muted);font-weight:700;font-size:14px;">재무·원장 조회 권한이 없습니다. (조항만 대표 / 관리자 전용)</div>`;
+          if (el) el.innerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--text-muted);font-weight:700;font-size:14px;">재무·원장 조회 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)</div>`;
           return;
         }
 
@@ -20291,7 +20302,7 @@ end $$;`;
               ${delayed.length > 0 ? `<button type="button" class="m-hero-chip-btn" style="background:rgba(239,68,68,0.28);border-color:rgba(254,202,202,0.55);" data-target="mHomeSecTasks" onclick="setHomeTaskFilter('delayed'); scrollAndHighlightHomeSection('mHomeSecTasks');">⚠️ 지연 공정 ${delayed.length}건</button>` : ""}
               <button type="button" class="m-hero-chip-btn" data-target="mHomeSecSites" onclick="scrollAndHighlightHomeSection('mHomeSecSites')">🏢 담당 현장 ${mySites.length}개소</button>
               <button type="button" class="m-hero-chip-btn" data-target="mHomeSecQuotes" onclick="scrollAndHighlightHomeSection('mHomeSecQuotes')">📋 신규 견적 ${activeNewQuotes.length}건</button>
-              ${(canViewFinance() && (state.user === "조항만" || String(getActualAuthUser() || "").trim().toLowerCase() === "admin")) ? `<button type="button" class="m-hero-chip-btn" onclick="state.financeSubTab='dashboard'; switchMobileTab('finance');">📊 재무 대시보드</button>` : ""}
+              ${(canViewFinance() && (state.user === "조항만" || state.user === "차정률" || String(getActualAuthUser() || "").trim().toLowerCase() === "admin")) ? `<button type="button" class="m-hero-chip-btn" onclick="state.financeSubTab='dashboard'; switchMobileTab('finance');">📊 재무 대시보드</button>` : ""}
             </div>
           </div>
 
@@ -21454,7 +21465,7 @@ end $$;`;
       function renderMobileFinanceTab() {
         if (!canViewFinance()) {
           const el = document.getElementById("m-page-finance");
-          if (el) el.innerHTML = `<div style="padding:48px 20px;text-align:center;color:var(--text-muted);font-weight:700;font-size:13px;">재무·원장 조회 권한이 없습니다. (조항만 대표 / 관리자 전용)</div>`;
+          if (el) el.innerHTML = `<div style="padding:48px 20px;text-align:center;color:var(--text-muted);font-weight:700;font-size:13px;">재무·원장 조회 권한이 없습니다. (조항만 대표 / 차정률 소장 / 관리자 전용)</div>`;
           return;
         }
 
@@ -37124,7 +37135,7 @@ end $$;`;
           if (settingsData) await persistDomainSnapshot("settings_main", settingsData, { skipTombstoneFetch: true });
           if (financeDb) await persistDomainSnapshot("finance_db", financeDb, { skipTombstoneFetch: true });
           else if (!canFinance) {
-            appendLog("ℹ 재무 DB(finance_db)는 대표/관리자(조항만 · admin) 계정 로그인 시 이관할 수 있습니다.");
+            appendLog("ℹ 재무 DB(finance_db)는 재무 권한 계정(조항만 · 차정률 · admin) 로그인 시 이관할 수 있습니다.");
           }
 
           // 공용/관리자 PIN 설정이 있으면 auth_config도 시딩 (기존 없을 때만)
