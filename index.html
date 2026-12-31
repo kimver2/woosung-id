@@ -6602,30 +6602,30 @@ end $$;`;
       }
       // ================= 현장별 달력 색상 팔레트 & 자동 비중복 배정 엔진 =================
       const WS_SITE_COLOR_PALETTE = [
-        { hex: "#2563eb", name: "로열 블루" },
-        { hex: "#047857", name: "에메랄드" },
-        { hex: "#7c3aed", name: "바이올렛" },
-        { hex: "#f59e0b", name: "앰버 골드" },
-        { hex: "#0f766e", name: "딥 틸" },
-        { hex: "#be185d", name: "마젠타" },
-        { hex: "#38bdf8", name: "스카이" },
-        { hex: "#4d7c0f", name: "올리브 그린" },
-        { hex: "#4338ca", name: "인디고" },
-        { hex: "#c2410c", name: "번트 오렌지" },
-        { hex: "#f472b6", name: "로즈 핑크" },
-        { hex: "#eab308", name: "골드 옐로우" },
-        { hex: "#0369a1", name: "오션 블루" },
-        { hex: "#a21caf", name: "푸시아" },
-        { hex: "#10b981", name: "민트 그린" },
-        { hex: "#9a3412", name: "테라코타" },
-        { hex: "#475569", name: "슬레이트" },
-        { hex: "#06b6d4", name: "시안" },
-        { hex: "#6d28d9", name: "딥 퍼플" },
-        { hex: "#84cc16", name: "라임" },
-        { hex: "#1d4ed8", name: "딥 블루" },
-        { hex: "#b45309", name: "브론즈" },
-        { hex: "#c084fc", name: "라벤더 퍼플" },
-        { hex: "#15803d", name: "포레스트" }
+        { hex: "#d8836c", name: "웜 코랄" },
+        { hex: "#4a7763", name: "웜 유칼립투스" },
+        { hex: "#f4bf8f", name: "살구 크림" },
+        { hex: "#865c7a", name: "웜 플럼" },
+        { hex: "#9ec49b", name: "세이지 그린" },
+        { hex: "#a95242", name: "소프트 테라코타" },
+        { hex: "#f0cc75", name: "허니 버터" },
+        { hex: "#547699", name: "웜 데님" },
+        { hex: "#eeb8bd", name: "피치 블러쉬" },
+        { hex: "#7d5b49", name: "모카 브라운" },
+        { hex: "#9bc6c4", name: "소프트 민트틸" },
+        { hex: "#9c475f", name: "로즈 우드" },
+        { hex: "#bf9063", name: "카라멜 라떼" },
+        { hex: "#627341", name: "소프트 올리브" },
+        { hex: "#acc0dc", name: "소프트 슬레이트" },
+        { hex: "#995c32", name: "시나몬 브라운" },
+        { hex: "#cfaed1", name: "더스티 라벤더" },
+        { hex: "#356e70", name: "더스티 틸" },
+        { hex: "#f3dec2", name: "바닐라 크림" },
+        { hex: "#6e6863", name: "웜 토프" },
+        { hex: "#cad68e", name: "웜 피스타치오" },
+        { hex: "#5c537d", name: "소프트 인디고" },
+        { hex: "#de8ea5", name: "더스티 로즈" },
+        { hex: "#7f6831", name: "앤티크 앰버" }
       ];
       const WS_SITE_COLOR_HEXES = WS_SITE_COLOR_PALETTE.map((p) => p.hex);
 
@@ -6847,6 +6847,7 @@ end $$;`;
           let chosenHex = "";
           const canKeepExisting = Boolean(
             curHex &&
+            WS_SITE_COLOR_HEXES.includes(curHex) &&
             (grp.isActive ? (activeCounts.get(curHex) || 0) === 0 : (totalCounts.get(curHex) || 0) === 0)
           );
           if (canKeepExisting) {
@@ -6885,6 +6886,19 @@ end $$;`;
               changed = true;
             }
           });
+          const grpInfo = getSiteInfoEntryExactOrNorm(infoMap, grp.siteName);
+          if (grpInfo && grpInfo.colorCustom !== true && grpInfo.colorHex && normalizeSiteColorHex(grpInfo.colorHex) !== chosenHex) {
+            grpInfo.colorHex = chosenHex;
+            grpInfo.colorCustom = false;
+            changed = true;
+          }
+          if (dashData.siteInfos && typeof dashData.siteInfos === "object") {
+            const grpInfo2 = getSiteInfoEntryExactOrNorm(dashData.siteInfos, grp.siteName);
+            if (grpInfo2 && grpInfo2.colorCustom !== true && grpInfo2.colorHex && normalizeSiteColorHex(grpInfo2.colorHex) !== chosenHex) {
+              grpInfo2.colorHex = chosenHex;
+              grpInfo2.colorCustom = false;
+            }
+          }
         });
 
         return changed;
@@ -6910,7 +6924,7 @@ end $$;`;
       }
 
       function buildSiteColorInlineStyle(site, task, isDel) {
-        const rawSiteHex = normalizeSiteColorHex(site && site.colorHex) || "#2563eb";
+        const rawSiteHex = normalizeSiteColorHex(site && site.colorHex) || WS_SITE_COLOR_HEXES[0];
         const bgCol = isDel ? "#dc2626" : rawSiteHex;
         const textCol = isDel ? "#ffffff" : getSiteContrastTextColor(bgCol);
         const lightCls = !isDel && textCol === "#0f172a" ? "light-bg" : "";
@@ -6922,7 +6936,7 @@ end $$;`;
       }
 
       function buildEstimatePillInlineStyle(site) {
-        const siteCol = normalizeSiteColorHex(site && site.colorHex) || "#0284c7";
+        const siteCol = normalizeSiteColorHex(site && site.colorHex) || WS_SITE_COLOR_HEXES[0];
         if (site && site.colorCustom) {
           return `border:1.5px dashed ${siteCol} !important;border-left:4px solid ${siteCol} !important;background:${getHexRgbaString(siteCol, 0.13)} !important;color:#0f172a !important;`;
         }
@@ -27376,7 +27390,7 @@ end $$;`;
         const curHexEl = document.getElementById("siColorHex");
         const curHex = curHexEl ? normalizeSiteColorHex(curHexEl.value) : "";
         const nextHex = pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName, "");
-        window.pickSiModalColor(nextHex || curHex || "#2563eb", false);
+        window.pickSiModalColor(nextHex || curHex || WS_SITE_COLOR_HEXES[0], false);
       };
 
       // ================= 모달 14: 현장별 달력 색상 관리 =================
@@ -27420,7 +27434,7 @@ end $$;`;
           const gKey = normalizeSiteColorGroupKey(s);
           if (!gKey) return;
           const sc = s.scope || "site";
-          const curHex = normalizeSiteColorHex(s.colorHex) || "#2563eb";
+          const curHex = normalizeSiteColorHex(s.colorHex) || WS_SITE_COLOR_HEXES[0];
           const info = getSiteInfoEntryExactOrNorm(state.dashData && state.dashData.siteInfoMap, s.siteName);
           const isCustom = Boolean((info && info.colorCustom === true) || s.colorCustom === true);
           if (!groupMap.has(gKey)) {
@@ -31893,7 +31907,7 @@ end $$;`;
         if (!existingSite) {
           const nowTs = Math.max(Date.now(), recPromoteTs);
           const estCustomHex = (estSiteObj && estSiteObj.colorCustom === true && typeof normalizeSiteColorHex === "function") ? normalizeSiteColorHex(estSiteObj.colorHex) : "";
-          const promotedColorHex = estCustomHex || (typeof pickLeastUsedSiteColor === "function" ? pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName) : "#0284c7");
+          const promotedColorHex = estCustomHex || (typeof pickLeastUsedSiteColor === "function" ? pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName) : WS_SITE_COLOR_HEXES[0]);
           const newSiteObj = {
             siteKey: qt === "site" ? siteName : (qt.toUpperCase() + "::" + siteName),
             siteName: siteName,
@@ -36239,7 +36253,9 @@ end $$;`;
               cand.rowStatus === "완료" ||
               (cand.tasks.length > 0 && cand.tasks.every(t => t && (t.isArchived || t.sheetName === "완료현장")))
             );
-            const defaultColorHex = cand.scope === "as" ? "#d97706" : (cand.scope === "single" || cand.scope === "newSite" ? "#0284c7" : "#2563eb");
+            const defaultColorHex = (typeof pickLeastUsedSiteColor === "function")
+              ? pickLeastUsedSiteColor(dashData && dashData.sites, cand.siteName)
+              : WS_SITE_COLOR_HEXES[0];
             const candidateSite = {
               siteKey: cand.siteKey,
               siteName: cand.siteName,
