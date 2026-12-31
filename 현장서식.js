@@ -4911,15 +4911,15 @@ function fixSiteInfoSheetFormat(ss) {
 }
 
 /**
- * '현장정보' 시트 헤더에 '드라이브 링크' 열(9열)이 없으면 자동으로 추가/마이그레이션
+ * '현장정보' 시트 헤더에 '드라이브 링크'(9열), '상담내역'(10열), '현장 색상'(11열)이 없으면 자동으로 추가/마이그레이션
  * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
  */
 function ensureSiteInfoSheetHeaders(sheet) {
   if (!sheet) return;
   try {
     var maxCols = sheet.getMaxColumns();
-    if (maxCols < 10) {
-      sheet.insertColumnsAfter(maxCols, 10 - maxCols);
+    if (maxCols < 11) {
+      sheet.insertColumnsAfter(maxCols, 11 - maxCols);
     }
     var hVal = String(sheet.getRange(1, 9).getValue() || "").trim();
     if (hVal !== "드라이브 링크") {
@@ -4959,10 +4959,54 @@ function ensureSiteInfoSheetHeaders(sheet) {
           .setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
       }
     }
+    var hVal11 = String(sheet.getRange(1, 11).getValue() || "").trim();
+    if (hVal11 !== "현장 색상") {
+      sheet.getRange(1, 11).setValue("현장 색상")
+        .setBackground("#1e3a8a")
+        .setFontColor("#ffffff")
+        .setFontWeight("bold")
+        .setHorizontalAlignment("center")
+        .setVerticalAlignment("middle");
+      try {
+        sheet.setColumnWidth(11, 110);
+      } catch (eW11) {}
+      var lastR11 = sheet.getLastRow();
+      if (lastR11 >= 2) {
+        sheet.getRange(2, 11, lastR11 - 1, 1)
+          .clearDataValidations()
+          .setNumberFormat("@")
+          .setHorizontalAlignment("center")
+          .setVerticalAlignment("middle")
+          .setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+      }
+    }
   } catch (e) {
     Logger.log("ensureSiteInfoSheetHeaders error: " + e.toString());
   }
 }
+
+/**
+ * 현장 색상 Hex 코드 정규화 (#RGB -> #RRGGBB, 유효하지 않으면 빈 문자열 반환)
+ */
+function normalizeSiteColorHexGas_(hex) {
+  var s = String(hex || "").trim();
+  if (!s) return "";
+  if (s.charAt(0) !== "#") s = "#" + s;
+  if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+    return ("#" + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2) + s.charAt(3) + s.charAt(3)).toLowerCase();
+  }
+  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+  return "";
+}
+
+var WS_SITE_COLOR_PALETTE_GAS = [
+  "#2563eb", "#047857", "#7c3aed", "#f59e0b",
+  "#0f766e", "#be185d", "#38bdf8", "#4d7c0f",
+  "#4338ca", "#c2410c", "#f472b6", "#eab308",
+  "#0369a1", "#a21caf", "#10b981", "#9a3412",
+  "#475569", "#06b6d4", "#6d28d9", "#84cc16",
+  "#1d4ed8", "#b45309", "#c084fc", "#15803d"
+];
 
 /**
  * '현장정보' 시트 헤더 및 초기 서식/체크박스/기본 현장 데이터 세팅
@@ -4971,8 +5015,12 @@ function initSiteInfoSheetFormat(sheet, ss) {
   if (!sheet) return;
   if (!ss) ss = sheet.getParent() || getAppSpreadsheet();
 
-  var headers = [["현장명", "현장 주소", "도어락 비밀번호", "관리사무소 연락처", "입주민 동의서", "승강기 보양", "관리실 신고", "현장 특이사항 / 주차 안내", "드라이브 링크"]];
-  var headerRange = sheet.getRange(1, 1, 1, 9);
+  var headers = [["현장명", "현장 주소", "도어락 비밀번호", "관리사무소 연락처", "입주민 동의서", "승강기 보양", "관리실 신고", "현장 특이사항 / 주차 안내", "드라이브 링크", "상담내역", "현장 색상"]];
+  var maxCols = sheet.getMaxColumns();
+  if (maxCols < 11) {
+    sheet.insertColumnsAfter(maxCols, 11 - maxCols);
+  }
+  var headerRange = sheet.getRange(1, 1, 1, 11);
   headerRange.setValues(headers)
     .setBackground("#1e3a8a")
     .setFontColor("#ffffff")
@@ -4983,27 +5031,20 @@ function initSiteInfoSheetFormat(sheet, ss) {
   sheet.setFrozenRows(1);
 
   // 열 너비 설정
-  var colWidths = [180, 280, 130, 140, 110, 110, 110, 320, 260];
+  var colWidths = [180, 280, 130, 140, 110, 110, 110, 320, 260, 320, 110];
   for (var c = 0; c < colWidths.length; c++) {
     try {
       sheet.setColumnWidth(c + 1, colWidths[c]);
     } catch(eW) {}
   }
 
-  // 10열 이상 존재 시 불필요한 열 삭제하여 A~I열(9열)로 정돈
-  var maxCols = sheet.getMaxColumns();
-  if (maxCols > 9) {
-    try {
-      sheet.deleteColumns(10, maxCols - 9);
-    } catch(eDel) {}
-  }
-
-  // C열(도어락), D열(연락처), B열(주소) Plain Text(@) 서식 및 드롭다운 제거
+  // C열(도어락), D열(연락처), B열(주소), K열(현장 색상) Plain Text(@) 서식 및 드롭다운 제거
   var maxRows = Math.max(sheet.getLastRow(), (typeof sheet.getMaxRows === "function" ? sheet.getMaxRows() : 100), 50);
   var numRows = Math.max(maxRows - 1, 1);
   sheet.getRange(2, 3, numRows, 1).clearDataValidations().setNumberFormat("@");
   sheet.getRange(2, 4, numRows, 1).clearDataValidations().setNumberFormat("@");
   sheet.getRange(2, 2, numRows, 1).clearDataValidations().setNumberFormat("@");
+  sheet.getRange(2, 11, numRows, 1).clearDataValidations().setNumberFormat("@");
 
   // 기존 현장데이터 시트에서 진행 중인 현장 목록을 가져와 초기 행 채우기
   try {
@@ -5016,27 +5057,28 @@ function initSiteInfoSheetFormat(sheet, ss) {
         var sName = String(siteData[r][0] || "").trim();
         if (sName && !addedSites.has(sName)) {
           addedSites.add(sName);
-          rowsToInsert.push([sName, "", "", "", false, false, false, "", ""]);
+          rowsToInsert.push([sName, "", "", "", false, false, false, "", "", "", ""]);
         }
       }
       if (rowsToInsert.length > 0) {
-        sheet.getRange(2, 1, rowsToInsert.length, 9).setValues(rowsToInsert);
+        sheet.getRange(2, 1, rowsToInsert.length, 11).setValues(rowsToInsert);
         // E, F, G열 체크박스 삽입
         sheet.getRange(2, 5, rowsToInsert.length, 3).insertCheckboxes().setHorizontalAlignment("center");
-        // A, C, D열 가운데 정렬
-        [1, 3, 4].forEach(function(col) {
+        // A, C, D, K열 가운데 정렬
+        [1, 3, 4, 11].forEach(function(col) {
           sheet.getRange(2, col, rowsToInsert.length, 1).setHorizontalAlignment("center").setVerticalAlignment("middle");
         });
-        // B, H, I열 좌측 정렬
-        [2, 8, 9].forEach(function(col) {
+        // B, H, I, J열 좌측 정렬
+        [2, 8, 9, 10].forEach(function(col) {
           sheet.getRange(2, col, rowsToInsert.length, 1).setHorizontalAlignment("left").setVerticalAlignment("middle");
         });
-        // C열, D열, B열 Plain Text(@) 서식 및 유효성 검사 제거 보장
+        // C열, D열, B열, K열 Plain Text(@) 서식 및 유효성 검사 제거 보장
         sheet.getRange(2, 3, rowsToInsert.length, 1).clearDataValidations().setNumberFormat("@");
         sheet.getRange(2, 4, rowsToInsert.length, 1).clearDataValidations().setNumberFormat("@");
         sheet.getRange(2, 2, rowsToInsert.length, 1).clearDataValidations().setNumberFormat("@");
+        sheet.getRange(2, 11, rowsToInsert.length, 1).clearDataValidations().setNumberFormat("@");
         // 테두리
-        sheet.getRange(2, 1, rowsToInsert.length, 9).setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+        sheet.getRange(2, 1, rowsToInsert.length, 11).setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
       }
     }
   } catch(eInitRows) {
@@ -5103,8 +5145,8 @@ function getSiteInfoMap(ss, skipEnsure) {
     var lastRow = sheet.getLastRow();
     if (lastRow < 2) return map;
 
-    var maxC = sheet.getMaxColumns ? sheet.getMaxColumns() : 10;
-    var fetchCols = Math.max(1, Math.min(maxC, 10));
+    var maxC = sheet.getMaxColumns ? sheet.getMaxColumns() : 11;
+    var fetchCols = Math.max(1, Math.min(maxC, 11));
     var data = sheet.getRange(2, 1, lastRow - 1, fetchCols).getValues();
     for (var i = 0; i < data.length; i++) {
       var row = data[i];
@@ -5119,6 +5161,7 @@ function getSiteInfoMap(ss, skipEnsure) {
         rawPwd = "0" + rawPwd;
       }
 
+      var rawColorHex = (row.length > 10 && row[10] !== undefined && row[10] !== null) ? normalizeSiteColorHexGas_(row[10]) : "";
       var infoItem = {
         siteName: rawSiteName,
         address: (row.length > 1 && row[1] !== undefined && row[1] !== null) ? String(row[1]).trim() : "",
@@ -5130,6 +5173,8 @@ function getSiteInfoMap(ss, skipEnsure) {
         memo: (row.length > 7 && row[7] !== undefined && row[7] !== null) ? String(row[7]).trim() : "",
         driveUrl: String(row[8] || "").trim(),
         consultHistory: (row.length > 9 && row[9] !== undefined && row[9] !== null) ? String(row[9]).trim() : "",
+        colorHex: rawColorHex,
+        colorCustom: Boolean(rawColorHex),
         rowNum: i + 2
       };
 
@@ -5175,7 +5220,9 @@ function saveSiteInfoFieldFromWeb(siteName, fieldName, value) {
       "memo": 8,
       "driveUrl": 9,
       "driveLink": 9,
-      "consultHistory": 10
+      "consultHistory": 10,
+      "colorHex": 11,
+      "siteColor": 11
     };
 
     var targetCol = colMap[fieldName];
@@ -5204,7 +5251,7 @@ function saveSiteInfoFieldFromWeb(siteName, fieldName, value) {
       targetRow = (firstEmptyRow !== -1) ? firstEmptyRow : Math.max(lastRow + 1, 2);
       sheet.getRange(targetRow, 1).setValue(cleanSite).setFontWeight("bold").setHorizontalAlignment("center");
       sheet.getRange(targetRow, 5, 1, 3).insertCheckboxes().setHorizontalAlignment("center");
-      sheet.getRange(targetRow, 1, 1, 9).setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
+      sheet.getRange(targetRow, 1, 1, 11).setBorder(true, true, true, true, true, true, "#cbd5e1", SpreadsheetApp.BorderStyle.SOLID);
     }
 
     var valToSet = value;
@@ -5215,6 +5262,10 @@ function saveSiteInfoFieldFromWeb(siteName, fieldName, value) {
       valToSet = String(value !== undefined && value !== null ? value : "").trim();
       sheet.getRange(targetRow, targetCol).clearDataValidations();
       sheet.getRange(targetRow, targetCol).setNumberFormat("@").setValue(valToSet);
+    } else if (fieldName === "colorHex" || fieldName === "siteColor") {
+      valToSet = normalizeSiteColorHexGas_(value);
+      sheet.getRange(targetRow, targetCol).clearDataValidations();
+      sheet.getRange(targetRow, targetCol).setNumberFormat("@").setHorizontalAlignment("center").setValue(valToSet);
     } else {
       valToSet = String(value !== undefined && value !== null ? value : "").trim();
       sheet.getRange(targetRow, targetCol).setValue(valToSet);
@@ -5384,6 +5435,12 @@ function saveFullSiteInfoFromWeb(siteName, infoObj) {
     }
     if (infoObj.consultHistory !== undefined) {
       sheet.getRange(targetRow, 10).setValue(String(infoObj.consultHistory || "").trim());
+    }
+    if (infoObj.colorHex !== undefined || infoObj.siteColor !== undefined) {
+      var rawClr = infoObj.colorHex !== undefined ? infoObj.colorHex : infoObj.siteColor;
+      var normClr = normalizeSiteColorHexGas_(rawClr);
+      sheet.getRange(targetRow, 11).clearDataValidations();
+      sheet.getRange(targetRow, 11).setNumberFormat("@").setHorizontalAlignment("center").setValue(normClr);
     }
 
     SpreadsheetApp.flush();
@@ -12545,6 +12602,8 @@ function doGet(e) {
     var sDrive = sInfoPayload.driveUrl !== undefined ? sInfoPayload.driveUrl : (sInfoPayload.driveLink !== undefined ? sInfoPayload.driveLink : (p.driveUrl || p.driveLink));
     var sMemo = sInfoPayload.memo !== undefined ? sInfoPayload.memo : p.memo;
     var sConsultHistory = sInfoPayload.consultHistory !== undefined ? sInfoPayload.consultHistory : p.consultHistory;
+    var sColorHex = sInfoPayload.colorHex !== undefined ? sInfoPayload.colorHex : (sInfoPayload.siteColor !== undefined ? sInfoPayload.siteColor : (p.colorHex !== undefined ? p.colorHex : p.siteColor));
+    var sColorCustom = sInfoPayload.colorCustom !== undefined ? sInfoPayload.colorCustom : p.colorCustom;
 
     var sConsent = sInfoPayload.consentDone !== undefined ? sInfoPayload.consentDone : (sInfoPayload.preChecklist ? sInfoPayload.preChecklist.consent : (p.consentDone !== undefined ? p.consentDone : undefined));
     var sElevator = sInfoPayload.elevatorCoverDone !== undefined ? sInfoPayload.elevatorCoverDone : (sInfoPayload.preChecklist ? sInfoPayload.preChecklist.protection : (p.elevatorCoverDone !== undefined ? p.elevatorCoverDone : undefined));
@@ -12559,6 +12618,11 @@ function doGet(e) {
     if (sDrive !== undefined) saveObj.driveUrl = sDrive;
     if (sMemo !== undefined) saveObj.memo = sMemo;
     if (sConsultHistory !== undefined) saveObj.consultHistory = sConsultHistory;
+    if (sColorCustom === false || String(sColorCustom).toLowerCase() === "false") {
+      saveObj.colorHex = "";
+    } else if (sColorHex !== undefined) {
+      saveObj.colorHex = normalizeSiteColorHexGas_(sColorHex);
+    }
     if (sConsent !== undefined) saveObj.consentDone = (sConsent === true || String(sConsent).toUpperCase() === "TRUE");
     if (sElevator !== undefined) saveObj.elevatorCoverDone = (sElevator === true || String(sElevator).toUpperCase() === "TRUE");
     if (sNotice !== undefined) saveObj.officeNoticeDone = (sNotice === true || String(sNotice).toUpperCase() === "TRUE");
@@ -15174,6 +15238,10 @@ function getSidebarDashboardData(forceRefresh) {
     } catch(ePOnce) {}
 
     var siteInfoMap = getSiteInfoMap(ss, true);
+    var colorUsageCountsGas = {};
+    var assignedSiteColorGas = {};
+    var gasPal = WS_SITE_COLOR_PALETTE_GAS;
+    for (var pg = 0; pg < gasPal.length; pg++) colorUsageCountsGas[gasPal[pg]] = 0;
     for (var sli = 0; sli < sitesList.length; sli++) {
       var sItem = sitesList[sli];
       var sInfo = siteInfoMap[sItem.siteName] || siteInfoMap[sItem.siteName.replace(/\s+/g, "")] || siteInfoMap[sItem.siteName.replace(/\s+/g, " ")] || null;
@@ -15184,9 +15252,46 @@ function getSidebarDashboardData(forceRefresh) {
           protection: !!sInfo.elevatorCoverDone,
           report: !!sInfo.officeNoticeDone
         };
+        if (sInfo.colorHex) {
+          var customHexGas = normalizeSiteColorHexGas_(sInfo.colorHex);
+          if (customHexGas) {
+            sItem.colorHex = customHexGas;
+            sItem.colorCustom = true;
+            var gKey = String(sItem.siteName || "").replace(/\s+/g, "").toLowerCase();
+            if (!assignedSiteColorGas[gKey]) {
+              assignedSiteColorGas[gKey] = customHexGas;
+              colorUsageCountsGas[customHexGas] = (colorUsageCountsGas[customHexGas] || 0) + 1;
+            }
+          }
+        }
       } else {
         sItem.preChecklist = { consent: false, protection: false, report: false };
       }
+    }
+    // 미지정 현장은 전체 시트 통합으로 겹침 최소화 색상 자동 배정 (24색 팔레트)
+    for (var cIdxGas = 0; cIdxGas < sitesList.length; cIdxGas++) {
+      var cSiteGas = sitesList[cIdxGas];
+      if (cSiteGas.colorCustom) continue;
+      var cKeyGas = String(cSiteGas.siteName || "").replace(/\s+/g, "").toLowerCase();
+      if (assignedSiteColorGas[cKeyGas]) {
+        cSiteGas.colorHex = assignedSiteColorGas[cKeyGas];
+        continue;
+      }
+      var bestHexGas = gasPal[0];
+      var bestCntGas = Infinity;
+      for (var pIdxGas = 0; pIdxGas < gasPal.length; pIdxGas++) {
+        var candHexGas = gasPal[pIdxGas];
+        var candCntGas = colorUsageCountsGas[candHexGas] || 0;
+        if (candCntGas < bestCntGas) {
+          bestCntGas = candCntGas;
+          bestHexGas = candHexGas;
+          if (bestCntGas === 0) break;
+        }
+      }
+      assignedSiteColorGas[cKeyGas] = bestHexGas;
+      colorUsageCountsGas[bestHexGas] = (colorUsageCountsGas[bestHexGas] || 0) + 1;
+      cSiteGas.colorHex = bestHexGas;
+      cSiteGas.colorCustom = false;
     }
 
     var resultPayload = {
@@ -15474,11 +15579,12 @@ function backupSupabaseToSheetsDaily(silent) {
           infoRows.push([
             item.siteName, item.address || "", item.doorPassword || "", item.officePhone || "",
             Boolean(item.consentDone), Boolean(item.elevatorCoverDone), Boolean(item.officeNoticeDone),
-            item.memo || "", item.driveUrl || "", item.consultHistory || ""
+            item.memo || "", item.driveUrl || "", item.consultHistory || "",
+            item.colorCustom ? normalizeSiteColorHexGas_(item.colorHex) : ""
           ]);
         });
         if (infoRows.length > 0) {
-          summary.backedUp.siteInfo = overwriteSheetDataRowsSafely_(infoSheet, infoRows, 10, [3]);
+          summary.backedUp.siteInfo = overwriteSheetDataRowsSafely_(infoSheet, infoRows, 11, [3, 11]);
         }
       }
     }

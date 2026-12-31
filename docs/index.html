@@ -448,6 +448,29 @@
       border-color: #93c5fd;
       color: #1e40af;
     }
+    .btn-m-cal-colors {
+      border: 1px solid #c4b5fd;
+      background: #f5f3ff;
+      color: #6d28d9;
+      font-size: 11px;
+      font-weight: 800;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .btn-m-cal-colors:hover {
+      background: #ede9fe;
+      border-color: #a78bfa;
+      color: #5b21b6;
+    }
     .m-cal-count-badge {
       display: inline-flex;
       align-items: center;
@@ -504,13 +527,13 @@
       font-size: 8.5px; font-weight: 800; padding: 1.5px 2.5px; border-radius: 3px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; color: #fff;
     }
-    .m-cal-pill.light-bg { color: #1e293b !important; }
+    .m-cal-pill.light-bg { color: #0f172a !important; }
     .m-cal-pill.done { opacity: 0.55; text-decoration: line-through; }
     .m-cal-pill-time {
       font-size: 7.5px; font-weight: 800; background: rgba(0,0,0,0.25); color: #fff;
       padding: 0 2px; border-radius: 2px; flex-shrink: 0; line-height: 1.2; letter-spacing: -0.3px;
     }
-    .m-cal-pill.light-bg .m-cal-pill-time { background: rgba(15,23,42,0.14); color: #0f172a; }
+    .m-cal-pill.light-bg .m-cal-pill-time { background: rgba(15,23,42,0.16); color: #0f172a; }
     .m-cal-pill.is-estimate-event {
       box-shadow: none; font-weight: 800; opacity: 1; text-decoration: none;
     }
@@ -553,7 +576,7 @@
       padding: 6px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #fff;
       cursor: pointer;
     }
-    .m-cal-week-pill.light-bg { color: #1e293b !important; }
+    .m-cal-week-pill.light-bg { color: #0f172a !important; }
     .m-cal-week-pill.done { opacity: 0.58; text-decoration: line-through; }
     .m-cal-week-pill.is-estimate-event { font-weight: 800; opacity: 1; text-decoration: none; }
     .m-cal-week-pill.is-estimate-event.est-consult { background: #e0f2fe !important; color: #0369a1 !important; border: 1.5px dashed #38bdf8; }
@@ -1021,6 +1044,8 @@
     }
     .site-check-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: #1e40af; cursor: pointer; flex-shrink: 0; }
     .site-color-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .site-color-dot.clickable { width: 10px; height: 10px; cursor: pointer; border: 1.5px solid rgba(15,23,42,0.15); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .site-color-dot.clickable:hover { transform: scale(1.3); box-shadow: 0 0 0 2px rgba(99,102,241,0.28); }
     .site-lbl-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
     .site-lbl-count { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
 
@@ -1352,6 +1377,86 @@
     .btn-cal-widget:hover {
       background: #dbeafe !important; border-color: #93c5fd !important; color: #1e40af !important;
     }
+    .btn-cal-colors {
+      height: 32px; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      background: #f5f3ff; color: #6d28d9; border: 1px solid #c4b5fd; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-cal-colors:hover {
+      background: #ede9fe !important; border-color: #a78bfa !important; color: #5b21b6 !important;
+    }
+    /* 현장 달력 색상 관리 UI */
+    .sc-list { display: flex; flex-direction: column; gap: 8px; }
+    .sc-group-title {
+      font-size: 11.5px; font-weight: 800; color: #475569; margin: 6px 0 4px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .sc-row {
+      border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;
+      padding: 9px 11px; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .sc-row.expanded { border-color: #818cf8; box-shadow: 0 2px 10px rgba(79,70,229,0.08); background: #fafbff; }
+    .sc-row-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+    }
+    .sc-preview-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08); border: 1px solid rgba(15,23,42,0.08);
+    }
+    .sc-badge {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+    .sc-badge.custom { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
+    .sc-badge.auto { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }
+    .sc-badge.dup { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+    .sc-swatch-btn {
+      width: 24px; height: 24px; border-radius: 7px; border: 2px solid rgba(15,23,42,0.16);
+      cursor: pointer; flex-shrink: 0; transition: transform 0.12s;
+    }
+    .sc-swatch-btn:hover { transform: scale(1.1); }
+    .sc-picker-panel {
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .sc-palette-grid {
+      display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px;
+    }
+    @media (max-width: 560px) {
+      .sc-palette-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+    }
+    .sc-swatch {
+      position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 7px; border: 2px solid transparent;
+      cursor: pointer; padding: 0; transition: transform 0.12s, box-shadow 0.12s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sc-swatch:hover { transform: scale(1.12); z-index: 2; }
+    .sc-swatch.selected {
+      border-color: #0f172a; box-shadow: 0 0 0 2px #ffffff inset, 0 2px 6px rgba(15,23,42,0.25);
+    }
+    .sc-swatch.used::after {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: rgba(255,255,255,0.92); border: 1px solid rgba(15,23,42,0.45);
+      position: absolute; bottom: 2px; right: 2px;
+    }
+    .sc-swatch.selected.used::after { display: none; }
+    .sc-custom-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 11.5px; color: #475569;
+    }
+    .sc-custom-input-wrap {
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .sc-color-input {
+      width: 34px; height: 28px; border: 1px solid #cbd5e1; border-radius: 6px;
+      padding: 1px; background: #fff; cursor: pointer;
+    }
+    .sc-hex-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; font-weight: 700;
+      color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 5px;
+      padding: 3px 6px;
+    }
     .cal-widget-section {
       background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px;
       display: flex; flex-direction: column; gap: 9px;
@@ -1431,7 +1536,7 @@
       min-width: 0; transition: transform 0.1s, opacity 0.1s; box-shadow: 0 1px 1px rgba(0,0,0,0.08);
     }
     .cal-event-pill:hover { transform: translateY(-1px); filter: brightness(0.95); }
-    .cal-event-pill.light-bg { color: #1e293b !important; }
+    .cal-event-pill.light-bg { color: #0f172a !important; }
     .cal-event-pill.status-done { opacity: 0.58; text-decoration: line-through; }
     .cal-event-pill.status-delayed { background-color: #dc2626 !important; color: #ffffff !important; }
     .cal-delay-warn-icon { font-size: 10px; flex-shrink: 0; }
@@ -1446,6 +1551,9 @@
     }
     .cal-event-pill.light-bg .cal-pill-time,
     .m-cal-week-pill.light-bg .cal-pill-time { background: rgba(0,0,0,0.14); color: #0f172a; }
+    .cal-event-pill.light-bg .cal-sh-box,
+    .m-cal-pill.light-bg .cal-sh-box,
+    .m-cal-week-pill.light-bg .cal-sh-box { border-color: rgba(15,23,42,0.45); }
     .cal-event-pill.is-estimate-event {
       box-shadow: none; opacity: 1; text-decoration: none; font-weight: 800;
     }
@@ -2476,15 +2584,15 @@
         gap: 4px;
         flex-shrink: 0;
       }
-      .btn-m-cal-capture, .btn-m-cal-widget {
+      .btn-m-cal-capture, .btn-m-cal-widget, .btn-m-cal-colors {
         white-space: nowrap;
         flex-shrink: 0;
       }
     }
     @media (max-width: 374px) {
-      .btn-m-cal-widget, .btn-m-cal-capture {
-        padding: 0 6px;
-        font-size: 10.5px;
+      .btn-m-cal-widget, .btn-m-cal-capture, .btn-m-cal-colors {
+        padding: 0 5px;
+        font-size: 10px;
       }
       .m-cal-nav-btn {
         width: 21px;
@@ -4111,6 +4219,18 @@
       </div>
       <div class="ws-modal-body" id="calendarWidgetModalBody" style="display:flex;flex-direction:column;gap:12px;overflow-y:auto;"></div>
       <div class="ws-modal-footer" id="calendarWidgetModalFooter" style="display:flex;gap:8px;justify-content:flex-end;"></div>
+    </div>
+  </div>
+
+  <!-- 14. 현장별 달력 색상 관리 모달 -->
+  <div class="ws-modal-backdrop" id="siteColorModal" onclick="if(event.target===this) closeModal('siteColorModal')">
+    <div class="ws-modal-card" style="max-width:600px;width:95%;max-height:88vh;">
+      <div class="ws-modal-header">
+        <div class="ws-modal-title" id="siteColorModalTitle">🎨 현장별 달력 색상 관리</div>
+        <button type="button" class="ws-modal-close" onclick="closeModal('siteColorModal')">✕</button>
+      </div>
+      <div class="ws-modal-body" id="siteColorModalBody" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;"></div>
+      <div class="ws-modal-footer" id="siteColorModalFooter" style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;"></div>
     </div>
   </div>
 
@@ -6480,11 +6600,407 @@ end $$;`;
         }
         return extractTaskTimeStr(task);
       }
+      // ================= 현장별 달력 색상 팔레트 & 자동 비중복 배정 엔진 =================
+      const WS_SITE_COLOR_PALETTE = [
+        { hex: "#2563eb", name: "로열 블루" },
+        { hex: "#047857", name: "에메랄드" },
+        { hex: "#7c3aed", name: "바이올렛" },
+        { hex: "#f59e0b", name: "앰버 골드" },
+        { hex: "#0f766e", name: "딥 틸" },
+        { hex: "#be185d", name: "마젠타" },
+        { hex: "#38bdf8", name: "스카이" },
+        { hex: "#4d7c0f", name: "올리브 그린" },
+        { hex: "#4338ca", name: "인디고" },
+        { hex: "#c2410c", name: "번트 오렌지" },
+        { hex: "#f472b6", name: "로즈 핑크" },
+        { hex: "#eab308", name: "골드 옐로우" },
+        { hex: "#0369a1", name: "오션 블루" },
+        { hex: "#a21caf", name: "푸시아" },
+        { hex: "#10b981", name: "민트 그린" },
+        { hex: "#9a3412", name: "테라코타" },
+        { hex: "#475569", name: "슬레이트" },
+        { hex: "#06b6d4", name: "시안" },
+        { hex: "#6d28d9", name: "딥 퍼플" },
+        { hex: "#84cc16", name: "라임" },
+        { hex: "#1d4ed8", name: "딥 블루" },
+        { hex: "#b45309", name: "브론즈" },
+        { hex: "#c084fc", name: "라벤더 퍼플" },
+        { hex: "#15803d", name: "포레스트" }
+      ];
+      const WS_SITE_COLOR_HEXES = WS_SITE_COLOR_PALETTE.map((p) => p.hex);
+
+      function normalizeSiteColorHex(hex) {
+        let s = String(hex || "").trim();
+        if (!s) return "";
+        if (s[0] !== "#") s = "#" + s;
+        if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+          return ("#" + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
+        }
+        if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+        return "";
+      }
+
+      function getHexRgb(hex) {
+        const norm = normalizeSiteColorHex(hex);
+        if (!norm) return null;
+        return {
+          r: parseInt(norm.slice(1, 3), 16),
+          g: parseInt(norm.slice(3, 5), 16),
+          b: parseInt(norm.slice(5, 7), 16)
+        };
+      }
+
+      function getHexRgbaString(hex, alpha) {
+        const rgb = getHexRgb(hex) || { r: 37, g: 99, b: 235 };
+        const a = Math.max(0, Math.min(1, Number(alpha) || 0));
+        return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${a})`;
+      }
+
+      function getHexRelativeLuminance(hex) {
+        const rgb = getHexRgb(hex);
+        if (!rgb) return 0.15;
+        const ch = (v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * ch(rgb.r) + 0.7152 * ch(rgb.g) + 0.0722 * ch(rgb.b);
+      }
+
+      function getSiteContrastTextColor(bgHex) {
+        const lum = getHexRelativeLuminance(bgHex);
+        const lumWhite = 1.0;
+        const lumDark = 0.008568; // #0f172a relative luminance
+        const contrastWhite = (Math.max(lum, lumWhite) + 0.05) / (Math.min(lum, lumWhite) + 0.05);
+        const contrastDark = (Math.max(lum, lumDark) + 0.05) / (Math.min(lum, lumDark) + 0.05);
+        return contrastWhite >= contrastDark ? "#ffffff" : "#0f172a";
+      }
+
       function isLightHexColor(hex) {
         if (!hex) return false;
-        const h = String(hex).toUpperCase();
-        return h === "#F6BF26" || h === "#FACC15" || h === "#EAB308" || h === "#FDE047";
+        const norm = normalizeSiteColorHex(hex);
+        if (!norm) return false;
+        return getSiteContrastTextColor(norm) === "#0f172a";
       }
+
+      function normalizeSiteColorGroupKey(siteOrName) {
+        const raw = typeof siteOrName === "string"
+          ? siteOrName
+          : String((siteOrName && siteOrName.siteName) || "");
+        return raw.replace(/^(\[(?:단건|AS|as|신규|현장)\]|\((?:단건|AS|as|신규|현장)\))\s*/i, "").replace(/\s+/g, "").toLowerCase();
+      }
+
+      function getSiteInfoEntryExactOrNorm(infoMap, siteName) {
+        if (!infoMap || typeof infoMap !== "object" || !siteName) return null;
+        if (infoMap[siteName]) return infoMap[siteName];
+        const norm = normalizeSiteColorGroupKey(siteName);
+        if (!norm) return null;
+        const matchedKey = Object.keys(infoMap).find((k) => normalizeSiteColorGroupKey(k) === norm);
+        return matchedKey ? infoMap[matchedKey] : null;
+      }
+
+      function isSiteEffectivelyDoneForColor(s) {
+        if (!s) return true;
+        if (typeof isSiteCompleted === "function") return Boolean(isSiteCompleted(s));
+        return Boolean(s.isArchived || s.isAllCompleted);
+      }
+
+      function pickLeastUsedSiteColor(existingSites, excludeSiteName, preferredHex) {
+        const sites = Array.isArray(existingSites)
+          ? existingSites
+          : ((state && state.dashData && Array.isArray(state.dashData.sites)) ? state.dashData.sites : []);
+        const infoMap = (state && state.dashData && state.dashData.siteInfoMap) || {};
+        const excludeNorm = normalizeSiteColorGroupKey(excludeSiteName || "");
+
+        if (excludeNorm) {
+          const info = getSiteInfoEntryExactOrNorm(infoMap, excludeSiteName);
+          if (info && info.colorCustom === true) {
+            const customHex = normalizeSiteColorHex(info.colorHex);
+            if (customHex) return customHex;
+          }
+        }
+
+        const activeCounts = new Map();
+        const totalCounts = new Map();
+        WS_SITE_COLOR_HEXES.forEach((h) => { activeCounts.set(h, 0); totalCounts.set(h, 0); });
+
+        const seenActiveGroups = new Map();
+        const seenAllGroups = new Map();
+
+        sites.forEach((s) => {
+          if (!s) return;
+          const gKey = normalizeSiteColorGroupKey(s);
+          if (!gKey || (excludeNorm && gKey === excludeNorm)) return;
+          const info = getSiteInfoEntryExactOrNorm(infoMap, s.siteName);
+          const hex = normalizeSiteColorHex((info && info.colorCustom && info.colorHex) || s.colorHex);
+          if (!hex) return;
+          const isDone = isSiteEffectivelyDoneForColor(s);
+          if (!seenAllGroups.has(gKey)) {
+            seenAllGroups.set(gKey, hex);
+            totalCounts.set(hex, (totalCounts.get(hex) || 0) + 1);
+          }
+          if (!isDone && !seenActiveGroups.has(gKey)) {
+            seenActiveGroups.set(gKey, hex);
+            activeCounts.set(hex, (activeCounts.get(hex) || 0) + 1);
+          }
+        });
+
+        const prefNorm = normalizeSiteColorHex(preferredHex);
+        if (prefNorm && (activeCounts.get(prefNorm) || 0) === 0 && WS_SITE_COLOR_HEXES.includes(prefNorm)) {
+          return prefNorm;
+        }
+
+        let bestHex = WS_SITE_COLOR_HEXES[0];
+        let bestActive = Infinity;
+        let bestTotal = Infinity;
+        for (let i = 0; i < WS_SITE_COLOR_HEXES.length; i++) {
+          const h = WS_SITE_COLOR_HEXES[i];
+          const aCnt = activeCounts.get(h) || 0;
+          const tCnt = totalCounts.get(h) || 0;
+          if (aCnt < bestActive || (aCnt === bestActive && tCnt < bestTotal)) {
+            bestActive = aCnt;
+            bestTotal = tCnt;
+            bestHex = h;
+            if (bestActive === 0 && bestTotal === 0) break;
+          }
+        }
+        return bestHex;
+      }
+
+      function ensureDistinctSiteColors(dashData) {
+        if (!dashData || typeof dashData !== "object" || !Array.isArray(dashData.sites) || dashData.sites.length === 0) {
+          return false;
+        }
+        const infoMap = (dashData.siteInfoMap && typeof dashData.siteInfoMap === "object") ? dashData.siteInfoMap : {};
+        const groups = new Map();
+
+        dashData.sites.forEach((s) => {
+          if (!s || !s.siteName) return;
+          const gKey = normalizeSiteColorGroupKey(s);
+          if (!gKey) return;
+          if (!groups.has(gKey)) {
+            groups.set(gKey, {
+              gKey,
+              siteName: String(s.siteName || "").trim(),
+              sites: [],
+              isActive: false,
+              customHex: "",
+              existingHex: "",
+              sortMs: Infinity
+            });
+          }
+          const grp = groups.get(gKey);
+          grp.sites.push(s);
+          if (!isSiteEffectivelyDoneForColor(s)) grp.isActive = true;
+          const cMs = Number(s.createdAtMs) || Number(s.initialOrder) || Infinity;
+          if (cMs < grp.sortMs) grp.sortMs = cMs;
+
+          const info = getSiteInfoEntryExactOrNorm(infoMap, s.siteName);
+          if (!grp.customHex) {
+            if (info && info.colorCustom === true) {
+              const ih = normalizeSiteColorHex(info.colorHex);
+              if (ih) grp.customHex = ih;
+            } else if (s.colorCustom === true) {
+              const sh = normalizeSiteColorHex(s.colorHex);
+              if (sh) grp.customHex = sh;
+            }
+          }
+          if (!grp.existingHex) {
+            const eh = normalizeSiteColorHex(s.colorHex);
+            if (eh) grp.existingHex = eh;
+          }
+        });
+
+        const activeCounts = new Map();
+        const totalCounts = new Map();
+        WS_SITE_COLOR_HEXES.forEach((h) => { activeCounts.set(h, 0); totalCounts.set(h, 0); });
+        const incCount = (hex, isActive) => {
+          if (!hex) return;
+          totalCounts.set(hex, (totalCounts.get(hex) || 0) + 1);
+          if (isActive) activeCounts.set(hex, (activeCounts.get(hex) || 0) + 1);
+        };
+
+        let changed = false;
+        // 1단계: 사용자가 직접 지정한 색상(colorCustom=true) 우선 고정
+        groups.forEach((grp) => {
+          if (!grp.customHex) return;
+          incCount(grp.customHex, grp.isActive);
+          grp.sites.forEach((s) => {
+            if (normalizeSiteColorHex(s.colorHex) !== grp.customHex || s.colorCustom !== true) {
+              s.colorHex = grp.customHex;
+              s.colorCustom = true;
+              changed = true;
+            }
+          });
+        });
+
+        // 2단계: 미지정 현장은 결정론적 정렬(활성 우선 -> 생성순 -> 가나다순)로 중복 회피 배정
+        const uncustomized = Array.from(groups.values())
+          .filter((g) => !g.customHex)
+          .sort((a, b) => {
+            if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+            if (a.sortMs !== b.sortMs) return a.sortMs - b.sortMs;
+            return a.siteName.localeCompare(b.siteName, "ko");
+          });
+
+        uncustomized.forEach((grp) => {
+          const curHex = grp.existingHex;
+          let chosenHex = "";
+          const canKeepExisting = Boolean(
+            curHex &&
+            (grp.isActive ? (activeCounts.get(curHex) || 0) === 0 : (totalCounts.get(curHex) || 0) === 0)
+          );
+          if (canKeepExisting) {
+            chosenHex = curHex;
+          } else {
+            let bestHex = WS_SITE_COLOR_HEXES[0];
+            let bestActive = Infinity;
+            let bestTotal = Infinity;
+            for (let i = 0; i < WS_SITE_COLOR_HEXES.length; i++) {
+              const cand = WS_SITE_COLOR_HEXES[i];
+              const aCnt = activeCounts.get(cand) || 0;
+              const tCnt = totalCounts.get(cand) || 0;
+              if (grp.isActive) {
+                if (aCnt < bestActive || (aCnt === bestActive && tCnt < bestTotal)) {
+                  bestActive = aCnt;
+                  bestTotal = tCnt;
+                  bestHex = cand;
+                  if (bestActive === 0 && bestTotal === 0) break;
+                }
+              } else {
+                if (tCnt < bestTotal || (tCnt === bestTotal && aCnt < bestActive)) {
+                  bestActive = aCnt;
+                  bestTotal = tCnt;
+                  bestHex = cand;
+                  if (bestTotal === 0) break;
+                }
+              }
+            }
+            chosenHex = bestHex;
+          }
+          incCount(chosenHex, grp.isActive);
+          grp.sites.forEach((s) => {
+            if (normalizeSiteColorHex(s.colorHex) !== chosenHex || s.colorCustom === true) {
+              s.colorHex = chosenHex;
+              if (s.colorCustom !== false) s.colorCustom = false;
+              changed = true;
+            }
+          });
+        });
+
+        return changed;
+      }
+
+      function getSiteColorUsageMap(excludeSiteName, includeArchived) {
+        const sites = (state && state.dashData && Array.isArray(state.dashData.sites)) ? state.dashData.sites : [];
+        const excludeNorm = normalizeSiteColorGroupKey(excludeSiteName || "");
+        const usage = {};
+        const seen = new Set();
+        sites.forEach((s) => {
+          if (!s || !s.siteName) return;
+          if (!includeArchived && isSiteEffectivelyDoneForColor(s)) return;
+          const gKey = normalizeSiteColorGroupKey(s);
+          if (!gKey || seen.has(gKey) || (excludeNorm && gKey === excludeNorm)) return;
+          seen.add(gKey);
+          const hex = normalizeSiteColorHex(s.colorHex);
+          if (!hex) return;
+          if (!usage[hex]) usage[hex] = [];
+          usage[hex].push(s.siteName);
+        });
+        return usage;
+      }
+
+      function buildSiteColorInlineStyle(site, task, isDel) {
+        const rawSiteHex = normalizeSiteColorHex(site && site.colorHex) || "#2563eb";
+        const bgCol = isDel ? "#dc2626" : rawSiteHex;
+        const textCol = isDel ? "#ffffff" : getSiteContrastTextColor(bgCol);
+        const lightCls = !isDel && textCol === "#0f172a" ? "light-bg" : "";
+        const styleParts = [`background-color:${bgCol}`, `color:${textCol}`];
+        if (isDel) {
+          styleParts.push(`box-shadow:inset 4px 0 0 ${rawSiteHex}`);
+        }
+        return { bgCol, textCol, siteCol: rawSiteHex, lightCls, styleStr: styleParts.join(";") };
+      }
+
+      function buildEstimatePillInlineStyle(site) {
+        const siteCol = normalizeSiteColorHex(site && site.colorHex) || "#0284c7";
+        if (site && site.colorCustom) {
+          return `border:1.5px dashed ${siteCol} !important;border-left:4px solid ${siteCol} !important;background:${getHexRgbaString(siteCol, 0.13)} !important;color:#0f172a !important;`;
+        }
+        return `border-left:3.5px solid ${siteCol} !important;`;
+      }
+
+      function applySiteColorChange(siteName, rawHex, isCustom, opts) {
+        const cleanSite = String(siteName || "").trim();
+        if (!cleanSite || !state.dashData) return null;
+        const normTarget = normalizeSiteColorGroupKey(cleanSite);
+        const nextHex = isCustom
+          ? normalizeSiteColorHex(rawHex)
+          : pickLeastUsedSiteColor(state.dashData.sites, cleanSite, rawHex);
+        if (!nextHex) return null;
+
+        const nowMs = Date.now();
+        if (!state.dashData.siteInfoMap) state.dashData.siteInfoMap = {};
+        const prevInfo = JSON.parse(JSON.stringify(getSiteInfoEntryExactOrNorm(state.dashData.siteInfoMap, cleanSite) || getSiteInfo(cleanSite) || { siteName: cleanSite }));
+        const mapKey = Object.keys(state.dashData.siteInfoMap).find((k) => normalizeSiteColorGroupKey(k) === normTarget) || cleanSite;
+        const updatedInfo = Object.assign({}, prevInfo, {
+          siteName: prevInfo.siteName || mapKey,
+          colorHex: nextHex,
+          colorCustom: Boolean(isCustom),
+          updatedAtMs: nowMs
+        });
+        state.dashData.siteInfoMap[mapKey] = updatedInfo;
+        if (state.dashData.siteInfos && typeof state.dashData.siteInfos === "object") {
+          state.dashData.siteInfos[mapKey] = Object.assign({}, state.dashData.siteInfos[mapKey] || prevInfo, {
+            siteName: prevInfo.siteName || mapKey,
+            colorHex: nextHex,
+            colorCustom: Boolean(isCustom),
+            updatedAtMs: nowMs
+          });
+        }
+
+        let matchedSiteObj = null;
+        (state.dashData.sites || []).forEach((s) => {
+          if (!s || normalizeSiteColorGroupKey(s) !== normTarget) return;
+          s.colorHex = nextHex;
+          s.colorCustom = Boolean(isCustom);
+          s.updatedAtMs = nowMs;
+          matchedSiteObj = s;
+          if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.markLocalDashMutation === "function") {
+            window.WSSupabaseV3.markLocalDashMutation({
+              siteKey: s.siteKey,
+              siteName: s.siteName,
+              scope: s.scope || "site",
+              isSiteMeta: true,
+              isEstimate: s.scope === "newSite",
+              isInfo: true
+            });
+          }
+        });
+
+        if (window.WSDataService && typeof window.WSDataService.saveSiteInfo === "function") {
+          window.WSDataService.saveSiteInfo(
+            Object.assign(
+              { site: mapKey, siteName: mapKey },
+              updatedInfo,
+              { _auditBefore: prevInfo, _auditAfter: updatedInfo }
+            ),
+            state.dashData
+          );
+        }
+
+        if (!(opts && opts.skipRender)) {
+          markAllDirty();
+          renderActiveViews();
+        }
+        return { siteName: mapKey, colorHex: nextHex, colorCustom: Boolean(isCustom), site: matchedSiteObj };
+      }
+
+      window.WS_SITE_COLOR_PALETTE = WS_SITE_COLOR_PALETTE;
+      window.normalizeSiteColorHex = normalizeSiteColorHex;
+      window.getSiteContrastTextColor = getSiteContrastTextColor;
+      window.pickLeastUsedSiteColor = pickLeastUsedSiteColor;
+      window.ensureDistinctSiteColors = ensureDistinctSiteColors;
+      window.applySiteColorChange = applySiteColorChange;
 
       function recalcDashMeta(targetDash) {
         const dash = targetDash || state.dashData;
@@ -6526,6 +7042,9 @@ end $$;`;
             }
           });
         });
+        if (typeof ensureDistinctSiteColors === "function" && Array.isArray(dash.sites)) {
+          ensureDistinctSiteColors(dash);
+        }
         dash.scopeCounts = Object.assign({}, dash.scopeCounts || {}, scCounts);
         if (!dash.kpi) dash.kpi = {};
         dash.kpi.totalSites = totalSites;
@@ -6728,7 +7247,7 @@ end $$;`;
                   const remCnt = g.scope === "newSite"
                     ? getEstimateCalendarEventCount(s)
                     : (s.tasks || []).filter((t) => !isTaskCompleted(t)).length;
-                  const dotCol = g.scope === "newSite" ? "#0284c7" : (s.colorHex || "#2563eb");
+                  const dotCol = normalizeSiteColorHex(s.colorHex) || (g.scope === "newSite" ? "#0284c7" : "#2563eb");
                   return `
                     <div class="pc-cal-picker-row" onclick="toggleCalPickerSite('${escJs(s.siteKey)}', event)">
                       <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
@@ -7364,11 +7883,12 @@ end $$;`;
           }).join("");
 
           const cleanSiteName = String(s.siteName || "").replace(/^\[(단건|AS)\]\s*/i, "");
+          const rowSiteCol = normalizeSiteColorHex(s.colorHex) || "#2563eb";
           return `
             <tr>
-              <td class="site-col" onclick="${siteClick}" title="현장 상세 보기">
+              <td class="site-col" style="border-left:3.5px solid ${escHtml(rowSiteCol)};" onclick="${siteClick}" title="현장 상세 보기">
                 <div class="ws-gantt-site-name">
-                  <span style="color:${escHtml(s.colorHex || "#2563eb")};flex-shrink:0;">●</span>
+                  <span style="color:${escHtml(rowSiteCol)};flex-shrink:0;">●</span>
                   ${getHomeScopeBadgeHtml(effScope)}<span>${escHtml(cleanSiteName)}</span>
                 </div>
                 <div class="ws-gantt-site-meta">담당: ${escHtml(row.managersLabel)} · 진행 ${doneCnt}/${totalCnt}</div>
@@ -8538,10 +9058,14 @@ end $$;`;
           const rowClickAttr = mode === "calendar"
             ? `toggleSiteCheck('${escJs(site.siteKey)}', ${!isChecked}, event)`
             : `onSidebarSiteClick('${escJs(site.siteKey)}', event)`;
+          const dotHex = normalizeSiteColorHex(site.colorHex) || (isEstSite ? "#0284c7" : "#2563eb");
+          const dotEl = mode === "calendar"
+            ? `<span class="site-color-dot clickable" style="background:${escHtml(dotHex)};" title="클릭하여 [${escHtml(site.siteName)}] 색상 변경" onclick="event.stopPropagation(); openSiteColorModal('${escJs(site.siteName)}')"></span>`
+            : `<span class="site-color-dot" style="background:${escHtml(dotHex)};"></span>`;
           return `
             <div class="site-check-row ${isSelected ? "selected-site" : ""}" onclick="${rowClickAttr}">
               ${mode === "calendar" ? `<input type="checkbox" ${isChecked ? "checked" : ""} onclick="event.stopPropagation(); toggleSiteCheck('${escJs(site.siteKey)}', this.checked, event)">` : ""}
-              <span class="site-color-dot" style="background:${escHtml(isEstSite ? "#0284c7" : (site.colorHex || "#2563eb"))};"></span>
+              ${dotEl}
               ${calScopeBadge}
               <span class="site-lbl-name" title="${escHtml(site.siteName)}">${escHtml(site.siteName)}</span>
               ${isEstSite ? "" : renderSiteStartStatusBadgeHtml(site, true)}
@@ -9366,10 +9890,11 @@ end $$;`;
               const timeStr = extractTaskTimeStr(task);
               if (isEstEv) {
                 const estCls = getEstCalEventCssClass(task);
+                const estStyle = buildEstimatePillInlineStyle(site);
                 const estTip = `[신규견적 · ${task.estimateEventLabel || "일정"}] ${site.siteName}${timeStr ? " " + timeStr : ""} (${task.status}${task.manager ? " / " + task.manager : ""})`;
                 return `
                   <div class="cal-event-pill is-estimate-event ${estCls}"
-                       style="padding:5px 7px;flex-direction:column;align-items:flex-start;gap:2px;"
+                       style="padding:5px 7px;flex-direction:column;align-items:flex-start;gap:2px;${estStyle}"
                        title="${escHtml(estTip)}"
                        draggable="false"
                        onclick="event.stopPropagation(); openEstimateModal('${escJs(site.siteKey)}')">
@@ -9382,12 +9907,11 @@ end $$;`;
               }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
-              const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
-              const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
+              const pStyle = buildSiteColorInlineStyle(site, task, isDel);
               const sIcon = getTaskStatusIcon(task);
               return `
-                <div class="cal-event-pill ${isDone ? "status-done" : ""} ${isDel ? "status-delayed" : ""} ${lightCls}"
-                     style="background-color:${escHtml(bgCol)};padding:5px 7px;flex-direction:column;align-items:flex-start;gap:2px;"
+                <div class="cal-event-pill ${isDone ? "status-done" : ""} ${isDel ? "status-delayed" : ""} ${pStyle.lightCls}"
+                     style="${pStyle.styleStr};padding:5px 7px;flex-direction:column;align-items:flex-start;gap:2px;"
                      draggable="true" ondragstart="onCalTaskDragStart(event, '${escJs(task.id || task.taskId)}')"
                      onclick="event.stopPropagation(); openTaskEditModal('${escJs(task.id || task.taskId)}')">
                   <div style="display:flex;align-items:center;gap:4px;width:100%;">
@@ -9454,10 +9978,11 @@ end $$;`;
               const timeStr = extractTaskTimeStr(task);
               if (isEstEv) {
                 const estCls = getEstCalEventCssClass(task);
+                const estStyle = buildEstimatePillInlineStyle(site);
                 const estTip = `[신규견적 · ${task.estimateEventLabel || "일정"}] ${site.siteName}${timeStr ? " " + timeStr : ""} (${task.status}${task.manager ? " / " + task.manager : ""})`;
                 return `
                   <div class="cal-event-pill is-estimate-event ${estCls}"
-                       style="font-size:10.5px;"
+                       style="font-size:10.5px;${estStyle}"
                        title="${escHtml(estTip)}"
                        draggable="false"
                        onclick="event.stopPropagation(); openEstimateModal('${escJs(site.siteKey)}')">
@@ -9467,16 +9992,15 @@ end $$;`;
               }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
-              const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
-              const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
+              const pStyle = buildSiteColorInlineStyle(site, task, isDel);
               const sIcon = getTaskStatusIcon(task);
               const titleTip = `[${site.siteName}] ${task.taskName} (${task.status}${task.manager ? " / " + task.manager : ""}${task.partner ? " / " + task.partner : ""})`;
               const len = (task.taskName || "").length;
               const fSize = len > 11 ? "10px" : len > 7 ? "10.5px" : "11px";
 
               return `
-                <div class="cal-event-pill ${isDone ? "status-done" : ""} ${isDel ? "status-delayed" : ""} ${lightCls}"
-                     style="background-color:${escHtml(bgCol)};font-size:${fSize};"
+                <div class="cal-event-pill ${isDone ? "status-done" : ""} ${isDel ? "status-delayed" : ""} ${pStyle.lightCls}"
+                     style="${pStyle.styleStr};font-size:${fSize};"
                      title="${escHtml(titleTip)}"
                      draggable="true"
                      ondragstart="onCalTaskDragStart(event, '${escJs(task.id || task.taskId)}')"
@@ -9593,6 +10117,7 @@ end $$;`;
               <span class="cal-count-capsule">
                 총 <strong>${visibleCalCount}건</strong> <span class="dot">·</span> 다중일자 포함
               </span>
+              <button type="button" class="btn-tool-tag btn-cal-colors" onclick="openSiteColorModal()" title="현장별 달력 색상 변경 및 겹침 없이 자동 배정">🎨 현장 색상</button>
               <button type="button" class="btn-tool-tag btn-cal-widget" onclick="openCalendarWidgetModal()" title="휴대폰 캘린더 위젯 구독 연동">📱 위젯 연동</button>
               <button type="button" class="btn-tool-tag btn-cal-capture" onclick="captureCurrentScreen()" title="캘린더 화면 캡쳐">📸 캡쳐</button>
             </div>
@@ -20563,15 +21088,15 @@ end $$;`;
               const timeDisplay = fullTimeStr || timeStr;
               if (isEstEv) {
                 const estCls = getEstCalEventCssClass(task);
-                return `<div class="m-cal-week-pill is-estimate-event ${estCls}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openEstimateModal('${escJs(site.siteKey)}');">${timeDisplay ? `<span class="cal-pill-time">${escHtml(timeDisplay)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)} · ${escHtml(site.siteName)}${task.manager ? " (" + escHtml(task.manager) + ")" : ""} - ${escHtml(task.status)}</span></div>`;
+                const estStyle = buildEstimatePillInlineStyle(site);
+                return `<div class="m-cal-week-pill is-estimate-event ${estCls}" style="${estStyle}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openEstimateModal('${escJs(site.siteKey)}');">${timeDisplay ? `<span class="cal-pill-time">${escHtml(timeDisplay)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)} · ${escHtml(site.siteName)}${task.manager ? " (" + escHtml(task.manager) + ")" : ""} - ${escHtml(task.status)}</span></div>`;
               }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
-              const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
-              const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
+              const pStyle = buildSiteColorInlineStyle(site, task, isDel);
               const sIcon = getTaskStatusIcon(task);
               const tid = task.id || task.taskId;
-              return `<div class="m-cal-week-pill ${isDone ? "done" : ""} ${lightCls}" style="background:${escHtml(bgCol)};" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openTaskEditModal('${escJs(tid)}');">${isDel ? "⚠️" : sIcon}<span class="cal-sh-box ${task.isShared ? "blue" : "red"}" style="width:6px;height:6px;flex-shrink:0;"></span>${timeDisplay ? `<span class="cal-pill-time">${escHtml(timeDisplay)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">[${escHtml(site.siteName)} ${site.progressRate || 0}%] ${escHtml(task.taskName)}${task.manager ? " (" + escHtml(task.manager) + ")" : ""} - ${escHtml(task.status)}</span></div>`;
+              return `<div class="m-cal-week-pill ${isDone ? "done" : ""} ${pStyle.lightCls}" style="${pStyle.styleStr};" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openTaskEditModal('${escJs(tid)}');">${isDel ? "⚠️" : sIcon}<span class="cal-sh-box ${task.isShared ? "blue" : "red"}" style="width:6px;height:6px;flex-shrink:0;"></span>${timeDisplay ? `<span class="cal-pill-time">${escHtml(timeDisplay)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">[${escHtml(site.siteName)} ${site.progressRate || 0}%] ${escHtml(task.taskName)}${task.manager ? " (" + escHtml(task.manager) + ")" : ""} - ${escHtml(task.status)}</span></div>`;
             }).join("") || `<div style="font-size:11.5px;color:#94a3b8;padding:4px 2px;">등록된 일정이 없습니다.</div>`;
             const dayColor = i === 0 ? "#ef4444" : i === 6 ? "#2563eb" : "var(--text)";
             weekCardsHtml += `
@@ -20629,19 +21154,19 @@ end $$;`;
               const fullTimeStr = extractTaskFullTimeStr(task);
               if (isEstEv) {
                 const estCls = getEstCalEventCssClass(task);
+                const estStyle = buildEstimatePillInlineStyle(site);
                 const estTip = `[신규견적 · ${task.estimateEventLabel || "일정"}] ${site.siteName}${fullTimeStr ? " (" + fullTimeStr + ")" : ""} (${task.status}${task.manager ? " / " + task.manager : ""})`;
-                return `<div class="m-cal-pill is-estimate-event ${estCls}" style="font-size:8px;gap:1.5px;padding:1.5px 2px;" title="${escHtml(estTip)}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openEstimateModal('${escJs(site.siteKey)}');">${timeStr ? `<span class="m-cal-pill-time">${escHtml(timeStr)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)}</span></div>`;
+                return `<div class="m-cal-pill is-estimate-event ${estCls}" style="font-size:8px;gap:1.5px;padding:1.5px 2px;${estStyle}" title="${escHtml(estTip)}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openEstimateModal('${escJs(site.siteKey)}');">${timeStr ? `<span class="m-cal-pill-time">${escHtml(timeStr)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)}</span></div>`;
               }
               const isDone = isTaskCompleted(task);
               const isDel = !isDone && isTaskDelayed(task, todayYmd);
-              const bgCol = isDel ? "#dc2626" : (site.colorHex || "#2563eb");
-              const lightCls = !isDel && isLightHexColor(bgCol) ? "light-bg" : "";
+              const pStyle = buildSiteColorInlineStyle(site, task, isDel);
               const sIcon = getTaskStatusIcon(task);
               const tid = task.id || task.taskId;
               const titleTip = `[${site.siteName}] ${task.taskName}${fullTimeStr ? " (" + fullTimeStr + ")" : ""} (${task.status}${task.manager ? " / " + task.manager : ""}${task.partner ? " / " + task.partner : ""})`;
               const len = (task.taskName || "").length;
               const fSize = len > 10 ? "7.5px" : len > 7 ? "8px" : "8.5px";
-              return `<div class="m-cal-pill ${isDone ? "done" : ""} ${lightCls}" style="background:${escHtml(bgCol)};font-size:${fSize};gap:1.5px;padding:1.5px 2px;" title="${escHtml(titleTip)}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openTaskEditModal('${escJs(tid)}');">${isDel ? "⚠️" : sIcon}<span class="cal-sh-box ${task.isShared ? "blue" : "red"}" style="width:5px;height:5px;flex-shrink:0;"></span>${timeStr ? `<span class="m-cal-pill-time">${escHtml(timeStr)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)}</span></div>`;
+              return `<div class="m-cal-pill ${isDone ? "done" : ""} ${pStyle.lightCls}" style="${pStyle.styleStr};font-size:${fSize};gap:1.5px;padding:1.5px 2px;" title="${escHtml(titleTip)}" onclick="event.stopPropagation(); state.selectedDayStr='${ymd}'; openTaskEditModal('${escJs(tid)}');">${isDel ? "⚠️" : sIcon}<span class="cal-sh-box ${task.isShared ? "blue" : "red"}" style="width:5px;height:5px;flex-shrink:0;"></span>${timeStr ? `<span class="m-cal-pill-time">${escHtml(timeStr)}</span>` : ""}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;">${escHtml(task.taskName)}</span></div>`;
             }).join("");
 
             gridCells += `
@@ -20680,7 +21205,8 @@ end $$;`;
                   <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                     <span style="font-size:10px;background:#ffffff;color:#0369a1;border:1px solid #bae6fd;padding:2px 6px;border-radius:4px;font-weight:800;">신규견적 · ${escHtml(task.status)}</span>
                     <span style="font-size:10.5px;background:#ffffff;color:#334155;border:1px solid #e2e8f0;padding:2px 6px;border-radius:4px;font-weight:800;">${timeFull ? `⏰ ${escHtml(timeFull)}` : "종일"}</span>
-                    <span style="font-size:13px;font-weight:800;color:#0f172a;margin-left:2px;">${escHtml(site.siteName)}</span>
+                    <span style="color:${escHtml(normalizeSiteColorHex(site.colorHex) || "#2563eb")};font-size:11px;line-height:1;">●</span>
+                  <span style="font-size:13px;font-weight:800;color:#0f172a;">${escHtml(site.siteName)}</span>
                   </div>
                   <span style="font-size:10.5px;color:#475569;font-weight:700;flex-shrink:0;">${escHtml(task.manager || "")}</span>
                 </div>
@@ -20704,7 +21230,8 @@ end $$;`;
                 <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
                   <span style="font-size:10px;background:${isDel ? "#fee2e2" : "#eff6ff"};color:${isDel ? "#dc2626" : "#1d4ed8"};padding:2px 6px;border-radius:4px;font-weight:800;">${isDel ? "지연 ⚠️" : escHtml(task.status)} (${site.progressRate || 0}%)</span>
                   ${timeFull ? `<span style="font-size:10.5px;background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-weight:800;">⏰ ${escHtml(timeFull)}</span>` : ""}
-                  <span style="font-size:13px;font-weight:800;color:#0f172a;margin-left:2px;">${escHtml(site.siteName)}</span>
+                  <span style="color:${escHtml(normalizeSiteColorHex(site.colorHex) || "#2563eb")};font-size:11px;line-height:1;">●</span>
+                  <span style="font-size:13px;font-weight:800;color:#0f172a;">${escHtml(site.siteName)}</span>
                 </div>
                 <span style="font-size:10.5px;color:var(--text-muted);font-weight:700;flex-shrink:0;">${escHtml(task.manager || "")}</span>
               </div>
@@ -20758,6 +21285,7 @@ end $$;`;
                   <span class="m-cal-count-badge">
                     ${visibleCalCount}건
                   </span>
+                  <button type="button" class="btn-m-cal-colors" onclick="openSiteColorModal()" title="현장별 달력 색상 변경 및 겹침 없이 자동 배정">🎨 색상</button>
                   <button type="button" class="btn-m-cal-widget" onclick="openCalendarWidgetModal()" title="휴대폰 캘린더 위젯 구독 연동">📱 위젯</button>
                   <button type="button" class="btn-m-cal-capture" onclick="captureCurrentScreen()" title="캘린더 화면 캡쳐">📸 캡쳐</button>
                 </div>
@@ -25780,8 +26308,11 @@ end $$;`;
           const nowMs = Math.max(Date.now(), recSiteTs);
           if (!site) {
             const prefix = ctx.scope === "single" ? "SINGLE::" : ctx.scope === "as" ? "AS::" : "";
+            const autoColorHex = (typeof pickLeastUsedSiteColor === "function")
+              ? pickLeastUsedSiteColor(state.dashData && state.dashData.sites, finalSiteName)
+              : "#2563eb";
             site = {
-              siteKey: prefix + finalSiteName, siteName: finalSiteName, colorCode: "1", colorHex: "#2563eb",
+              siteKey: prefix + finalSiteName, siteName: finalSiteName, colorCode: "1", colorHex: autoColorHex, colorCustom: false,
               createdAtMs: nowMs,
               tasks: [], scope: ctx.scope, isArchived: false, isAllCompleted: false, totalTasksCount: 0, completedTasksCount: 0, delayedTasksCount: 0, progressRate: 0
             };
@@ -26744,6 +27275,19 @@ end $$;`;
       window.openSiteInfoModal = function (siteName) {
         const info = getSiteInfo(siteName) || {};
         state._siteInfoName = siteName;
+        const matchedSiteObj = (state.dashData && Array.isArray(state.dashData.sites))
+          ? state.dashData.sites.find((s) => s && normalizeSiteColorGroupKey(s) === normalizeSiteColorGroupKey(siteName))
+          : null;
+        const curColorHex = normalizeSiteColorHex((info.colorCustom && info.colorHex) || (matchedSiteObj && matchedSiteObj.colorHex) || info.colorHex)
+          || pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName);
+        const curColorCustom = Boolean(info.colorCustom === true || (matchedSiteObj && matchedSiteObj.colorCustom === true));
+        const usedColorMap = getSiteColorUsageMap(siteName, false);
+        const siSwatchesHtml = WS_SITE_COLOR_PALETTE.map((p) => {
+          const users = usedColorMap[p.hex] || [];
+          const isSel = curColorHex === p.hex;
+          const tip = users.length ? `${p.name} (${p.hex}) · 사용 중: ${users.join(", ")}` : `${p.name} (${p.hex}) · 미사용`;
+          return `<button type="button" class="sc-swatch ${isSel ? "selected" : ""} ${users.length ? "used" : ""}" data-hex="${p.hex}" style="background:${p.hex};" title="${escHtml(tip)}" onclick="pickSiModalColor('${p.hex}', true)"></button>`;
+        }).join("");
         const promotedOrigin = (state.dashData && Array.isArray(state.dashData.sites))
           ? state.dashData.sites.find((s) => s && s.scope === "newSite" && normalizeSiteNameForMatch(s.siteName) === normalizeSiteNameForMatch(siteName))
           : null;
@@ -26755,6 +27299,24 @@ end $$;`;
               <span style="font-size:11px;color:#2563eb;font-weight:700;">변경 시 ${promotedOrigin ? "신규현장(원본)·" : ""}일정·재무(수금·비용)·To-Do 전체 자동 연동</span>
             </label>
             <input class="ws-input" id="siSiteName" value="${escHtml(siteName || "")}" placeholder="현장명을 입력하세요" style="font-weight:800;color:#0f172a;border-color:#93c5fd;background:#f8fafc;">
+          </div>
+          <div class="fg">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <span>🎨 달력 표시 색상</span>
+              <span id="siColorModeBadge" class="sc-badge ${curColorCustom ? "custom" : "auto"}">${curColorCustom ? "직접 지정" : "자동 배정"}</span>
+            </label>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <span id="siColorPreviewPill" class="sc-preview-pill" style="background:${curColorHex};color:${getSiteContrastTextColor(curColorHex)};">철거 · ${escHtml(siteName)}</span>
+              <div class="sc-custom-input-wrap">
+                <input type="color" id="siColorPicker" class="sc-color-input" value="${curColorHex}" oninput="pickSiModalColor(this.value, true)" title="직접 색상 선택">
+                <span id="siColorHexLabel" class="sc-hex-text">${curColorHex}</span>
+                <button type="button" class="btn-tool-tag" onclick="pickSiModalAutoColor()" title="겹치지 않는 색상으로 자동 선택">🔄 자동</button>
+              </div>
+            </div>
+            <div class="sc-palette-grid" id="siColorPaletteGrid">${siSwatchesHtml}</div>
+            <div style="font-size:10.5px;color:#64748b;margin-top:4px;">우측 하단 점이 있는 색상은 다른 진행 현장에서 사용 중입니다.</div>
+            <input type="hidden" id="siColorHex" value="${curColorHex}">
+            <input type="hidden" id="siColorCustom" value="${curColorCustom ? "1" : "0"}">
           </div>
           <div class="fg"><label>📍 현장 주소</label><input class="ws-input" id="siAddr" value="${escHtml(info.address || "")}" placeholder="예: 동작구 여의대방로22 신대방 우성아파트 5동 601호"></div>
           <div class="form-grid-2">
@@ -26778,6 +27340,323 @@ end $$;`;
           <button type="button" class="btn-act-blue" onclick="saveSiteInfoModal()">💾 현장정보 저장</button>
         `;
         openModal("siteInfoModal");
+      };
+
+      window.pickSiModalColor = function (hex, isCustom) {
+        const norm = normalizeSiteColorHex(hex);
+        if (!norm) return;
+        const hidHex = document.getElementById("siColorHex");
+        const hidCus = document.getElementById("siColorCustom");
+        const picker = document.getElementById("siColorPicker");
+        const lbl = document.getElementById("siColorHexLabel");
+        const pill = document.getElementById("siColorPreviewPill");
+        const badge = document.getElementById("siColorModeBadge");
+        if (hidHex) hidHex.value = norm;
+        if (hidCus) hidCus.value = isCustom ? "1" : "0";
+        if (picker) picker.value = norm;
+        if (lbl) lbl.textContent = norm;
+        if (pill) {
+          pill.style.background = norm;
+          pill.style.color = getSiteContrastTextColor(norm);
+        }
+        if (badge) {
+          badge.className = "sc-badge " + (isCustom ? "custom" : "auto");
+          badge.textContent = isCustom ? "직접 지정" : "자동 배정";
+        }
+        const grid = document.getElementById("siColorPaletteGrid");
+        if (grid) {
+          grid.querySelectorAll(".sc-swatch").forEach((btn) => {
+            btn.classList.toggle("selected", btn.getAttribute("data-hex") === norm);
+          });
+        }
+      };
+
+      window.pickSiModalAutoColor = function () {
+        const siteName = String(state._siteInfoName || "").trim();
+        const curHexEl = document.getElementById("siColorHex");
+        const curHex = curHexEl ? normalizeSiteColorHex(curHexEl.value) : "";
+        const nextHex = pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName, "");
+        window.pickSiModalColor(nextHex || curHex || "#2563eb", false);
+      };
+
+      // ================= 모달 14: 현장별 달력 색상 관리 =================
+      window.openSiteColorModal = function (focusSiteName) {
+        if (focusSiteName) {
+          state._siteColorExpandedKey = normalizeSiteColorGroupKey(focusSiteName);
+        } else {
+          state._siteColorExpandedKey = "";
+        }
+        if (state._siteColorShowArchived === undefined) state._siteColorShowArchived = false;
+        window.renderSiteColorModal();
+        openModal("siteColorModal");
+        if (focusSiteName) {
+          setTimeout(() => {
+            const safeKey = normalizeSiteColorGroupKey(focusSiteName);
+            const targetEl = Array.from(document.querySelectorAll("#siteColorModalBody .sc-row")).find((el) => el.getAttribute("data-color-group") === safeKey);
+            if (targetEl && typeof targetEl.scrollIntoView === "function") {
+              targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }, 80);
+        }
+      };
+
+      window.renderSiteColorModal = function () {
+        const bodyEl = document.getElementById("siteColorModalBody");
+        const footEl = document.getElementById("siteColorModalFooter");
+        if (!bodyEl || !footEl) return;
+
+        ensureDistinctSiteColors(state.dashData);
+        const allSites = (state.dashData && Array.isArray(state.dashData.sites)) ? state.dashData.sites : [];
+        const showArch = Boolean(state._siteColorShowArchived);
+        const expKey = String(state._siteColorExpandedKey || "");
+
+        // 물리 현장명 단위로 중복 제거하여 그룹핑
+        const groupMap = new Map();
+        const scopeRank = { site: 1, single: 2, as: 3, newSite: 4 };
+        allSites.forEach((s) => {
+          if (!s || !s.siteName) return;
+          const done = isSiteEffectivelyDoneForColor(s);
+          if (!showArch && done) return;
+          const gKey = normalizeSiteColorGroupKey(s);
+          if (!gKey) return;
+          const sc = s.scope || "site";
+          const curHex = normalizeSiteColorHex(s.colorHex) || "#2563eb";
+          const info = getSiteInfoEntryExactOrNorm(state.dashData && state.dashData.siteInfoMap, s.siteName);
+          const isCustom = Boolean((info && info.colorCustom === true) || s.colorCustom === true);
+          if (!groupMap.has(gKey)) {
+            groupMap.set(gKey, {
+              gKey,
+              siteName: s.siteName,
+              scope: sc,
+              scopes: [sc],
+              isDone: done,
+              colorHex: curHex,
+              colorCustom: isCustom
+            });
+          } else {
+            const g = groupMap.get(gKey);
+            if (!g.scopes.includes(sc)) g.scopes.push(sc);
+            if (!done) g.isDone = false;
+            if ((scopeRank[sc] || 9) < (scopeRank[g.scope] || 9)) {
+              g.scope = sc;
+              g.siteName = s.siteName;
+            }
+            if (isCustom) g.colorCustom = true;
+          }
+        });
+
+        const entries = Array.from(groupMap.values());
+        const activeColorCounts = {};
+        entries.filter((e) => !e.isDone).forEach((e) => {
+          activeColorCounts[e.colorHex] = (activeColorCounts[e.colorHex] || 0) + 1;
+        });
+        const dupSiteCount = entries.filter((e) => !e.isDone && activeColorCounts[e.colorHex] > 1).length;
+
+        const scopeMeta = [
+          { scope: "site", title: "🏗️ 진행 현장" },
+          { scope: "single", title: "⚡ 단건 시공" },
+          { scope: "as", title: "🔧 A/S" },
+          { scope: "newSite", title: "📋 신규견적 (상담·실측·전달)" }
+        ];
+
+        const sectionsHtml = scopeMeta.map((sm) => {
+          const items = entries
+            .filter((e) => e.scope === sm.scope)
+            .sort((a, b) => {
+              if (a.isDone !== b.isDone) return a.isDone ? 1 : -1;
+              return a.siteName.localeCompare(b.siteName, "ko");
+            });
+          if (!items.length) return "";
+          const rowsHtml = items.map((e) => {
+            const isExp = expKey === e.gKey;
+            const textCol = getSiteContrastTextColor(e.colorHex);
+            const isDup = !e.isDone && activeColorCounts[e.colorHex] > 1;
+            const usageOther = getSiteColorUsageMap(e.siteName, false);
+            const paletteHtml = isExp ? WS_SITE_COLOR_PALETTE.map((p) => {
+              const others = usageOther[p.hex] || [];
+              const sel = e.colorHex === p.hex;
+              const tip = others.length ? `${p.name} (${p.hex}) · 사용 중: ${others.join(", ")}` : `${p.name} (${p.hex}) · 미사용`;
+              return `<button type="button" class="sc-swatch ${sel ? "selected" : ""} ${others.length ? "used" : ""}" style="background:${p.hex};" title="${escHtml(tip)}" onclick="event.stopPropagation(); selectSiteColorSwatch('${escJs(e.siteName)}', '${p.hex}')"></button>`;
+            }).join("") : "";
+            const pickerHtml = isExp ? `
+              <div class="sc-picker-panel" onclick="event.stopPropagation()">
+                <div class="sc-palette-grid">${paletteHtml}</div>
+                <div class="sc-custom-row">
+                  <div class="sc-custom-input-wrap">
+                    <span>직접 지정:</span>
+                    <input type="color" class="sc-color-input" value="${e.colorHex}"
+                      oninput="previewSiteColorLive('${escJs(e.gKey)}', this.value)"
+                      onchange="onSiteColorCustomInput('${escJs(e.siteName)}', this.value)">
+                    <span class="sc-hex-text" id="scHexTxt_${escHtml(e.gKey)}">${e.colorHex}</span>
+                  </div>
+                  <button type="button" class="btn-tool-tag" onclick="resetSiteColorToAuto('${escJs(e.siteName)}')" title="다른 현장과 겹치지 않는 색상으로 자동 재배정">🔄 자동 배정으로 복귀</button>
+                </div>
+                <div style="font-size:10.5px;color:#64748b;">우측 하단 점이 있는 색상은 다른 진행 현장에서 사용 중입니다. 선택 즉시 달력에 저장됩니다.</div>
+              </div>` : "";
+            return `
+              <div class="sc-row ${isExp ? "expanded" : ""}" data-color-group="${escHtml(e.gKey)}">
+                <div class="sc-row-head" onclick="toggleSiteColorExpanded('${escJs(e.gKey)}')">
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1;">
+                    <span class="sc-preview-pill" id="scPill_${escHtml(e.gKey)}" style="background:${e.colorHex};color:${textCol};opacity:${e.isDone ? "0.65" : "1"};">${escHtml(e.siteName)}</span>
+                    ${e.isDone ? `<span class="sc-badge auto">완료</span>` : ""}
+                    ${isDup ? `<span class="sc-badge dup">중복</span>` : ""}
+                    <span class="sc-badge ${e.colorCustom ? "custom" : "auto"}">${e.colorCustom ? "직접 지정" : "자동"}</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button type="button" class="sc-swatch-btn" id="scDot_${escHtml(e.gKey)}" style="background:${e.colorHex};" title="색상 변경" onclick="event.stopPropagation(); toggleSiteColorExpanded('${escJs(e.gKey)}')"></button>
+                    <span style="font-size:11px;font-weight:700;color:#475569;">${isExp ? "닫기 ▴" : "변경 ▾"}</span>
+                  </div>
+                </div>
+                ${pickerHtml}
+              </div>`;
+          }).join("");
+          return `<div class="sc-group-title">${sm.title} <span style="color:#94a3b8;font-weight:700;">(${items.length})</span></div><div class="sc-list">${rowsHtml}</div>`;
+        }).join("");
+
+        const activeCount = entries.filter((e) => !e.isDone).length;
+        const statusSummaryHtml = dupSiteCount > 0
+          ? `<span style="color:#dc2626;font-weight:800;">⚠️ 중복 색상 현장 ${dupSiteCount}곳</span>`
+          : `<span style="color:#059669;font-weight:800;">✅ 진행 현장 ${activeCount}곳 모두 고유 색상</span>`;
+
+        bodyEl.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 11px;font-size:11.5px;">
+            <div>${statusSummaryHtml} · 기본 팔레트 <strong>${WS_SITE_COLOR_PALETTE.length}색</strong></div>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:700;color:#475569;">
+              <input type="checkbox" ${showArch ? "checked" : ""} onchange="toggleSiteColorShowArchived(this.checked)" style="accent-color:#6d28d9;">
+              완료 현장 포함
+            </label>
+          </div>
+          ${sectionsHtml || `<div style="text-align:center;color:#94a3b8;padding:24px 0;font-size:12.5px;">표시할 현장이 없습니다.</div>`}
+        `;
+
+        footEl.innerHTML = `
+          <button type="button" class="btn-act-white" style="border-color:#c4b5fd;color:#6d28d9;background:#f5f3ff;font-weight:800;" onclick="autoDistributeAllSiteColorsAction()">🔄 전체 겹침 없이 자동 재배정</button>
+          <button type="button" class="btn-act-blue" onclick="closeModal('siteColorModal')">닫기</button>
+        `;
+      };
+
+      window.toggleSiteColorExpanded = function (gKey) {
+        state._siteColorExpandedKey = (state._siteColorExpandedKey === gKey) ? "" : gKey;
+        window.renderSiteColorModal();
+      };
+
+      window.toggleSiteColorShowArchived = function (checked) {
+        state._siteColorShowArchived = Boolean(checked);
+        window.renderSiteColorModal();
+      };
+
+      window.previewSiteColorLive = function (gKey, rawHex) {
+        const norm = normalizeSiteColorHex(rawHex);
+        if (!norm) return;
+        const pill = document.getElementById("scPill_" + gKey);
+        const dot = document.getElementById("scDot_" + gKey);
+        const txt = document.getElementById("scHexTxt_" + gKey);
+        if (pill) {
+          pill.style.background = norm;
+          pill.style.color = getSiteContrastTextColor(norm);
+        }
+        if (dot) dot.style.background = norm;
+        if (txt) txt.textContent = norm;
+      };
+
+      window.selectSiteColorSwatch = function (siteName, hex) {
+        const res = applySiteColorChange(siteName, hex, true);
+        if (res) {
+          window.renderSiteColorModal();
+          showToast(`🎨 [${res.siteName}] 색상이 변경되었습니다.`);
+        }
+      };
+
+      window.onSiteColorCustomInput = function (siteName, hex) {
+        const res = applySiteColorChange(siteName, hex, true);
+        if (res) {
+          window.renderSiteColorModal();
+          showToast(`🎨 [${res.siteName}] 색상이 저장되었습니다.`);
+        }
+      };
+
+      window.resetSiteColorToAuto = function (siteName) {
+        const res = applySiteColorChange(siteName, "", false);
+        if (res) {
+          window.renderSiteColorModal();
+          showToast(`🔄 [${res.siteName}] 겹치지 않는 자동 색상으로 변경되었습니다.`);
+        }
+      };
+
+      window.autoDistributeAllSiteColorsAction = function () {
+        if (!state.dashData || !Array.isArray(state.dashData.sites)) return;
+        const nowMs = Date.now();
+        const groups = new Map();
+        state.dashData.sites.forEach((s) => {
+          if (!s || !s.siteName) return;
+          const gKey = normalizeSiteColorGroupKey(s);
+          if (!gKey) return;
+          if (!groups.has(gKey)) {
+            groups.set(gKey, {
+              gKey,
+              siteName: s.siteName,
+              sites: [],
+              isActive: false
+            });
+          }
+          const g = groups.get(gKey);
+          g.sites.push(s);
+          if (!isSiteEffectivelyDoneForColor(s)) g.isActive = true;
+        });
+
+        const sorted = Array.from(groups.values()).sort((a, b) => {
+          if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+          return a.siteName.localeCompare(b.siteName, "ko");
+        });
+
+        if (!state.dashData.siteInfoMap) state.dashData.siteInfoMap = {};
+        let assignedCount = 0;
+        sorted.forEach((g, idx) => {
+          const hex = WS_SITE_COLOR_HEXES[idx % WS_SITE_COLOR_HEXES.length];
+          const mapKey = Object.keys(state.dashData.siteInfoMap).find((k) => normalizeSiteColorGroupKey(k) === g.gKey) || g.siteName;
+          const prevInfo = state.dashData.siteInfoMap[mapKey] || { siteName: mapKey };
+          state.dashData.siteInfoMap[mapKey] = Object.assign({}, prevInfo, {
+            siteName: prevInfo.siteName || mapKey,
+            colorHex: hex,
+            colorCustom: false,
+            updatedAtMs: nowMs
+          });
+          if (state.dashData.siteInfos && typeof state.dashData.siteInfos === "object") {
+            state.dashData.siteInfos[mapKey] = Object.assign({}, state.dashData.siteInfos[mapKey] || prevInfo, {
+              siteName: prevInfo.siteName || mapKey,
+              colorHex: hex,
+              colorCustom: false,
+              updatedAtMs: nowMs
+            });
+          }
+          g.sites.forEach((s) => {
+            s.colorHex = hex;
+            s.colorCustom = false;
+            s.updatedAtMs = nowMs;
+            if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.markLocalDashMutation === "function") {
+              window.WSSupabaseV3.markLocalDashMutation({
+                siteKey: s.siteKey,
+                siteName: s.siteName,
+                scope: s.scope || "site",
+                isSiteMeta: true,
+                isEstimate: s.scope === "newSite",
+                isInfo: true
+              });
+            }
+          });
+          assignedCount++;
+        });
+
+        if (window.WSDataService && typeof window.WSDataService.saveDashboardCache === "function") {
+          window.WSDataService.saveDashboardCache(state.dashData);
+        }
+        if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.persistSnapshot === "function") {
+          Promise.resolve(window.WSSupabaseV3.persistSnapshot("dashboard_main", state.dashData)).catch(() => {});
+        }
+        markAllDirty();
+        renderActiveViews();
+        window.renderSiteColorModal();
+        showToast(`✅ ${assignedCount}개 현장에 겹치지 않는 색상이 재배정되었습니다.`);
       };
 
       function buildRenamedSiteStringPreservingPrefix(rawName, newBaseName) {
@@ -27051,6 +27930,15 @@ end $$;`;
 
         const targetSiteName = newSiteName;
         const nowMs = Date.now();
+        const colorHexEl = document.getElementById("siColorHex");
+        const colorCusEl = document.getElementById("siColorCustom");
+        const normColorFn = (typeof normalizeSiteColorHex === "function") ? normalizeSiteColorHex : (h => String(h || "").trim());
+        const nextColorHex = (colorHexEl && normColorFn(colorHexEl.value))
+          ? normColorFn(colorHexEl.value)
+          : normColorFn(prev.colorHex);
+        const nextColorCustom = colorHexEl
+          ? Boolean(colorCusEl && colorCusEl.value === "1")
+          : Boolean(prev.colorCustom);
         const updated = Object.assign({}, prev, {
           siteName: targetSiteName,
           address: document.getElementById("siAddr").value.trim(),
@@ -27064,9 +27952,35 @@ end $$;`;
           officeNoticeDone: document.getElementById("siC3").checked,
           updatedAtMs: nowMs
         });
+        if (nextColorHex) {
+          updated.colorHex = nextColorHex;
+          updated.colorCustom = nextColorCustom;
+        }
         state.dashData.siteInfoMap[targetSiteName] = updated;
         if (state.dashData.siteInfos && typeof state.dashData.siteInfos === "object") {
           state.dashData.siteInfos[targetSiteName] = updated;
+        }
+        if (nextColorHex && Array.isArray(state.dashData.sites)) {
+          const colorGroupFn = (typeof normalizeSiteColorGroupKey === "function")
+            ? normalizeSiteColorGroupKey
+            : (v => String((typeof v === "string" ? v : (v && v.siteName)) || "").replace(/\s+/g, "").toLowerCase());
+          const tNorm = colorGroupFn(targetSiteName);
+          state.dashData.sites.forEach((s) => {
+            if (!s || colorGroupFn(s) !== tNorm) return;
+            s.colorHex = nextColorHex;
+            s.colorCustom = nextColorCustom;
+            s.updatedAtMs = nowMs;
+            if (window.WSSupabaseV3 && typeof window.WSSupabaseV3.markLocalDashMutation === "function") {
+              window.WSSupabaseV3.markLocalDashMutation({
+                siteKey: s.siteKey,
+                siteName: s.siteName,
+                scope: s.scope || "site",
+                isSiteMeta: true,
+                isEstimate: s.scope === "newSite",
+                isInfo: true
+              });
+            }
+          });
         }
 
         if (window.WSDataService) {
@@ -27298,7 +28212,7 @@ end $$;`;
             const evCnt = g.scope === "newSite"
               ? getEstimateCalendarEventCount(s)
               : (s.tasks || []).filter((t) => !isTaskCompleted(t)).length;
-            const dotCol = g.scope === "newSite" ? "#0284c7" : (s.colorHex || "#2563eb");
+            const dotCol = normalizeSiteColorHex(s.colorHex) || (g.scope === "newSite" ? "#0284c7" : "#2563eb");
             return `
               <div class="m-site-filter-row" onclick="toggleTempSiteFilterItem('${escJs(s.siteKey)}')" style="display:flex;align-items:center;justify-content:space-between;padding:9px 8px;border-bottom:1px solid #f1f5f9;cursor:pointer;">
                 <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
@@ -30978,11 +31892,14 @@ end $$;`;
         let existingSite = getAllSites().find((s) => s.siteName === siteName && (s.scope || "site") === qt);
         if (!existingSite) {
           const nowTs = Math.max(Date.now(), recPromoteTs);
+          const estCustomHex = (estSiteObj && estSiteObj.colorCustom === true && typeof normalizeSiteColorHex === "function") ? normalizeSiteColorHex(estSiteObj.colorHex) : "";
+          const promotedColorHex = estCustomHex || (typeof pickLeastUsedSiteColor === "function" ? pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName) : "#0284c7");
           const newSiteObj = {
             siteKey: qt === "site" ? siteName : (qt.toUpperCase() + "::" + siteName),
             siteName: siteName,
             colorCode: "1",
-            colorHex: qt === "as" ? "#dc2626" : (qt === "single" ? "#7c3aed" : "#0284c7"),
+            colorHex: promotedColorHex,
+            colorCustom: Boolean(estCustomHex),
             createdAtMs: nowTs,
             tasks: computedTasks.map((t, idx) => {
               const normYmd = String(t.date || startDate || todayYmd).replace(/\./g, "-").trim().slice(0, 10);
@@ -31846,8 +32763,11 @@ end $$;`;
           const nowMs = Math.max(Date.now(), recEstTs);
           const newKey = "NEWSITE::" + siteName;
           const isNewDoneOrFailed = ed.status === "계약 완료" || ed.status === "수주 실패" || ed.status === "실패";
+          const autoEstColorHex = (typeof pickLeastUsedSiteColor === "function")
+            ? pickLeastUsedSiteColor(state.dashData && state.dashData.sites, siteName)
+            : "#0284c7";
           state.dashData.sites.unshift({
-            siteKey: newKey, siteName, colorCode: "1", colorHex: "#0284c7",
+            siteKey: newKey, siteName, colorCode: "1", colorHex: autoEstColorHex, colorCustom: false,
             createdAtMs: nowMs,
             tasks: [{ id: "est_" + nowMs, taskName: ed.status, dateDisplay: ed.inquiryDate, startDateStr: ed.inquiryDate, endDateStr: ed.inquiryDate, manager: ed.manager, status: ed.status, scope: "newSite", createdAtMs: nowMs }],
             scope: "newSite", isArchived: isNewDoneOrFailed, isAllCompleted: isNewDoneOrFailed, estimateData: ed, totalTasksCount: 1, completedTasksCount: isNewDoneOrFailed ? 1 : 0, delayedTasksCount: 0, progressRate: isNewDoneOrFailed ? 100 : 0
@@ -32395,7 +33315,8 @@ end $$;`;
           { key: "consultHistory", label: "상담내역", emptyLabel: "(없음)", maxLen: 80 },
           { key: "consentDone", label: "입주민 동의서", type: "boolean", trueLabel: "완료", falseLabel: "미완료" },
           { key: "elevatorCoverDone", label: "승강기 보양", type: "boolean", trueLabel: "완료", falseLabel: "미완료" },
-          { key: "officeNoticeDone", label: "관리실 신고", type: "boolean", trueLabel: "완료", falseLabel: "미완료" }
+          { key: "officeNoticeDone", label: "관리실 신고", type: "boolean", trueLabel: "완료", falseLabel: "미완료" },
+          { key: "colorHex", label: "달력 색상", emptyLabel: "(자동)" }
         ],
         materialOrder: [
           { key: "itemName", label: "품목명", emptyLabel: "(없음)" },
@@ -34649,6 +35570,8 @@ end $$;`;
             isArchived: Boolean(s.isArchived),
             originArchived: Boolean(s.originArchived),
             primaryManager: String(s.primaryManager || ""),
+            colorHex: String(s.colorHex || ""),
+            colorCustom: Boolean(s.colorCustom),
             estimateData: s.estimateData || null
           });
         }
@@ -35322,6 +36245,7 @@ end $$;`;
               siteName: cand.siteName,
               colorCode: (cand.siteMeta && cand.siteMeta.colorCode) || "1",
               colorHex: (cand.siteMeta && cand.siteMeta.colorHex) || defaultColorHex,
+              colorCustom: Boolean(cand.siteMeta && cand.siteMeta.colorCustom),
               tasks: cand.tasks,
               scope: cand.scope,
               isArchived,
@@ -35438,6 +36362,9 @@ end $$;`;
             const scopeEntry = {
               siteKey: s.siteKey || name,
               scope: s.scope || "site",
+              colorCode: s.colorCode || "",
+              colorHex: s.colorHex || "",
+              colorCustom: Boolean(s.colorCustom),
               status,
               isArchived: !!s.isArchived,
               isAllCompleted: !!s.isAllCompleted,
@@ -37537,6 +38464,9 @@ end $$;`;
                 await syncTombstonesToSupabase();
               }
               await persistDomainSnapshotImpl("dashboard_main", d);
+              if (!isRenamed && newSiteName) {
+                await syncNormalizedForSite(newSiteName, d);
+              }
               if (isRenamed) {
                 const oldNames = (renameSummary && Array.isArray(renameSummary.oldSiteNamesRemoved) && renameSummary.oldSiteNamesRemoved.length)
                   ? renameSummary.oldSiteNamesRemoved
