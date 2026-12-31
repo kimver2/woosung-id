@@ -527,7 +527,7 @@
       font-size: 8.5px; font-weight: 800; padding: 1.5px 2.5px; border-radius: 3px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; color: #fff;
     }
-    .m-cal-pill.light-bg { color: #0f172a !important; }
+    .m-cal-pill.light-bg { color: #0f172a !important; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14); }
     .m-cal-pill.done { opacity: 0.55; text-decoration: line-through; }
     .m-cal-pill-time {
       font-size: 7.5px; font-weight: 800; background: rgba(0,0,0,0.25); color: #fff;
@@ -576,7 +576,7 @@
       padding: 6px 9px; border-radius: 7px; font-size: 12px; font-weight: 700; color: #fff;
       cursor: pointer;
     }
-    .m-cal-week-pill.light-bg { color: #0f172a !important; }
+    .m-cal-week-pill.light-bg { color: #0f172a !important; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14); }
     .m-cal-week-pill.done { opacity: 0.58; text-decoration: line-through; }
     .m-cal-week-pill.is-estimate-event { font-weight: 800; opacity: 1; text-decoration: none; }
     .m-cal-week-pill.is-estimate-event.est-consult { background: #e0f2fe !important; color: #0369a1 !important; border: 1.5px dashed #38bdf8; }
@@ -1043,8 +1043,8 @@
       padding-left: 5px;
     }
     .site-check-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: #1e40af; cursor: pointer; flex-shrink: 0; }
-    .site-color-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .site-color-dot.clickable { width: 10px; height: 10px; cursor: pointer; border: 1.5px solid rgba(15,23,42,0.15); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .site-color-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(15,23,42,0.22); }
+    .site-color-dot.clickable { width: 10px; height: 10px; cursor: pointer; border: 1.5px solid rgba(15,23,42,0.22); box-shadow: none; transition: transform 0.12s ease, box-shadow 0.12s ease; }
     .site-color-dot.clickable:hover { transform: scale(1.3); box-shadow: 0 0 0 2px rgba(99,102,241,0.28); }
     .site-lbl-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
     .site-lbl-count { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
@@ -1403,7 +1403,7 @@
     .sc-preview-pill {
       display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px;
       font-size: 12px; font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08); border: 1px solid rgba(15,23,42,0.08);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08); border: 1px solid rgba(15,23,42,0.14);
     }
     .sc-badge {
       font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
@@ -1428,6 +1428,7 @@
     }
     .sc-swatch {
       position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 7px; border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px rgba(15,23,42,0.14);
       cursor: pointer; padding: 0; transition: transform 0.12s, box-shadow 0.12s;
       display: flex; align-items: center; justify-content: center;
     }
@@ -1536,7 +1537,7 @@
       min-width: 0; transition: transform 0.1s, opacity 0.1s; box-shadow: 0 1px 1px rgba(0,0,0,0.08);
     }
     .cal-event-pill:hover { transform: translateY(-1px); filter: brightness(0.95); }
-    .cal-event-pill.light-bg { color: #0f172a !important; }
+    .cal-event-pill.light-bg { color: #0f172a !important; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14), 0 1px 1px rgba(0, 0, 0, 0.05); }
     .cal-event-pill.status-done { opacity: 0.58; text-decoration: line-through; }
     .cal-event-pill.status-delayed { background-color: #dc2626 !important; color: #ffffff !important; }
     .cal-delay-warn-icon { font-size: 10px; flex-shrink: 0; }
@@ -6602,30 +6603,30 @@ end $$;`;
       }
       // ================= 현장별 달력 색상 팔레트 & 자동 비중복 배정 엔진 =================
       const WS_SITE_COLOR_PALETTE = [
-        { hex: "#d8836c", name: "웜 코랄" },
-        { hex: "#4a7763", name: "웜 유칼립투스" },
-        { hex: "#f4bf8f", name: "살구 크림" },
-        { hex: "#865c7a", name: "웜 플럼" },
-        { hex: "#9ec49b", name: "세이지 그린" },
-        { hex: "#a95242", name: "소프트 테라코타" },
-        { hex: "#f0cc75", name: "허니 버터" },
-        { hex: "#547699", name: "웜 데님" },
-        { hex: "#eeb8bd", name: "피치 블러쉬" },
-        { hex: "#7d5b49", name: "모카 브라운" },
-        { hex: "#9bc6c4", name: "소프트 민트틸" },
-        { hex: "#9c475f", name: "로즈 우드" },
-        { hex: "#bf9063", name: "카라멜 라떼" },
-        { hex: "#627341", name: "소프트 올리브" },
-        { hex: "#acc0dc", name: "소프트 슬레이트" },
-        { hex: "#995c32", name: "시나몬 브라운" },
-        { hex: "#cfaed1", name: "더스티 라벤더" },
-        { hex: "#356e70", name: "더스티 틸" },
-        { hex: "#f3dec2", name: "바닐라 크림" },
-        { hex: "#6e6863", name: "웜 토프" },
-        { hex: "#cad68e", name: "웜 피스타치오" },
-        { hex: "#5c537d", name: "소프트 인디고" },
-        { hex: "#de8ea5", name: "더스티 로즈" },
-        { hex: "#7f6831", name: "앤티크 앰버" }
+        { hex: "#f3bdaa", name: "피치 파스텔" },
+        { hex: "#b2ebd4", name: "민트 크림" },
+        { hex: "#dfbcf0", name: "라일락 파스텔" },
+        { hex: "#f4e8a9", name: "레몬 버터" },
+        { hex: "#aad6f3", name: "파스텔 스카이" },
+        { hex: "#f6c0d2", name: "딸기우유" },
+        { hex: "#ceecac", name: "연두 파스텔" },
+        { hex: "#f5d1b2", name: "살구 크림" },
+        { hex: "#b4bff3", name: "페리윙클" },
+        { hex: "#f1a4a2", name: "코랄 블러쉬" },
+        { hex: "#a7ece7", name: "파스텔 아쿠아" },
+        { hex: "#dfcfb9", name: "밀크티 베이지" },
+        { hex: "#cfc7f4", name: "소프트 라벤더" },
+        { hex: "#b5debc", name: "세이지 파스텔" },
+        { hex: "#f7cae8", name: "베이비 핑크" },
+        { hex: "#ccddf5", name: "파우더 블루" },
+        { hex: "#f2d59c", name: "허니 크림" },
+        { hex: "#e0b8dc", name: "웜 모브" },
+        { hex: "#ceedc5", name: "파스텔 피스타치오" },
+        { hex: "#efb3bd", name: "로즈 밀크" },
+        { hex: "#c2eef4", name: "파스텔 시안" },
+        { hex: "#f8d9c9", name: "소프트 멜론" },
+        { hex: "#f8f6c9", name: "바닐라 옐로우" },
+        { hex: "#eee6d8", name: "에프리콧 샌드" }
       ];
       const WS_SITE_COLOR_HEXES = WS_SITE_COLOR_PALETTE.map((p) => p.hex);
 
@@ -7900,9 +7901,9 @@ end $$;`;
           const rowSiteCol = normalizeSiteColorHex(s.colorHex) || "#2563eb";
           return `
             <tr>
-              <td class="site-col" style="border-left:3.5px solid ${escHtml(rowSiteCol)};" onclick="${siteClick}" title="현장 상세 보기">
+              <td class="site-col" style="border-left:4px solid ${escHtml(rowSiteCol)};" onclick="${siteClick}" title="현장 상세 보기">
                 <div class="ws-gantt-site-name">
-                  <span style="color:${escHtml(rowSiteCol)};flex-shrink:0;">●</span>
+                  <span class="site-color-dot" style="background:${escHtml(rowSiteCol)};"></span>
                   ${getHomeScopeBadgeHtml(effScope)}<span>${escHtml(cleanSiteName)}</span>
                 </div>
                 <div class="ws-gantt-site-meta">담당: ${escHtml(row.managersLabel)} · 진행 ${doneCnt}/${totalCnt}</div>
@@ -9611,7 +9612,7 @@ end $$;`;
                 </div>
               </div>
               <div class="hti-mid">
-                <span style="width:8px;height:8px;border-radius:50%;background:${escHtml(site.colorHex || "#2563eb")};flex-shrink:0;"></span>
+                <span style="width:8px;height:8px;border-radius:50%;background:${escHtml(site.colorHex || "#2563eb")};box-shadow:inset 0 0 0 1px rgba(15,23,42,0.22);flex-shrink:0;"></span>
                 <strong style="font-size:13.5px;color:#0f172a;display:inline-flex;align-items:center;">${getHomeScopeBadgeHtml(effScope)}${escHtml(cleanSiteName)}</strong>
                 <span style="font-size:11px;background:${String(task.taskName || "").trim() === "착공" ? "#e0e7ff" : "#eff6ff"};color:${String(task.taskName || "").trim() === "착공" ? "#3730a3" : "#1e40af"};border:1px solid ${String(task.taskName || "").trim() === "착공" ? "#c7d2fe" : "#bfdbfe"};padding:2px 7px;border-radius:6px;font-weight:800;">${escHtml(task.taskName)}</span>
               </div>
@@ -21630,9 +21631,9 @@ end $$;`;
 
                 <div class="m-site-tasks-bundle" style="border-left-color:var(--site-accent, ${escHtml(s.colorHex || "#0f766e")});">
                   <div class="m-site-bundle-head">
-                    <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:color-mix(in srgb, var(--site-accent, #0f766e) 80%, #0f172a);cursor:pointer;">
+                    <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:color-mix(in srgb, var(--site-accent, #0f766e) 35%, #0f172a);cursor:pointer;">
                       <input type="checkbox" id="mSiteBundleCheck_${escJs(s.siteKey)}" ${allChecked ? "checked" : ""} onchange="toggleMobileSiteAllTasks('${escJs(s.siteKey)}', this.checked)" style="width:15px;height:15px;accent-color:var(--site-accent, #0f766e);" />
-                      공정 묶음 <span id="mSiteBundleCount_${escJs(s.siteKey)}" style="display:inline-flex;align-items:center;background:color-mix(in srgb, var(--site-accent, #0f766e) 20%, #ffffff);color:var(--site-accent, #0f766e);font-weight:800;padding:1px 6px;border-radius:999px;font-size:10px;border:1px solid color-mix(in srgb, var(--site-accent, #0f766e) 30%, transparent);">${filteredTasks.length}건</span>
+                      공정 묶음 <span id="mSiteBundleCount_${escJs(s.siteKey)}" style="display:inline-flex;align-items:center;background:color-mix(in srgb, var(--site-accent, #0f766e) 22%, #ffffff);color:color-mix(in srgb, var(--site-accent, #0f766e) 35%, #0f172a);font-weight:800;padding:1px 6px;border-radius:999px;font-size:10px;border:1px solid color-mix(in srgb, var(--site-accent, #0f766e) 45%, #94a3b8);">${filteredTasks.length}건</span>
                     </label>
                     <span style="font-size:10.5px;color:var(--text-muted);font-weight:700;">🟦 공유 / 🟥 미공유</span>
                   </div>
@@ -21649,7 +21650,7 @@ end $$;`;
                 <div style="min-width:0;flex:1;">
                   <div style="display:flex;align-items:center;gap:6px;justify-content:space-between;">
                     <span style="font-size:14px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:5px;min-width:0;">
-                      <span style="width:9px;height:9px;border-radius:50%;background:${escHtml(s.colorHex || "#0f766e")};flex-shrink:0;"></span>
+                      <span style="width:9px;height:9px;border-radius:50%;background:${escHtml(s.colorHex || "#0f766e")};box-shadow:inset 0 0 0 1px rgba(15,23,42,0.22);flex-shrink:0;"></span>
                       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(s.siteName)}</span>
                     </span>
                     <span style="font-size:11px;font-weight:800;color:${(s.progressRate || 0) >= 80 ? "#059669" : "#0f766e"};flex-shrink:0;display:inline-flex;align-items:center;gap:4px;">${renderSiteStartStatusBadgeHtml(s, true)}${(isExpanded && warrantyInfo) ? renderWarrantyBadgeHtml(warrantyInfo, true) : ""}${s.progressRate || 0}%</span>

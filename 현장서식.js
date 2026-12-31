@@ -5000,12 +5000,12 @@ function normalizeSiteColorHexGas_(hex) {
 }
 
 var WS_SITE_COLOR_PALETTE_GAS = [
-  "#d8836c", "#4a7763", "#f4bf8f", "#865c7a",
-  "#9ec49b", "#a95242", "#f0cc75", "#547699",
-  "#eeb8bd", "#7d5b49", "#9bc6c4", "#9c475f",
-  "#bf9063", "#627341", "#acc0dc", "#995c32",
-  "#cfaed1", "#356e70", "#f3dec2", "#6e6863",
-  "#cad68e", "#5c537d", "#de8ea5", "#7f6831"
+  "#f3bdaa", "#b2ebd4", "#dfbcf0", "#f4e8a9",
+  "#aad6f3", "#f6c0d2", "#ceecac", "#f5d1b2",
+  "#b4bff3", "#f1a4a2", "#a7ece7", "#dfcfb9",
+  "#cfc7f4", "#b5debc", "#f7cae8", "#ccddf5",
+  "#f2d59c", "#e0b8dc", "#ceedc5", "#efb3bd",
+  "#c2eef4", "#f8d9c9", "#f8f6c9", "#eee6d8"
 ];
 
 /**
